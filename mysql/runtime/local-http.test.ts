@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async homey(actor,h,action,input){return {actor,h,action};},
    async planner(actor,h,action,input){return {actor,h,action};},
    async offers(actor,h,action,target,input){return {actor,h,action,target};},
    async akselsmad(actor,h,action,id,input){return {actor,h,action,id};},
@@ -57,6 +58,12 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/account/sessions/others',{method:'DELETE',headers})).status,403);
    const revoke=await call('/api/account/sessions/others',{method:'DELETE',headers:{...headers,origin:LOCAL_ORIGIN}});assert.equal(revoke.status,200);assert.equal((await revoke.json()).data.action,'revoke-others');
+   const homeyBase='/api/households/00000000-0000-4000-8000-000000000010/homey';
+   assert.equal((await call(homeyBase)).status,401);
+   assert.equal((await call(homeyBase,{headers})).status,200);
+   assert.equal((await call(homeyBase+'/emit',{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
+   assert.equal((await call(homeyBase+'/emit',{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,200);
+   assert.equal((await call('/assets/homey-panel.js')).status,200);
    const plannerBase='/api/households/00000000-0000-4000-8000-000000000010/planner/propose';
    assert.equal((await call(plannerBase,{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,401);
    assert.equal((await call(plannerBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);

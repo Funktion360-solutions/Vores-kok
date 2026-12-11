@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  homey?(actor:string,h:string,action:'status'|'emit',input?:unknown):Promise<unknown>;
   smartScan?(actor:string,h:string,action:'scan'|'approve',input:unknown):Promise<unknown>;
   planner?(actor:string,h:string,action:'propose'|'approve',input:unknown):Promise<unknown>;
   offers?(actor:string,h:string,action:'list'|'register'|'compare',target:string|undefined,input:unknown):Promise<unknown>;
@@ -78,6 +79,7 @@ async function body(req:IncomingMessage,limit=65536):Promise<unknown>{
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 const uiAssets=new Map([
+ ['/assets/homey-panel.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/homey-panel.js',import.meta.url))}],
  ['/assets/receipt-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/receipt-editor.js',import.meta.url))}],
  ['/assets/receipt-parser.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/receipt-parser.js',import.meta.url))}],
  ['/assets/event-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/event-editor.js',import.meta.url))}],
@@ -234,6 +236,19 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
             mediaUploads++;try{return json(res,201,{data:await deps.media(actor,'upload',h,r,undefined,await body(req,MAX_MEDIA_BODY))});}finally{mediaUploads--;}
           }
           if(req.method==='PATCH'&&r&&key&&!file)return json(res,200,{data:await deps.media(actor,'update',h,r,key,await body(req))});
+          return json(res,405,{error:'method_not_allowed'});
+        }
+      }
+      if(deps.homey){
+        const m=/^\/api\/households\/([^/]+)\/homey(?:\/(emit))?$/.exec(url.pathname);
+        if(m){
+          if(policy.secure)return json(res,404,{error:'not_found'});
+          if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
+          if(req.method==='GET'&&!m[2])return json(res,200,{data:await deps.homey(actor,m[1],'status')});
+          if(req.method==='POST'&&m[2]){
+            if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+            return json(res,200,{data:await deps.homey(actor,m[1],'emit',await body(req))});
+          }
           return json(res,405,{error:'method_not_allowed'});
         }
       }

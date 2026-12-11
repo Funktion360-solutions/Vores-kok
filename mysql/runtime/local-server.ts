@@ -1,3 +1,4 @@
+import {createHomeyBridge,readHomeyConfig} from './homey-service.ts';
 import {createSmartScan} from './smartscan-service.ts';
 import {createPlanner} from './planner-service.ts';
 import * as offers from './offer-service.ts';
@@ -36,6 +37,7 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    homey:createHomeyBridge(db,readHomeyConfig()),
     smartScan:createSmartScan(db),
     planner:(actor,h,action,input)=>action==='propose'?planner(actor,h,input):meals.approvePlannerWeek(db,actor,h,input),
     offers:(actor,h,action,target,input)=>action==='list'?offers.listOffers(db,actor,h,input):action==='register'?offers.registerOffer(db,actor,h,input):offers.optimizeOffers(db,actor,h,target!,input),

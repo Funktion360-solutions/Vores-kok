@@ -1,3 +1,4 @@
+import {homeyPanel} from './homey-panel.js';
 import {receiptEditor} from './receipt-editor.js';
 import {eventEditor} from './event-editor.js';
 import {mountWorkspace} from './cook-workspace.js';
@@ -22,7 +23,7 @@ let editorDirty=false;
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
-const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['akselsmad','✦','AkselsMad'],['workspace','◷','Cooking Center'],['events','◇','Arrangementer'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['offers','%','Tilbud'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
+const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['akselsmad','✦','AkselsMad'],['workspace','◷','Cooking Center'],['events','◇','Arrangementer'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['offers','%','Tilbud'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['homey','⌂','Homey'],['settings','⚙','Husstand'],['account','○','Min konto']];
 const path=(h,s)=>'/api/households/'+encodeURIComponent(h)+s;
 class ApiError extends Error{constructor(status,code){super(code);this.status=status;}}
 async function api(url,method='GET',data,signal){
@@ -47,6 +48,7 @@ async function go(next,detail){
  const call=(s,m='GET',data)=>api(path(h.id,s),m,data,m==='GET'?signal:undefined);
  const current=()=>ticket===seq&&home?.id===h.id;
  const refresh=()=>{if(current())void go(next,detail);};
+ const homeyOptions={load:()=>call('/homey'),emit:input=>call('/homey/emit','POST',input),alive:current,onError:e=>welcome(message(e),true)};
  const save=async(s,m,data)=>{await call(s,m,data);if(current())notify('Gemt i dit køkken');};
  try{
  let nodes=[];
@@ -54,13 +56,17 @@ async function go(next,detail){
   const recipes=await call('/recipes');const event=detail?await call('/events/'+detail):null;if(!current())return;
   $('layout').classList.add('cooking');
   cookCleanup=mountWorkspace(root,recipes,{load:id=>call('/recipes/'+encodeURIComponent(id)),scale:(id,target)=>call('/recipes/'+encodeURIComponent(id)+'?servings='+encodeURIComponent(target)),exit:()=>go(detail?'events':'recipes',detail),initial:event?{serve:event.event_date+'T'+event.serving_time,menu:event.plan.menu}:undefined,onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
+  if(h.role==='owner')root.querySelector('.cooking-shell')?.append(homeyPanel(homeyOptions));
   return;
  }else if(next==='cook'){
   const recipe=await call('/recipes/'+encodeURIComponent(detail));
   if(!current())return;
   $('layout').classList.add('cooking');
   cookCleanup=mountCooking(root,recipe,{scale:target=>call('/recipes/'+encodeURIComponent(detail)+'?servings='+encodeURIComponent(target)),exit:()=>go('recipes',detail),onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
+  if(h.role==='owner')root.querySelector('.cooking-shell')?.append(homeyPanel(homeyOptions));
   return;
+ }else if(next==='homey'){
+  nodes=[heading('Homey','Forbind dit køkken med Homey Flows.'),homeyPanel(homeyOptions),card('Om forbindelsen',el('p','copy','Hændelser sendes kun efter manuel bekræftelse. Ingen opskrifter, gæstelister, lagerdata eller brugeroplysninger overføres.'),el('p','subtle','Homey-konfigurationen administreres lokalt på serveren. Brug kun lys og notifikationer. Ingen apparatstyring, elprisdata eller virtuelle enheder i denne version.'))];
  }else if(next==='akselsmad'){
   const external=(url,label)=>{const a=el('a','secondary',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
   if(detail==='catalog'){
