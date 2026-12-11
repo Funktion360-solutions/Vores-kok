@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts heritage-service.test.ts meal-plan-service.test.ts shopping-calculation.test.ts pantry-service.test.ts commerce-service.test.ts provider-service.test.ts",
+    "test": "node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts heritage-service.test.ts meal-plan-service.test.ts shopping-calculation.test.ts pantry-service.test.ts commerce-service.test.ts provider-service.test.ts assistant-service.test.ts",
     "probe": "node probe.ts",
     "test:integration": "node --test repositories.integration.test.ts",
     "start:local": "node local-server.ts",

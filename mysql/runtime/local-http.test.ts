@@ -9,6 +9,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  const server=localServer({
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
+   async assistant(actor,h,body){return {actor,h,body};},
    async recipeProvider(actor,action,h,target,q){return {actor,action,h,target,q};},
    async commerce(actor,action,h,target,item,body){return {actor,action,h,target,item,body};},
    async pantry(actor,action,h,target,body){return {actor,action,h,target,body};},
@@ -75,6 +76,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(providerEndpoint+'/fixture/1/import',{...importReq,headers:{...importReq.headers,origin:LOCAL_ORIGIN},body:'{"recipe":"forged"}'})).status,400);
    const imported=await call(providerEndpoint+'/fixture/1/import',{...importReq,headers:{...importReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(imported.status,200);assert.equal((await imported.json()).data.action,'import');
+   const assistantEndpoint='/api/households/00000000-0000-4000-8000-000000000010/assistant';
+   const assistantReq={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"message":"Pasta"}'};
+   assert.equal((await call(assistantEndpoint,assistantReq)).status,403);
+   const answer=await call(assistantEndpoint,{...assistantReq,headers:{...assistantReq.headers,origin:LOCAL_ORIGIN}});
+   assert.equal(answer.status,200);assert.equal((await answer.json()).data.actor,actor);
    assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);

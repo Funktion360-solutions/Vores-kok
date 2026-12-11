@@ -21,6 +21,7 @@ export interface LocalDependencies {
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  assistant?(actor:string,h:string,body:unknown):Promise<unknown>;
   recipeProvider?(actor:string,action:ProviderAction,h:string,target:number|undefined,query:string):Promise<unknown>;
   commerce?(actor:string,action:CommerceAction,h:string,target:string|undefined,item:string|undefined,body:unknown):Promise<unknown>;
   pantry?(actor:string,action:PantryAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
@@ -92,6 +93,14 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.assistant){
+        const m=/^\/api\/households\/([^/]+)\/assistant$/.exec(url.pathname);
+        if(m&&req.method==='POST'){
+          if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.assistant(actor,m[1],await body(req))});
+        }
+      }
       if(deps.recipeProvider){
         const m=/^\/api\/households\/([^/]+)\/recipe-provider\/(fixture|mambeno)(?:\/([0-9]+)(\/import)?)?$/.exec(url.pathname);
         if(m){
