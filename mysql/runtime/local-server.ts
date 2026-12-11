@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as recipeProvider from './provider-service.ts';
 import * as commerce from './commerce-service.ts';
 import * as pantry from './pantry-service.ts';
 import * as shopping from './shopping-service.ts';
@@ -13,12 +14,20 @@ import * as recipes from './recipe-service.ts';
 import * as repo from './repositories.ts';
 
 try {
+  const mode=recipeProvider.providerMode();
   const db=getStagingPool();
   const status=await checkFoundation(db);
   if(!status.ready)throw new Error('Database foundation incomplete');
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    recipeProvider:(actor,action,h,target,q)=>{
+      switch(action){
+        case 'search':return recipeProvider.searchFixtures(db,actor,h,mode,q);
+        case 'preview':return recipeProvider.previewFixture(db,actor,h,mode,target);
+        case 'import':return recipeProvider.importFixture(db,actor,h,mode,target);
+      }
+    },
     commerce:(actor,action,h,target,item,body)=>{
       switch(action){
         case 'save-document':return commerce.saveDocument(db,actor,h,body);

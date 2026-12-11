@@ -56,7 +56,7 @@ export function recipeFields(input:unknown,editing=false){
  return {origin,title:text(v.title,200,true)!,description:text(v.description,12000),cuisine:text(v.cuisine,80),servings:integer(v.servings,1,1000),yield_unit:text(v.yield_unit,40),prep_minutes:prep,cook_minutes:cook,total_minutes:prep===null&&cook===null?null:(prep??0)+(cook??0),difficulty,notes:text(v.notes,20000),version,ingredients:v.ingredients===undefined?undefined:array(v.ingredients,200).map(ingredientFields),steps:v.steps===undefined?undefined:array(v.steps,100).map(stepFields)};
 }
 interface RecipeRow extends RowDataPacket {id:string;title:string;version:number;archived_at:string|null}
-const fields='id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,origin_person_id,origin_text,origin_year,origin_year_approx,version,archived_at,created_at,updated_at';
+const fields='id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,source_type,source_name,source_url,origin_person_id,origin_text,origin_year,origin_year_approx,version,archived_at,created_at,updated_at';
 async function transaction<T>(db:Pool,actor:string,household:string,fn:(conn:PoolConnection)=>Promise<T>):Promise<T>{
  id(actor);id(household);const conn=await db.getConnection();
  try{
@@ -112,13 +112,29 @@ async function snapshot(conn:PoolConnection,h:string,r:string,actor:string){
  return row;
 }
 const values=(v:ReturnType<typeof recipeFields>)=>[v.title,v.description,v.cuisine,v.servings,v.yield_unit,v.prep_minutes,v.cook_minutes,v.total_minutes,v.difficulty,v.notes];
+async function insertRecipe(conn:PoolConnection,actor:string,h:string,v:ReturnType<typeof recipeFields>,source?:{name:string;key:string}){
+ const r=randomUUID();
+ await conn.execute('INSERT INTO recipes(id,household_id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,meal_types,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,JSON_ARRAY(),?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[r,h,...values(v),actor,actor]);
+ if(source)await conn.execute("UPDATE recipes SET source_type='other',source_name=?,source_text=? WHERE household_id=? AND id=?",[source.name,source.key,h,r]);
+ await replaceChildren(conn,h,r,v);return snapshot(conn,h,r,actor);
+}
 export async function createRecipe(db:Pool,actor:string,h:string,input:unknown){
  const v=recipeFields(input);
+ return transaction(db,actor,h,conn=>insertRecipe(conn,actor,h,v));
+}
+/** Internal synthetic-only import. Call exclusively with server-owned fixture input. */
+export async function importSyntheticRecipe(db:Pool,actor:string,h:string,externalId:number,input:unknown){
+ if(!Number.isInteger(externalId)||externalId<1||externalId>2147483647)throw invalid();
+ const v=recipeFields(input),source={name:'Vores Kok synthetic provider',key:'fixture:v1:'+externalId};
  return transaction(db,actor,h,async conn=>{
-  const r=randomUUID();
-  await conn.execute('INSERT INTO recipes(id,household_id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,meal_types,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,JSON_ARRAY(),?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[r,h,...values(v),actor,actor]);
-  await replaceChildren(conn,h,r,v);
-  return snapshot(conn,h,r,actor);
+  const [existing]=await conn.execute<RecipeRow[]>('SELECT id,archived_at FROM recipes WHERE household_id=? AND source_type=? AND source_name=? AND source_text=? LIMIT 2 FOR UPDATE',[h,'other',source.name,source.key]);
+  if(existing.length>1)throw new RecipeError(409,'duplicate_provider_source');
+  if(existing.length){
+   if(existing[0].archived_at!==null)throw new RecipeError(409,'provider_recipe_archived');
+   return {id:existing[0].id,replayed:true,synthetic:true};
+  }
+  const created=await insertRecipe(conn,actor,h,v,source);
+  return {id:created.id,replayed:false,synthetic:true};
  });
 }
 export async function updateRecipe(db:Pool,actor:string,h:string,r:string,input:unknown){

@@ -14,12 +14,14 @@ export type MealAction='create'|'update'|'delete'|'copy-week';
 export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'|'edit-item'|'delete-item'|'check-item'|'preview-plan'|'generate-list';
 export type PantryAction='locations'|'location-save'|'location-delete'|'item-create'|'item-update'|'item-consume'|'item-delete'|'expiry';
 export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
+export type ProviderAction='search'|'preview'|'import';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  recipeProvider?(actor:string,action:ProviderAction,h:string,target:number|undefined,query:string):Promise<unknown>;
   commerce?(actor:string,action:CommerceAction,h:string,target:string|undefined,item:string|undefined,body:unknown):Promise<unknown>;
   pantry?(actor:string,action:PantryAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   shopping?(actor:string,action:ShoppingAction,h:string,l:string|undefined,i:string|undefined,body:unknown):Promise<unknown>;
@@ -90,6 +92,26 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.recipeProvider){
+        const m=/^\/api\/households\/([^/]+)\/recipe-provider\/(fixture|mambeno)(?:\/([0-9]+)(\/import)?)?$/.exec(url.pathname);
+        if(m){
+          const [,h,provider,target,importPath]=m;
+          if(!uuidPattern.test(h))return json(res,400,{error:'invalid_request'});
+          if(provider!=='fixture')return json(res,403,{error:'live_provider_not_authorized'});
+          let action:ProviderAction|undefined;
+          if(!target&&req.method==='GET')action='search';
+          if(target&&!importPath&&req.method==='GET')action='preview';
+          if(target&&importPath&&req.method==='POST')action='import';
+          if(action){
+            if(action==='import'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            const q=url.searchParams.getAll('q');if(q.length>1)return json(res,400,{error:'invalid_request'});
+            const value=target?Number(target):undefined;
+            if(value!==undefined&&(!Number.isInteger(value)||value<1||value>2147483647))return json(res,400,{error:'invalid_request'});
+            if(action==='import'){const input=await body(req);if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)return json(res,400,{error:'invalid_request'});}
+            return json(res,200,{data:await deps.recipeProvider(actor,action,h,value,q[0]??'')});
+          }
+        }
+      }
       if(deps.commerce){
         const m=/^\/api\/households\/([^/]+)\/(documents|spending|shopping-lists)(?:\/([^/]+)(?:\/prices(?:\/([^/]+))?)?)?$/.exec(url.pathname);
         if(m){

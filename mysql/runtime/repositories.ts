@@ -29,7 +29,7 @@ export async function listHouseholds(db: Pool, actorId: string): Promise<Househo
 export async function listRecipes(db: Pool, actorId: string, householdId: string, limit = 30): Promise<RecipeRow[]> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Invalid page size');
   const [rows] = await db.execute<RecipeRow[]>(
-    'SELECT r.id,r.title,r.servings,r.total_minutes,r.updated_at FROM recipes r JOIN household_members m ON m.household_id=r.household_id AND m.user_id=? WHERE r.household_id=? AND r.archived_at IS NULL ORDER BY r.updated_at DESC,r.id DESC LIMIT ?',
+    'SELECT r.id,r.title,r.servings,r.total_minutes,r.updated_at,r.source_type,r.source_name FROM recipes r JOIN household_members m ON m.household_id=r.household_id AND m.user_id=? WHERE r.household_id=? AND r.archived_at IS NULL ORDER BY r.updated_at DESC,r.id DESC LIMIT ?',
     [uuid(actorId), uuid(householdId), limit]
   );
   return rows;

@@ -1,0 +1,5 @@
+// Original synthetic examples only. No upstream recipe text or code.
+export const FIXTURES=[
+ {id:1,title:'DEMO – Citronpasta',description:'Syntetisk testopskrift til Vores Kok.',prepTimeMinutes:10,cookTimeMinutes:15,totalTimeMinutes:25,servings:4,difficulty:null,author:'Vores Kok testdata',notes:'Kun til test.',lastModified:'2026-12-01T00:00:00Z',imageUrl:null,ingredients:[{amount:'400',quantity:400,unit:'g',name:'Pasta',group:null,linkedRecipeId:null},{amount:'1',quantity:1,unit:'stk',name:'Citron',group:'Sauce',linkedRecipeId:null}],steps:['Kog pastaen.','Vend med citron.'],category:'Test',categoryId:1,categoryIcon:'',categories:[],sourceUrl:''},
+ {id:2,title:'DEMO – Tomatsalat',description:'Syntetisk testopskrift til Vores Kok.',prepTimeMinutes:10,cookTimeMinutes:0,totalTimeMinutes:10,servings:2,difficulty:null,author:'Vores Kok testdata',notes:'',lastModified:'2026-12-01T00:00:00Z',imageUrl:null,ingredients:[{amount:'250',quantity:250,unit:'g',name:'Tomater',group:null,linkedRecipeId:null}],steps:['Skær tomaterne i skiver.'],category:'Test',categoryId:1,categoryIcon:'',categories:[],sourceUrl:''}
+] as const;

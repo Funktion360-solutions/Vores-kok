@@ -4,6 +4,7 @@ import mysql from 'mysql2/promise';
 import { readFileSync } from 'node:fs';
 import { createSession, resolveSession, revokeSession } from './sessions.ts';
 import {createRecipe,updateRecipe,archiveRecipe,getRecipe} from './recipe-service.ts';
+import * as provider from './provider-service.ts';
 import * as commerce from './commerce-service.ts';
 import * as pantry from './pantry-service.ts';
 import * as shopping from './shopping-service.ts';
@@ -222,6 +223,19 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     const bad={...receipt,id:'00000000-0000-4000-8000-000000000103',payload:{...receipt.payload,lines:[{...receipt.payload.lines[0],id:'00000000-0000-4000-8000-000000000104',pantry_location_id:missing}]}};
     await assert.rejects(commerce.saveDocument(db,a,h,bad),{status:400});
     await assert.rejects(commerce.getDocument(db,a,h,bad.id),{status:404});
+    await assert.rejects(provider.searchFixtures(db,a,h,'disabled',''),{status:403});
+    assert.equal((await provider.searchFixtures(db,b,h,'fixture','citron')).items.length,1);
+    await assert.rejects(provider.previewFixture(db,a,other,'fixture',1),{status:404});
+    await assert.rejects(provider.importFixture(db,b,h,'fixture',1),{status:403});
+    const imported=await provider.importFixture(db,a,h,'fixture',1);
+    assert.equal(imported.replayed,false);
+    const replay=await provider.importFixture(db,a,h,'fixture',1);
+    assert.equal(replay.id,imported.id);assert.equal(replay.replayed,true);
+    const importedRecipe=await getRecipe(db,b,h,imported.id);
+    assert.equal(importedRecipe.source_name,'Vores Kok synthetic provider');
+    assert.equal(importedRecipe.ingredients.length,2);
+    await archiveRecipe(db,a,h,imported.id,{version:1});
+    await assert.rejects(provider.importFixture(db,a,h,'fixture',1),{status:409});
     // A linked local profile represents a separately authenticated invitee.
     const c='00000000-0000-4000-8000-000000000093';
     await db.execute("INSERT INTO profiles(id,display_name,created_at,updated_at) VALUES (?,'Testfamilie',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[c]);
