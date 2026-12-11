@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateMediaBytes,inspectDeferred} from './migration-deferred.ts';
+const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const bytes=Buffer.from('%PDF-1.4\n%%EOF','ascii'),date='2026-12-11T12:34:56.123456Z';
+const mapping={format:'vk-core-mapping-v1',source_household:id(1),target_household:id(2),source_owner:id(3),target_owner:id(4)};
+const core={format:'vk-core-export-v1',household:{id:id(1)},tables:{recipes:[{id:id(5),version:1}]},deferred_counts:{recipe_media:1,recipe_versions:1}};
+function fixture(){return {format:'vk-deferred-export-v1',household_id:id(1),captured_at:date,media:[{id:id(6),recipe_id:id(5),household_id:id(1),story_id:null,kind:'document',storage_path:'old/file',mime_type:'application/pdf',byte_size:bytes.length,width:null,height:null,caption:null,approx_year:null,is_cover:false,position:0,legacy_path:null,created_by:id(3),created_at:date,storage_exists:true,storage_bytes:bytes.length}],versions:[{id:id(7),recipe_id:id(5),household_id:id(1),version:1,snapshot:{id:id(5),household_id:id(1),version:1},created_by:id(3),created_at:date}]};}
+test('checks real bytes and keeps old history archive-only',()=>{const f=fixture(),r=inspectDeferred(f,mapping,core,()=>bytes);assert.deepEqual(r.issues,[]);assert.equal(r.media_verified,1);assert.equal(r.versions_archivable,1);assert.equal(r.ready_for_import,false);assert.match(validateMediaBytes(bytes,f.media[0]).storage_path,/^local-v1\/[a-f0-9-]+-[a-f0-9]{64}$/);});
+test('wrong size, mime, owner and snapshot scope are blocked',()=>{const f=fixture();f.media[0].storage_bytes++;f.versions[0].snapshot.household_id=id(9);const r=inspectDeferred(f,mapping,core,()=>bytes);assert.equal(r.media_verified,0);assert.equal(r.versions_archivable,0);assert.deepEqual(r.issues.map(x=>x.code),['media_size_mismatch','snapshot_identity_mismatch']);const g=fixture();g.media[0].created_by=id(8);assert.equal(inspectDeferred(g,mapping,core,()=>bytes).issues[0].code,'unmapped_user_reference');});
