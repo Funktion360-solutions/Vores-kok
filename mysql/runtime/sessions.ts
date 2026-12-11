@@ -21,12 +21,24 @@ function identityParams(identity:VerifiedIdentity, trustedIssuer:string):[Buffer
 export async function createSession(db:Pool,identity:VerifiedIdentity,trustedIssuer:string):Promise<string|null> {
   const [issuer,subject]=identityParams(identity,trustedIssuer);
   const token=randomBytes(32).toString('base64url');
-  const [result]=await db.execute<ResultSetHeader>(
-    `INSERT INTO app_sessions(token_hash,issuer,subject,user_id,created_at,expires_at)
-     SELECT ?,i.issuer,i.subject,i.user_id,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)+INTERVAL 8 HOUR
-     FROM identity_links i WHERE i.issuer=? AND i.subject=?`,
-    [hash(token),issuer,subject]);
-  return result.affectedRows===1 ? token : null;
+  const conn=await db.getConnection();
+  try{
+    await conn.beginTransaction();
+    const [links]=await conn.execute<ActorRow[]>('SELECT user_id FROM identity_links WHERE issuer=? AND subject=?',[issuer,subject]);
+    if(!links.length){await conn.rollback();return null;}
+    const actor=links[0].user_id;
+    const [profiles]=await conn.execute<RowDataPacket[]>('SELECT id FROM profiles WHERE id=? FOR UPDATE',[actor]);
+    if(!profiles.length){await conn.rollback();return null;}
+    // Existing link must still belong to the same user. Limit active sessions without evicting others.
+    const [active]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM app_sessions WHERE user_id=? AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(6)',[actor]);
+    if(Number(active[0].n)>=100){await conn.rollback();return null;}
+    const [result]=await conn.execute<ResultSetHeader>(
+      `INSERT INTO app_sessions(token_hash,issuer,subject,user_id,created_at,expires_at)
+       SELECT ?,i.issuer,i.subject,i.user_id,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)+INTERVAL 8 HOUR
+       FROM identity_links i WHERE i.issuer=? AND i.subject=? AND i.user_id=?`,
+      [hash(token),issuer,subject,actor]);
+    await conn.commit();return result.affectedRows===1?token:null;
+  }catch(e){await conn.rollback();throw e;}finally{conn.release();}
 }
 /** Resolve the actor on every authenticated request. Live link and expiry checked. */
 export async function resolveSession(db:Pool,token:unknown):Promise<string|null> {

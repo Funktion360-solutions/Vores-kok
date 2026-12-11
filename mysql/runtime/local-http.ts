@@ -19,7 +19,9 @@ export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'
 export type PantryAction='locations'|'location-save'|'location-delete'|'item-create'|'item-update'|'item-consume'|'item-delete'|'expiry';
 export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
 export type ProviderAction='search'|'preview'|'import';
+export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
   health?():{status:string};
   mobilePilot?:boolean;
   provider:LoginProvider;
@@ -148,6 +150,22 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.account){
+        const m=/^\/api\/account(?:\/(sessions)(?:\/([a-f0-9]{64}|others))?)?$/.exec(url.pathname);
+        if(m){
+          let action:AccountAction|undefined;
+          if(!m[1]&&req.method==='GET')action='profile';
+          if(!m[1]&&req.method==='PATCH')action='update-profile';
+          if(m[1]&&!m[2]&&req.method==='GET')action='sessions';
+          if(m[2]==='others'&&req.method==='DELETE')action='revoke-others';
+          if(m[2]&&m[2]!=='others'&&req.method==='DELETE')action='revoke-session';
+          if(!action)return json(res,405,{error:'method_not_allowed'});
+          if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+          const payload=action==='update-profile'?await body(req):action==='revoke-session'?m[2]:undefined;
+          return json(res,200,{data:await deps.account(actor,token,action,payload)});
+        }
+      }
       if(deps.assistant){
         const m=/^\/api\/households\/([^/]+)\/assistant$/.exec(url.pathname);
         if(m&&req.method==='POST'){

@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false;
  const server=localServer({
    mobilePilot:true,
+   async account(actor,token,action,input){return {actor,action,input,valid:token==='S'.repeat(43)};},
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
    async assistant(actor,h,body){return {actor,h,body};},
@@ -41,6 +42,13 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal(callback.status,303);assert.equal(callback.headers.get('location'),'/app');assert.match(callback.headers.get('set-cookie')??'',/vk_local_session=/);
    assert.equal((await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}})).status,401);
    const headers={cookie:'vk_local_session='+token};
+   assert.equal((await call('/api/account')).status,401);
+   const account=await call('/api/account?actor=attacker',{headers});assert.equal(account.status,200);assert.equal((await account.json()).data.actor,actor);
+   const rename={method:'PATCH',headers:{...headers,'content-type':'application/json'},body:'{"display_name":"Test"}'};
+   assert.equal((await call('/api/account',rename)).status,403);
+   assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);
+   assert.equal((await call('/api/account/sessions/others',{method:'DELETE',headers})).status,403);
+   const revoke=await call('/api/account/sessions/others',{method:'DELETE',headers:{...headers,origin:LOCAL_ORIGIN}});assert.equal(revoke.status,200);assert.equal((await revoke.json()).data.action,'revoke-others');
    const read=await call('/api/households?actor=attacker',{headers});assert.equal(read.status,200);assert.equal((await read.json()).data.id,actor);
    assert.equal((await call('/api/households',{headers:{...headers,origin:'https://foreign.invalid'}})).status,403);
    assert.equal((await call('/api/households/not-a-uuid/recipes',{headers})).status,400);

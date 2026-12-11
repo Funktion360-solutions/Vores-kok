@@ -1,3 +1,4 @@
+import * as account from './account-service.ts';
 import {startHealth} from './health.ts';
 import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
@@ -26,6 +27,15 @@ try {
   const health=startHealth(db);
   const server=localServer({
     health:health.snapshot,
+    account:(actor,token,action,input)=>{
+      switch(action){
+        case 'profile':return account.getAccount(db,actor,token);
+        case 'update-profile':return account.updateAccount(db,actor,token,input);
+        case 'sessions':return account.listSessions(db,actor,token);
+        case 'revoke-session':return account.revokeOtherSession(db,actor,token,input);
+        case 'revoke-others':return account.revokeAllOtherSessions(db,actor,token);
+      }
+    },
     mobilePilot:process.env.VK_MOBILE_PILOT==='yes',
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
     assistant,
