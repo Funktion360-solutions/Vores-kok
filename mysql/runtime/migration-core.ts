@@ -51,7 +51,7 @@ export function convertCore(raw:unknown,mapping:unknown){
     if(r.household_id!==h.id)throw Error('cross_household');
     const out:Row={};
     for(const k of cols){const v=r[k];if(k==='household_id'){out[k]=m.target_household;continue;}
-     if(v===null){out[k]=null;continue;}
+     if(v===null){if(json.has(k)||bools.has(k))throw Error('missing_required_value');out[k]=null;continue;}
      if(users.has(k)){if(v!==m.source_owner)throw Error('unmapped_user_reference');out[k]=m.target_owner;}
      else if(utc.has(k))out[k]=instant(v);
      else if(bools.has(k)){if(typeof v!=='boolean')throw Error('invalid_boolean');out[k]=v?1:0;}

@@ -28,6 +28,6 @@ SELECT jsonb_build_object(
  'household_invites',(SELECT count(*) FROM public.household_invites WHERE household_id=(SELECT id FROM scope)),
  'vk_shopping_prices',(SELECT count(*) FROM public.vk_shopping_prices WHERE household_id=(SELECT id FROM scope)),
  'vk_commerce_documents',(SELECT count(*) FROM public.vk_commerce_documents WHERE household_id=(SELECT id FROM scope)),
- 'vk_offer_cache',(SELECT count(*) FROM public.vk_offer_cache WHERE household_id=(SELECT id FROM scope))
+ 'vk_offer_cache',(SELECT count(*) FROM public.vk_offer_cache)
  )
 ) AS migration_export;
