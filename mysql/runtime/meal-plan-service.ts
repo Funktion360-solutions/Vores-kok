@@ -103,3 +103,27 @@ export async function copyWeek(db:Pool,a:string,h:string,input:unknown){
   return {copied:source.length,detached_archived_recipes:detached,source_start:w.from,target_start:w.targetFrom};
  });
 }
+
+/** Explicit approval of a bounded set of dinners. All selected dates must still be empty. */
+export async function approvePlannerWeek(db:Pool,a:string,h:string,input:unknown){
+ const v=object(input,['week_start','servings','meals','confirm']);
+ const start=dateValue(v.week_start);
+ if(new Date(start).getUTCDay()!==1||v.confirm!==true||typeof v.servings!=='number'||!Number.isInteger(v.servings)||v.servings<1||v.servings>1000||!Array.isArray(v.meals)||v.meals.length<1||v.meals.length>7)throw invalid();
+ dateString(start+6*DAY);
+ const days=new Set<string>();
+ const selected=v.meals.map(raw=>{
+  const m=object(raw,['date','recipe_id','version']),d=dateValue(m.date);
+  if(d<start||d>start+6*DAY||days.has(m.date as string)||typeof m.version!=='number'||!Number.isInteger(m.version)||m.version<1||m.version>2147483647)throw invalid();
+  days.add(m.date as string);return {date:m.date as string,recipe_id:id(m.recipe_id),version:m.version};
+ });
+ return locked(db,a,h,async conn=>{
+  for(const m of selected){
+   const [existing]=await conn.execute<RowDataPacket[]>("SELECT id FROM meal_plan_entries WHERE household_id=? AND plan_date=? AND slot='dinner' LIMIT 1",[h,m.date]);
+   if(existing.length)throw fail(409,'planner_dinner_exists');
+   const [recipes]=await conn.execute<RowDataPacket[]>('SELECT version,servings FROM recipes WHERE household_id=? AND id=? AND archived_at IS NULL FOR UPDATE',[h,m.recipe_id]);
+   if(!recipes.length||recipes[0].version!==m.version||recipes[0].servings==null||recipes[0].servings<1)throw fail(409,'planner_recipe_changed');
+  }
+  for(const m of selected)await conn.execute("INSERT INTO meal_plan_entries(id,household_id,plan_date,slot,position,recipe_id,title,servings,notes,created_by,created_at,updated_at) VALUES (?,?,?,'dinner',0,?,NULL,?,NULL,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[randomUUID(),h,m.date,m.recipe_id,v.servings,a]);
+  return {saved:selected.length,week_start:v.week_start};
+ });
+}

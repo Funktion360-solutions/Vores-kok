@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  planner?(actor:string,h:string,action:'propose'|'approve',input:unknown):Promise<unknown>;
   offers?(actor:string,h:string,action:'list'|'register'|'compare',target:string|undefined,input:unknown):Promise<unknown>;
   akselsmad?(actor:string,h:string,action:'catalog'|'preview'|'import',id?:string,input?:unknown):Promise<unknown>;
   events?(actor:string,action:'list'|'get'|'save'|'archive',h:string,key:string|undefined,input:unknown):Promise<unknown>;
@@ -354,6 +355,16 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
             const payload=req.method==='DELETE'?undefined:await body(req);
             return json(res,['create-list','generate-list','add-item'].includes(action)?201:200,{data:await deps.shopping(actor,action,h,l,i,payload)});
           }
+        }
+      }
+      if(deps.planner){
+        const m=/^\/api\/households\/([^/]+)\/planner\/(propose|approve)$/.exec(url.pathname);
+        if(m){
+          if(policy.secure)return json(res,404,{error:'not_found'});
+          if(req.method!=='POST')return json(res,405,{error:'method_not_allowed'});
+          if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
+          return json(res,m[2]==='approve'?201:200,{data:await deps.planner(actor,m[1],m[2] as 'propose'|'approve',await body(req))});
         }
       }
       if(deps.meal){

@@ -1,3 +1,4 @@
+import {createPlanner} from './planner-service.ts';
 import * as offers from './offer-service.ts';
 import {akselsmadBridge} from './akselsmad-bridge.ts';
 import * as events from './event-service.ts';
@@ -9,7 +10,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
-import {assistantMode,createAssistant,createExternalProvider} from './assistant-service.ts';
+import {assistantMode,createAssistant,createExternalProvider,createQuota} from './assistant-service.ts';
 import * as recipeProvider from './provider-service.ts';
 import * as commerce from './commerce-service.ts';
 import * as pantry from './pantry-service.ts';
@@ -25,7 +26,8 @@ try {
   const mode=recipeProvider.providerMode();
   const db=getStagingPool();
   const aiMode=assistantMode();
-  const assistant=createAssistant(db,aiMode,aiMode==='external'?createExternalProvider():undefined);
+  const aiProvider=aiMode==='external'?createExternalProvider():undefined,quota=createQuota();
+  const assistant=createAssistant(db,aiMode,aiProvider,quota),planner=createPlanner(db,aiProvider,quota);
   const status=await checkFoundation(db);
   if(!status.ready)throw new Error('Database foundation incomplete');
   const {provider,issuer}=await connectIdentityProvider();
@@ -33,6 +35,7 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    planner:(actor,h,action,input)=>action==='propose'?planner(actor,h,input):meals.approvePlannerWeek(db,actor,h,input),
     offers:(actor,h,action,target,input)=>action==='list'?offers.listOffers(db,actor,h,input):action==='register'?offers.registerOffer(db,actor,h,input):offers.optimizeOffers(db,actor,h,target!,input),
     akselsmad:akselsmadBridge(db),
     events:(actor,action,h,key,input)=>{
