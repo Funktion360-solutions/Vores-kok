@@ -60,13 +60,23 @@ async function locked<T>(db:Pool,a:string,h:string,fn:(conn:PoolConnection)=>Pro
   const result=await fn(conn);await conn.commit();return result;
  }catch(error){await conn.rollback();throw error;}finally{conn.release();}
 }
-export async function saveDocument(db:Pool,a:string,h:string,input:unknown){
+export function receiptFingerprint(p:ReturnType<typeof documentFields>['payload']){
+ const norm=(x:string|null)=>x?.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ')??null;
+ return stable([norm(p.store),p.date,p.total_ore,p.lines.map(l=>stable([norm(l.name),l.kind,l.price_ore])).sort()]);
+}
+export async function saveDocument(db:Pool,a:string,h:string,input:unknown,checkDuplicate=false){
  const v=documentFields(input);
  return locked(db,a,h,async conn=>{
   const [old]=await conn.execute<RowDataPacket[]>('SELECT household_id,kind,payload FROM vk_commerce_documents WHERE id=?',[v.id]);
   if(old.length){
    if(old[0].household_id!==h||old[0].kind!==v.kind||stable(decoded(old[0].payload))!==stable(v.payload))throw fail(409,'document_id_exists');
    return {id:v.id,replayed:true,stock_added:0};
+  }
+  if(checkDuplicate&&v.kind==='receipt'){
+   const [prior]=await conn.execute<RowDataPacket[]>("SELECT id,payload FROM vk_commerce_documents WHERE household_id=? AND kind='receipt' AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.date'))=? LIMIT 501",[h,v.payload.date]);
+   if(prior.length>500)throw fail(409,'receipt_history_limit');
+   const fingerprint=receiptFingerprint(v.payload);
+   for(const p of prior){let previous;try{previous=documentFields({id:p.id,kind:'receipt',payload:decoded(p.payload)});}catch{continue;}if(receiptFingerprint(previous.payload)===fingerprint)throw fail(409,'possible_duplicate_receipt');}
   }
   const lines=v.payload.lines.filter(x=>x.pantry_location_id!==null);
   const [count]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM pantry_items WHERE household_id=?',[h]);

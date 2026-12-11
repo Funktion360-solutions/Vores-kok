@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  smartScan?(actor:string,h:string,action:'scan'|'approve',input:unknown):Promise<unknown>;
   planner?(actor:string,h:string,action:'propose'|'approve',input:unknown):Promise<unknown>;
   offers?(actor:string,h:string,action:'list'|'register'|'compare',target:string|undefined,input:unknown):Promise<unknown>;
   akselsmad?(actor:string,h:string,action:'catalog'|'preview'|'import',id?:string,input?:unknown):Promise<unknown>;
@@ -77,6 +78,8 @@ async function body(req:IncomingMessage,limit=65536):Promise<unknown>{
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 const uiAssets=new Map([
+ ['/assets/receipt-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/receipt-editor.js',import.meta.url))}],
+ ['/assets/receipt-parser.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/receipt-parser.js',import.meta.url))}],
  ['/assets/event-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/event-editor.js',import.meta.url))}],
  ['/assets/cook-workspace.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-workspace.js',import.meta.url))}],
  ['/assets/cook-workspace-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-workspace-state.js',import.meta.url))}],
@@ -286,6 +289,13 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
             return json(res,target?200:201,{data:await deps.offers(actor,h,target?'compare':'register',target,await body(req))});
           }
           return json(res,405,{error:'method_not_allowed'});
+        }
+      }
+      if(deps.smartScan){
+        const m=/^\/api\/households\/([^/]+)\/smartscan\/(scan|approve)$/.exec(url.pathname);
+        if(m){if(policy.secure)return json(res,404,{error:'not_found'});if(req.method!=='POST')return json(res,405,{error:'method_not_allowed'});if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
+         if(m[2]==='scan'){if(mediaUploads>=2)return json(res,429,{error:'media_busy'});mediaUploads++;try{return json(res,200,{data:await deps.smartScan(actor,m[1],'scan',await body(req,MAX_MEDIA_BODY))});}finally{mediaUploads--;}}
+         return json(res,201,{data:await deps.smartScan(actor,m[1],'approve',await body(req))});
         }
       }
       if(deps.commerce){

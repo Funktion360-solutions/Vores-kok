@@ -1,3 +1,4 @@
+import {createSmartScan} from './smartscan-service.ts';
 import {createPlanner} from './planner-service.ts';
 import * as offers from './offer-service.ts';
 import * as events from './event-service.ts';
@@ -280,9 +281,9 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     await pantry.deleteLocation(db,a,h,freezer.id!);await pantry.deleteLocation(db,a,h,cupboard.id!);
     const gen={id:'00000000-0000-4000-8000-000000000098',name:'Ny uge',from:'2026-12-28',to:'2027-01-03'};
     await assert.rejects(shopping.generateList(db,b,h,gen),{status:403});
-    const preview=await shopping.previewPlan(db,b,h,{from:gen.from,to:gen.to});
+    const approvalPreview=await shopping.previewPlan(db,b,h,{from:gen.from,to:gen.to});
     await assert.rejects(shopping.generateList(db,a,h,{...gen,expected_preview:'v1:'+'0'.repeat(64)}),{status:409});
-    const generated=await shopping.generateList(db,a,h,{...gen,expected_preview:preview.signature});
+    const generated=await shopping.generateList(db,a,h,{...gen,expected_preview:approvalPreview.signature});
     assert.equal(generated.items.length,2);
     await assert.rejects(shopping.generateList(db,a,h,gen),{status:409});
     assert.equal((await listShoppingItems(db,a,h,list))[0].name,'Æbler');
@@ -313,6 +314,9 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     await shopping.archiveList(db,a,h,gen.id);
     assert.deepEqual(await listShoppingItems(db,a,h,gen.id),[]);
     const receipt={id:'00000000-0000-4000-8000-000000000101',kind:'receipt',payload:{store:'Testbutik',date:'2026-12-11',currency:'DKK',total_ore:2495,lines:[{id:'00000000-0000-4000-8000-000000000102',name:'Mel',quantity:1,unit:'kg',kind:'product',price_ore:2495,pantry_location_id:'00000000-0000-4000-8000-000000000085'}]}};
+    const smartScan=createSmartScan(db);
+    await assert.rejects(smartScan(b,h,'approve',{document:receipt,confirm:true,accept_difference:false}),{status:403});
+    await assert.rejects(smartScan(a,h,'approve',{document:{...receipt,payload:{...receipt.payload,total_ore:2500}},confirm:true,accept_difference:false}),{status:409});
     await assert.rejects(commerce.saveDocument(db,b,h,receipt),{status:403});
     assert.equal((await commerce.saveDocument(db,a,h,receipt)).stock_added,1);
     assert.equal((await commerce.saveDocument(db,a,h,receipt)).replayed,true);
