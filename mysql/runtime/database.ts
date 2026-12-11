@@ -34,6 +34,7 @@ export async function checkFoundation(db: Pool) {
     return {
       database: info[0]?.db, version: info[0]?.version, tableCount: names.size,
       unitCount, cipher, missing,
+      collectionsReady: names.has('recipe_collections') && names.has('recipe_collection_items'),
       ready: missing.length === 0 && unitCount === 23 && cipher.length > 0
     };
   } finally { conn.release(); }

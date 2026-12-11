@@ -9,6 +9,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  const server=localServer({
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
+   async cookbook(actor,action,h,c,r,body){return {actor,action,h,c,r,body};},
    async household(actor,action,h,target,body){return {actor,action,h,target,body};},
    async recipe(actor,method,h,r,body){return {actor,method,h,r,body};},
    async read(id,route,args){return {id,route,args};}
@@ -35,6 +36,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(inviteEndpoint,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"role":"viewer"}'})).status,403);
    const inviteResponse=await call(inviteEndpoint,{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN,'content-type':'application/json'},body:'{"role":"viewer"}'});
    assert.equal(inviteResponse.status,201);assert.equal((await inviteResponse.json()).data.action,'invite-create');
+   const bookEndpoint='/api/households/00000000-0000-4000-8000-000000000010/collections';
+   const bookReq={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"name":"Pasta"}'};
+   assert.equal((await call(bookEndpoint,bookReq)).status,403);
+   const bookRes=await call(bookEndpoint,{...bookReq,headers:{...bookReq.headers,origin:LOCAL_ORIGIN}});
+   assert.equal(bookRes.status,201);assert.equal((await bookRes.json()).data.action,'create');
    assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);

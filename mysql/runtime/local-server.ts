@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as cookbook from './cookbook-service.ts';
 import * as households from './household-service.ts';
 import * as recipes from './recipe-service.ts';
 import * as repo from './repositories.ts';
@@ -13,6 +14,21 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    cookbook:(actor,action,h,c,r,body)=>{
+      if(!status.collectionsReady&&!['favorites','favorite-add','favorite-remove'].includes(action))throw new recipes.RecipeError(503,'collections_schema_pending');
+      switch(action){
+        case 'list':return cookbook.listCollections(db,actor,h);
+        case 'create':return cookbook.createCollection(db,actor,h,body);
+        case 'update':return cookbook.updateCollection(db,actor,h,c!,body);
+        case 'delete':return cookbook.deleteCollection(db,actor,h,c!);
+        case 'items':return cookbook.listCollectionItems(db,actor,h,c!);
+        case 'item-add':return cookbook.setCollectionItem(db,actor,h,c!,r!,true);
+        case 'item-remove':return cookbook.setCollectionItem(db,actor,h,c!,r!,false);
+        case 'favorites':return cookbook.listFavorites(db,actor,h);
+        case 'favorite-add':return cookbook.setFavorite(db,actor,h,c!,true);
+        case 'favorite-remove':return cookbook.setFavorite(db,actor,h,c!,false);
+      }
+    },
     household:(actor,action,h,target,body)=>{
       switch(action){
         case 'members':return households.listMembers(db,actor,h);

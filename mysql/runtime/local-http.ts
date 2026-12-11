@@ -8,12 +8,14 @@ const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 const uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 type Route='households'|'recipes'|'meal-plan'|'shopping-lists'|'shopping-items'|'pantry'|'shopping-prices'|'documents';
 export type HouseholdAction='members'|'rename'|'invites'|'invite-create'|'invite-revoke'|'invite-accept'|'member-role'|'member-remove'|'transfer';
+export type CookbookAction='list'|'create'|'update'|'delete'|'items'|'item-add'|'item-remove'|'favorites'|'favorite-add'|'favorite-remove';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  cookbook?(actor:string,action:CookbookAction,h:string,c:string|undefined,r:string|undefined,body:unknown):Promise<unknown>;
   household?(actor:string,action:HouseholdAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   recipe?(actor:string,method:'GET'|'POST'|'PUT'|'ARCHIVE',household:string,recipe:string|undefined,body:unknown):Promise<unknown>;
 }
@@ -78,6 +80,33 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.cookbook){
+        const m=/^\/api\/households\/([^/]+)\/(collections|favorites)(?:\/([^/]+)(?:\/items(?:\/([^/]+))?)?)?$/.exec(url.pathname);
+        if(m){
+          const [,h,section,c,r]=m;
+          const items=section==='collections'&&c&&url.pathname.startsWith('/api/households/'+h+'/collections/'+c+'/items');
+          let action:CookbookAction|undefined;
+          if(section==='collections'){
+            if(!c&&req.method==='GET')action='list';
+            if(!c&&req.method==='POST')action='create';
+            if(c&&!items&&req.method==='PATCH')action='update';
+            if(c&&!items&&req.method==='DELETE')action='delete';
+            if(items&&!r&&req.method==='GET')action='items';
+            if(items&&r&&req.method==='PUT')action='item-add';
+            if(items&&r&&req.method==='DELETE')action='item-remove';
+          }else if(!url.pathname.includes('/items')){
+            if(!c&&req.method==='GET')action='favorites';
+            if(c&&req.method==='PUT')action='favorite-add';
+            if(c&&req.method==='DELETE')action='favorite-remove';
+          }
+          if(action){
+            if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(!uuidPattern.test(h)||(c&&!uuidPattern.test(c))||(r&&!uuidPattern.test(r)))return json(res,400,{error:'invalid_request'});
+            const payload=req.method==='POST'||req.method==='PATCH'?await body(req):undefined;
+            return json(res,action==='create'?201:200,{data:await deps.cookbook(actor,action,h,c,r,payload)});
+          }
+        }
+      }
       if(deps.household){
         let action:HouseholdAction|undefined,h='',target:string|undefined;
         const match=/^\/api\/households\/([^/]+)(?:\/(members|invites|transfer)(?:\/([^/]+))?)?$/.exec(url.pathname);
