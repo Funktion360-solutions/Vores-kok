@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as shopping from './shopping-service.ts';
 import * as meals from './meal-plan-service.ts';
 import * as heritage from './heritage-service.ts';
 import * as cookbook from './cookbook-service.ts';
@@ -16,6 +17,19 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    shopping:(actor,action,h,l,i,body)=>{
+      switch(action){
+        case 'create-list':return shopping.createList(db,actor,h,body);
+        case 'rename-list':return shopping.changeList(db,actor,h,l!,body);
+        case 'archive-list':return shopping.archiveList(db,actor,h,l!);
+        case 'add-item':return shopping.addItem(db,actor,h,l!,body);
+        case 'edit-item':return shopping.editItem(db,actor,h,l!,i!,body);
+        case 'delete-item':return shopping.removeItem(db,actor,h,l!,i!);
+        case 'check-item':return shopping.checkItem(db,actor,h,l!,i!,body);
+        case 'preview-plan':return shopping.previewPlan(db,actor,h,body);
+        case 'generate-list':return shopping.generateList(db,actor,h,body);
+      }
+    },
     meal:(actor,action,h,target,body)=>{
       switch(action){
         case 'create':return meals.createMeal(db,actor,h,body);

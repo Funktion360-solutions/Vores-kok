@@ -11,12 +11,14 @@ export type HouseholdAction='members'|'rename'|'invites'|'invite-create'|'invite
 export type CookbookAction='list'|'create'|'update'|'delete'|'items'|'item-add'|'item-remove'|'favorites'|'favorite-add'|'favorite-remove';
 export type HeritageAction='people'|'person-save'|'person-delete'|'stories'|'story-save'|'story-delete'|'notes'|'note-save'|'note-delete';
 export type MealAction='create'|'update'|'delete'|'copy-week';
+export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'|'edit-item'|'delete-item'|'check-item'|'preview-plan'|'generate-list';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  shopping?(actor:string,action:ShoppingAction,h:string,l:string|undefined,i:string|undefined,body:unknown):Promise<unknown>;
   meal?(actor:string,action:MealAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   heritage?(actor:string,action:HeritageAction,h:string,r:string|undefined,target:string|undefined,body:unknown):Promise<unknown>;
   cookbook?(actor:string,action:CookbookAction,h:string,c:string|undefined,r:string|undefined,body:unknown):Promise<unknown>;
@@ -84,6 +86,28 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.shopping){
+        const m=/^\/api\/households\/([^/]+)\/shopping-lists(?:\/([^/]+)(?:\/items(?:\/([^/]+)(\/checked)?)?)?)?$/.exec(url.pathname);
+        if(m){
+          const [,h,l,i,checked]=m,items=l&&url.pathname.startsWith('/api/households/'+h+'/shopping-lists/'+l+'/items');
+          let action:ShoppingAction|undefined;
+          if(!l&&req.method==='POST')action='create-list';
+          if(l==='preview-plan'&&!items&&req.method==='POST')action='preview-plan';
+          if(l==='generate'&&!items&&req.method==='POST')action='generate-list';
+          if(l&&!items&&req.method==='PATCH')action='rename-list';
+          if(l&&!items&&req.method==='DELETE')action='archive-list';
+          if(items&&!i&&req.method==='POST')action='add-item';
+          if(items&&i&&!checked&&req.method==='PUT')action='edit-item';
+          if(items&&i&&!checked&&req.method==='DELETE')action='delete-item';
+          if(items&&i&&checked&&req.method==='PATCH')action='check-item';
+          if(action){
+            if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(!uuidPattern.test(h)||(l&&!['preview-plan','generate'].includes(l)&&!uuidPattern.test(l))||(i&&!uuidPattern.test(i)))return json(res,400,{error:'invalid_request'});
+            const payload=req.method==='DELETE'?undefined:await body(req);
+            return json(res,['create-list','generate-list','add-item'].includes(action)?201:200,{data:await deps.shopping(actor,action,h,l,i,payload)});
+          }
+        }
+      }
       if(deps.meal){
         const m=/^\/api\/households\/([^/]+)\/meal-plan(?:\/([^/]+))?$/.exec(url.pathname);
         if(m){

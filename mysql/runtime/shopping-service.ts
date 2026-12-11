@@ -1,0 +1,132 @@
+import {randomUUID} from 'node:crypto';
+import type {Pool,PoolConnection,RowDataPacket} from 'mysql2/promise';
+import {RecipeError} from './recipe-service.ts';
+import {dateValue} from './meal-plan-service.ts';
+import {parseQuantity,shoppingPreview} from './shopping-calculation.ts';
+import {categorizeIngredient,SHOPPING_CATEGORIES} from '../../packages/domain/src/shopping-classification.ts';
+const fail=(s:number,c:string)=>new RecipeError(s,c);
+const invalid=()=>fail(400,'invalid_shopping_request');
+const missing=()=>fail(404,'not_found');
+const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+function id(v:unknown):string{if(typeof v!=='string'||!uuid.test(v))throw invalid();return v;}
+function obj(v:unknown,keys:string[]):Record<string,unknown>{if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!keys.includes(k)))throw invalid();return v as Record<string,unknown>;}
+function text(v:unknown,max:number,required=false):string|null{
+ if(v==null){if(required)throw invalid();return null;}if(typeof v!=='string'||v.includes('\u0000'))throw invalid();const s=v.trim();if((required&&!s)||[...s].length>max)throw invalid();return s||null;
+}
+function flag(v:unknown,fallback=false){if(v===undefined)return fallback;if(typeof v!=='boolean')throw invalid();return v;}
+function nameKey(v:string){const s=v.trim().toLowerCase().replace(/\s+/g,' ');if([...s].length>200)throw invalid();return s;}
+function itemFields(input:unknown){
+ const v=obj(input,['name','quantity','unit','unit_code','category','note']);const name=text(v.name,200,true)!;
+ parseQuantity(v.quantity);
+ const category=v.category??categorizeIngredient(name);if(typeof category!=='string'||!SHOPPING_CATEGORIES.some(c=>c===category))throw invalid();
+ return {name,quantity:v.quantity==null?null:v.quantity as string,unit:text(v.unit,40),unit_code:text(v.unit_code,20),category,note:text(v.note,500),name_normalized:nameKey(name)};
+}
+function generationFields(input:unknown,create:boolean){
+ const v=obj(input,['from','to','include_optional','subtract_pantry',...(create?['name','id','allow_partial']:[])]);
+ const from=dateValue(v.from),to=dateValue(v.to);if(to<from||to-from>6*86400000)throw invalid();
+ return {from:v.from as string,to:v.to as string,include_optional:flag(v.include_optional),subtract_pantry:flag(v.subtract_pantry),id:create?id(v.id):null,name:create?text(v.name,100,true):null,allow_partial:create?flag(v.allow_partial):false};
+}
+async function locked<T>(db:Pool,a:string,h:string,write:boolean,fn:(conn:PoolConnection)=>Promise<T>){
+ id(a);id(h);const conn=await db.getConnection();
+ try{
+  await conn.beginTransaction();
+  const [hh]=await conn.execute<RowDataPacket[]>('SELECT id FROM households WHERE id=? FOR UPDATE',[h]);
+  if(!hh.length)throw missing();
+  const [m]=await conn.execute<RowDataPacket[]>('SELECT role FROM household_members WHERE household_id=? AND user_id=? FOR UPDATE',[h,a]);
+  if(!m.length)throw missing();if(write&&m[0].role==='viewer')throw fail(403,'forbidden');
+  const result=await fn(conn);await conn.commit();return result;
+ }catch(error){await conn.rollback();throw error;}finally{conn.release();}
+}
+async function listExists(conn:PoolConnection,h:string,l:string){
+ const [rows]=await conn.execute<RowDataPacket[]>('SELECT id FROM shopping_lists WHERE household_id=? AND id=? AND archived_at IS NULL FOR UPDATE',[h,id(l)]);if(!rows.length)throw missing();
+}
+async function itemExists(conn:PoolConnection,h:string,l:string,i:string){
+ const [rows]=await conn.execute<RowDataPacket[]>('SELECT id,checked FROM shopping_list_items WHERE household_id=? AND list_id=? AND id=? FOR UPDATE',[h,l,id(i)]);if(!rows.length)throw missing();return rows[0];
+}
+async function touch(conn:PoolConnection,h:string,l:string){await conn.execute('UPDATE shopping_lists SET updated_at=UTC_TIMESTAMP(6) WHERE household_id=? AND id=?',[h,l]);}
+async function createListRow(conn:PoolConnection,a:string,h:string,l:string,name:string){
+ const [existing]=await conn.execute<RowDataPacket[]>('SELECT id FROM shopping_lists WHERE id=?',[l]);if(existing.length)throw fail(409,'list_id_exists');
+ const [count]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM shopping_lists WHERE household_id=? AND archived_at IS NULL',[h]);if(Number(count[0].n)>=100)throw fail(409,'list_limit');
+ await conn.execute('INSERT INTO shopping_lists(id,household_id,name,created_by,created_at,updated_at) VALUES (?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[l,h,name,a]);
+}
+export async function createList(db:Pool,a:string,h:string,input:unknown){
+ const v=obj(input,['name','id']),name=text(v.name,100,true)!,l=v.id===undefined?randomUUID():id(v.id);
+ return locked(db,a,h,true,async conn=>{await createListRow(conn,a,h,l,name);return {id:l,name};});
+}
+export async function changeList(db:Pool,a:string,h:string,l:string,input:unknown){
+ const v=obj(input,['name']),name=text(v.name,100,true)!;
+ return locked(db,a,h,true,async conn=>{await listExists(conn,h,l);await conn.execute('UPDATE shopping_lists SET name=?,updated_at=UTC_TIMESTAMP(6) WHERE household_id=? AND id=?',[name,h,l]);return {id:l,name};});
+}
+export async function archiveList(db:Pool,a:string,h:string,l:string){
+ return locked(db,a,h,true,async conn=>{await listExists(conn,h,l);await conn.execute('UPDATE shopping_lists SET archived_at=UTC_TIMESTAMP(6),updated_at=UTC_TIMESTAMP(6) WHERE household_id=? AND id=?',[h,l]);return {id:l,archived:true};});
+}
+async function unitExists(conn:PoolConnection,code:string|null){if(code===null)return;const [r]=await conn.execute<RowDataPacket[]>('SELECT code FROM units WHERE code=?',[code]);if(!r.length)throw invalid();}
+async function insertItem(conn:PoolConnection,a:string,h:string,l:string,i:string,v:{name:string;quantity:string|null;unit:string|null;unit_code:string|null;category:string;note?:string|null;source_recipe_ids?:string[]},position:number){
+ await conn.execute('INSERT INTO shopping_list_items(id,list_id,household_id,name,name_normalized,quantity,unit,unit_code,category,note,position,source_recipe_ids,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[i,l,h,v.name,nameKey(v.name),v.quantity,v.unit,v.unit_code,v.category,v.note??null,position,JSON.stringify(v.source_recipe_ids??[]),a]);
+}
+export async function addItem(db:Pool,a:string,h:string,l:string,input:unknown){
+ const v=itemFields(input);
+ return locked(db,a,h,true,async conn=>{
+  await listExists(conn,h,l);await unitExists(conn,v.unit_code);
+  const [rows]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n,COALESCE(MAX(position),-1) AS last_position FROM shopping_list_items WHERE list_id=? AND household_id=?',[l,h]);
+  if(Number(rows[0].n)>=500)throw fail(409,'item_limit');
+  const i=randomUUID();await insertItem(conn,a,h,l,i,v,Number(rows[0].last_position)+1);await touch(conn,h,l);return {id:i,...v,checked:false};
+ });
+}
+export async function editItem(db:Pool,a:string,h:string,l:string,i:string,input:unknown){
+ const v=itemFields(input);
+ return locked(db,a,h,true,async conn=>{
+  await listExists(conn,h,l);const old=await itemExists(conn,h,l,i);if(old.checked)throw fail(409,'item_already_checked');await unitExists(conn,v.unit_code);
+  await conn.execute('UPDATE shopping_list_items SET name=?,name_normalized=?,quantity=?,unit=?,unit_code=?,category=?,note=?,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND list_id=? AND household_id=?',[v.name,v.name_normalized,v.quantity,v.unit,v.unit_code,v.category,v.note,i,l,h]);
+  await conn.execute('DELETE FROM vk_shopping_prices WHERE item_id=? AND household_id=?',[i,h]);await touch(conn,h,l);return {id:i,...v};
+ });
+}
+export async function removeItem(db:Pool,a:string,h:string,l:string,i:string){
+ return locked(db,a,h,true,async conn=>{await listExists(conn,h,l);await itemExists(conn,h,l,i);await conn.execute('DELETE FROM shopping_list_items WHERE id=? AND list_id=? AND household_id=?',[i,l,h]);await touch(conn,h,l);return {id:i,deleted:true};});
+}
+export async function checkItem(db:Pool,a:string,h:string,l:string,i:string,input:unknown){
+ const v=obj(input,['checked']);if(typeof v.checked!=='boolean')throw invalid();const checked=v.checked;
+ return locked(db,a,h,false,async conn=>{
+  await listExists(conn,h,l);const old=await itemExists(conn,h,l,i);
+  if(Boolean(old.checked)!==checked){
+   await conn.execute('UPDATE shopping_list_items SET checked=?,checked_at=IF(?,UTC_TIMESTAMP(6),NULL),checked_by=?,updated_at=UTC_TIMESTAMP(6) WHERE id=? AND list_id=? AND household_id=?',[checked?1:0,checked?1:0,checked?a:null,i,l,h]);await touch(conn,h,l);
+  }
+  return {id:i,checked};
+ });
+}
+async function calculate(conn:PoolConnection,h:string,v:ReturnType<typeof generationFields>){
+ const [rows]=await conn.execute<RowDataPacket[]>(`SELECT p.id AS meal_id,p.recipe_id,p.servings,r.servings AS base_servings,r.archived_at,i.id AS ingredient_id,i.name,i.quantity,i.quantity_max,i.unit,i.unit_code,i.is_scalable,i.is_optional
+ FROM meal_plan_entries p LEFT JOIN recipes r ON r.id=p.recipe_id AND r.household_id=p.household_id
+ LEFT JOIN recipe_ingredients i ON i.recipe_id=r.id AND i.household_id=r.household_id
+ WHERE p.household_id=? AND p.plan_date BETWEEN ? AND ? ORDER BY p.plan_date,p.slot,p.position,p.id,i.position,i.id LIMIT 10001`,[h,v.from,v.to]);
+ if(rows.length>10000)throw fail(409,'generation_limit');
+ const warnings=new Map<string,string>(),demand:Parameters<typeof shoppingPreview>[0]=[];let optional_skipped=0;
+ for(const r of rows){
+  const reason=!r.recipe_id?'manual_meal':r.archived_at!==null?'archived_recipe':!r.ingredient_id?'missing_ingredients':r.servings!==null&&r.base_servings===null?'unknown_base_servings':null;
+  if(reason){warnings.set(r.meal_id,reason);continue;}
+  if(r.is_optional&&!v.include_optional){optional_skipped++;continue;}
+  demand.push({name:r.name,quantity:r.quantity,quantity_max:r.quantity_max,unit:r.unit,unit_code:r.unit_code,recipe_id:r.recipe_id,servings:r.servings,base_servings:r.base_servings,is_scalable:r.is_scalable});
+ }
+ let stock:Parameters<typeof shoppingPreview>[1]=[];
+ if(v.subtract_pantry){
+  const [p]=await conn.execute<RowDataPacket[]>('SELECT name,quantity,unit,unit_code FROM pantry_items WHERE household_id=? AND quantity IS NOT NULL AND (best_before IS NULL OR best_before>=?) LIMIT 10001',[h,v.to]);
+  if(p.length>10000)throw fail(409,'generation_limit');stock=p.map(x=>({name:x.name,quantity:x.quantity,unit:x.unit,unit_code:x.unit_code}));
+ }
+ const result=shoppingPreview(demand,stock);
+ if(result.items.length>500)throw fail(409,'item_limit');
+ return {...result,optional_skipped,warnings:[...warnings].map(([meal_id,reason])=>({meal_id,reason}))};
+}
+export async function previewPlan(db:Pool,a:string,h:string,input:unknown){
+ const v=generationFields(input,false);return locked(db,a,h,false,conn=>calculate(conn,h,v));
+}
+export async function generateList(db:Pool,a:string,h:string,input:unknown){
+ const v=generationFields(input,true);
+ return locked(db,a,h,true,async conn=>{
+  const result=await calculate(conn,h,v);
+  if(result.warnings.length&&!v.allow_partial)throw fail(409,'partial_plan_requires_confirmation');
+  if(!result.items.length)throw fail(409,'empty_generated_list');
+  const l=v.id!;await createListRow(conn,a,h,l,v.name!);
+  for(const [position,item] of result.items.entries())await insertItem(conn,a,h,l,randomUUID(),item,position);
+  return {id:l,name:v.name,...result};
+ });
+}
