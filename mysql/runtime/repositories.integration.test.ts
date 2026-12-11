@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import mysql from 'mysql2/promise';
+import { listHouseholds, listRecipes } from './repositories.ts';
+
+const a = '00000000-0000-4000-8000-000000000001';
+const b = '00000000-0000-4000-8000-000000000002';
+const h = '00000000-0000-4000-8000-000000000010';
+const other = '00000000-0000-4000-8000-000000000011';
+const missing = '00000000-0000-4000-8000-000000000099';
+const r = '00000000-0000-4000-8000-000000000090';
+
+test('real MySQL household isolation on disposable CI fixture only', async () => {
+  // Test-only socket to the GitHub service container. Never accepts external credentials.
+  assert.equal(process.env.CI,'true');
+  const port = Number(process.env.VK_TEST_PORT);
+  assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
+  const db = mysql.createPool({host:'127.0.0.1',port,user:'root',password:'fixture-only',database:'vk_test',dateStrings:true,connectionLimit:2});
+  try {
+    assert.equal((await listHouseholds(db,a)).length,1);
+    assert.equal((await listHouseholds(db,b))[0]?.role,'viewer');
+    assert.deepEqual(await listHouseholds(db,missing),[]);
+    await db.execute('INSERT INTO recipes(id,household_id,title,meal_types,created_at,updated_at) VALUES (?,?,?,JSON_ARRAY(),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[r,h,'Æblekage']);
+    assert.equal((await listRecipes(db,a,h))[0]?.title,'Æblekage');
+    assert.equal((await listRecipes(db,b,h))[0]?.title,'Æblekage');
+    assert.deepEqual(await listRecipes(db,a,other),[]);
+    assert.deepEqual(await listRecipes(db,missing,h),[]);
+    await assert.rejects(listRecipes(db,a,h,101));
+    await assert.rejects(listRecipes(db,"' OR 1=1",h));
+    await db.execute('UPDATE recipes SET archived_at=UTC_TIMESTAMP(6) WHERE id=?',[r]);
+    assert.deepEqual(await listRecipes(db,a,h),[]);
+    await db.execute('DELETE FROM household_members WHERE household_id=? AND user_id=?',[h,b]);
+    assert.deepEqual(await listHouseholds(db,b),[]);
+  } finally { await db.end(); }
+});
