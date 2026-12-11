@@ -4,6 +4,7 @@ on:
     paths:
       - 'mysql/**'
       - 'scripts/dev/macos-service.ts'
+      - 'scripts/dev/server-manager.ts'
       - '.github/workflows/mysql-draft.yml'
 permissions:
   contents: read

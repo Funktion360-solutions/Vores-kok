@@ -18,6 +18,7 @@ export type PantryAction='locations'|'location-save'|'location-delete'|'item-cre
 export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
 export type ProviderAction='search'|'preview'|'import';
 export interface LocalDependencies {
+  health?():{status:string};
   mobilePilot?:boolean;
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
@@ -86,6 +87,9 @@ export function localServer(deps:LocalDependencies) {
     let url:URL;try{url=new URL(req.url,LOCAL_ORIGIN);}catch{return json(res,400,{error:'invalid_request'});}
     if(url.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
     try {
+      if(req.method==='GET'&&url.pathname==='/health/local'&&deps.health){
+        const health=deps.health();return json(res,health.status==='ok'?200:503,health);
+      }
       // Separate read-only simulator API. Existing browser cookie and mutation routes unchanged.
       if(url.pathname.startsWith('/api/mobile/')){
         if(!deps.mobilePilot)return json(res,403,{error:'mobile_pilot_disabled'});

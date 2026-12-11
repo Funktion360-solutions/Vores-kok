@@ -1,3 +1,4 @@
+import {startHealth} from './health.ts';
 import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
@@ -22,7 +23,9 @@ try {
   const status=await checkFoundation(db);
   if(!status.ready)throw new Error('Database foundation incomplete');
   const {provider,issuer}=await connectIdentityProvider();
+  const health=startHealth(db);
   const server=localServer({
+    health:health.snapshot,
     mobilePilot:process.env.VK_MOBILE_PILOT==='yes',
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
     assistant,
@@ -137,7 +140,7 @@ try {
       }
     }
   });
-  server.on('error',()=>{console.error('Local staging listener failed');process.exitCode=1;void closeStagingPool();});
+  server.on('error',()=>{health.stop();console.error('Local staging listener failed');process.exitCode=1;void closeStagingPool();});
   server.listen(3100,'127.0.0.1',()=>console.log('Local staging: '+LOCAL_ORIGIN));
-  for(const signal of ['SIGINT','SIGTERM'] as const)process.once(signal,()=>server.close(()=>void closeStagingPool()));
+  for(const signal of ['SIGINT','SIGTERM'] as const)process.once(signal,()=>{health.stop();server.close(()=>void closeStagingPool());});
 }catch{console.error('Local staging start failed: verify schema and OIDC configuration');process.exitCode=1;await closeStagingPool();}
