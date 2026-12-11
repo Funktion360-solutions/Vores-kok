@@ -1,3 +1,4 @@
+import * as offers from './offer-service.ts';
 import {akselsmadBridge} from './akselsmad-bridge.ts';
 import * as events from './event-service.ts';
 import {RecipeError} from './recipe-service.ts';
@@ -32,6 +33,7 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    offers:(actor,h,action,target,input)=>action==='list'?offers.listOffers(db,actor,h,input):action==='register'?offers.registerOffer(db,actor,h,input):offers.optimizeOffers(db,actor,h,target!,input),
     akselsmad:akselsmadBridge(db),
     events:(actor,action,h,key,input)=>{
       if(!status.eventsReady)throw new RecipeError(503,'events_schema_required');

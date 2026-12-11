@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  offers?(actor:string,h:string,action:'list'|'register'|'compare',target:string|undefined,input:unknown):Promise<unknown>;
   akselsmad?(actor:string,h:string,action:'catalog'|'preview'|'import',id?:string,input?:unknown):Promise<unknown>;
   events?(actor:string,action:'list'|'get'|'save'|'archive',h:string,key:string|undefined,input:unknown):Promise<unknown>;
   media?(actor:string,action:'list'|'upload'|'update',h:string,r:string|undefined,m:string|undefined,body:unknown):Promise<unknown>;
@@ -272,6 +273,18 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
             if(action==='import'){const input=await body(req);if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)return json(res,400,{error:'invalid_request'});}
             return json(res,200,{data:await deps.recipeProvider(actor,action,h,value,q[0]??'')});
           }
+        }
+      }
+      if(deps.offers){
+        const m=/^\/api\/households\/([^/]+)\/offers(?:\/compare\/([^/]+))?$/.exec(url.pathname);
+        if(m){
+          const [,h,target]=m;if(!uuidPattern.test(h)||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
+          if(req.method==='GET'&&!target){let date;try{date=query(url,'as_of');}catch{return json(res,400,{error:'invalid_request'});}return json(res,200,{data:await deps.offers(actor,h,'list',undefined,date)});}
+          if(req.method==='POST'){
+            if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+            return json(res,target?200:201,{data:await deps.offers(actor,h,target?'compare':'register',target,await body(req))});
+          }
+          return json(res,405,{error:'method_not_allowed'});
         }
       }
       if(deps.commerce){

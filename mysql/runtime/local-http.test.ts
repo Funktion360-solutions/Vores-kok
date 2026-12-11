@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async offers(actor,h,action,target,input){return {actor,h,action,target};},
    async akselsmad(actor,h,action,id,input){return {actor,h,action,id};},
    async events(actor,action,h,key,input){return {actor,action,h,key};},
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
@@ -55,6 +56,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/account/sessions/others',{method:'DELETE',headers})).status,403);
    const revoke=await call('/api/account/sessions/others',{method:'DELETE',headers:{...headers,origin:LOCAL_ORIGIN}});assert.equal(revoke.status,200);assert.equal((await revoke.json()).data.action,'revoke-others');
+   const offerBase='/api/households/00000000-0000-4000-8000-000000000010/offers';
+   assert.equal((await call(offerBase+'?as_of=2026-12-11')).status,401);
+   assert.equal((await call(offerBase+'?as_of=2026-12-11',{headers})).status,200);
+   assert.equal((await call(offerBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
+   assert.equal((await call(offerBase,{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,201);
    const amBase='/api/households/00000000-0000-4000-8000-000000000010/akselsmad';
    assert.equal((await call(amBase)).status,401);assert.equal((await call(amBase,{headers})).status,200);
    assert.equal((await call(amBase+'/00000000-0000-4000-8000-000000000091/import',{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);

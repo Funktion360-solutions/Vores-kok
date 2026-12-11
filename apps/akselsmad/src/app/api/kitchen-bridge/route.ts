@@ -24,12 +24,12 @@ function articleSummary(row: Article) {
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const ids = q.getAll('id');
-  if (ids.length > 1 || (ids.length === 1 && !uuid.test(ids[0])) || [...q.keys()].some(k => k !== 'id')) return reply({ error: 'invalid_request' }, 400);
+  if (ids.length > 1 || (ids.length === 1 && !uuid.test(ids[0] ?? '')) || [...q.keys()].some(k => k !== 'id')) return reply({ error: 'invalid_request' }, 400);
   try {
     const client = await db();
     const now = new Date().toISOString();
     if (ids.length) {
-      const { data, error } = await client.from('am_recipes').select('id,slug,content,published_revision,published_at,visible').eq('id', ids[0]).eq('visible', true).lte('published_at', now).maybeSingle();
+      const { data, error } = await client.from('am_recipes').select('id,slug,content,published_revision,published_at,visible').eq('id', ids[0]!).eq('visible', true).lte('published_at', now).maybeSingle();
       if (error) return reply({ error: 'unavailable' }, 503);
       if (!data) return reply({ error: 'not_found' }, 404);
       return reply({ format: 'akselsmad-recipe-v1', recipe: recipeDetail(data as PublicRecipe) });

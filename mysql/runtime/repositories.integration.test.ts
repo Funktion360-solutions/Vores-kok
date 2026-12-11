@@ -1,3 +1,4 @@
+import * as offers from './offer-service.ts';
 import * as events from './event-service.ts';
 import * as media from './media-service.ts';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -265,6 +266,15 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     assert.equal((await listShoppingItems(db,a,h,list))[0].name,'Æbler');
     const manual=await shopping.addItem(db,a,h,gen.id,{name:'Kaffe',quantity:'1',unit_code:'pakke'});
     await assert.rejects(shopping.addItem(db,b,h,gen.id,{name:'Denied'}),{status:403});
+    const offerInput={store:'Testbutik',name:'Kaffe',quantity:'1',unit:'pakke',price_ore:1995,valid_from:'2026-12-10',valid_to:'2026-12-14',membership:false};
+    await assert.rejects(offers.registerOffer(db,b,h,offerInput),{status:403});
+    await offers.registerOffer(db,a,h,offerInput);
+    await offers.registerOffer(db,a,h,{...offerInput,price_ore:995,membership:true});
+    const offerPlan=await offers.optimizeOffers(db,b,h,gen.id,{as_of:'2026-12-11',include_membership:false});
+    assert.equal(offerPlan.rows.find(x=>x.id===manual.id)?.candidates[0].total_ore,1995);
+    assert.equal((await offers.optimizeOffers(db,b,h,gen.id,{as_of:'2026-12-11',include_membership:true})).rows.find(x=>x.id===manual.id)?.candidates[0].total_ore,995);
+    assert.equal((await offers.optimizeOffers(db,b,h,gen.id,{as_of:'2026-12-15',include_membership:true})).matched_count,0);
+    await assert.rejects(offers.listOffers(db,b,other,'2026-12-11'),{status:404});
     const prices=await commerce.priceOverview(db,b,h,gen.id);
     const signature=prices.items.find(x=>x.id===manual.id)!.signature;
     await assert.rejects(commerce.savePrice(db,b,h,gen.id,manual.id,{expected_signature:signature,total_ore:2495}),{status:403});
