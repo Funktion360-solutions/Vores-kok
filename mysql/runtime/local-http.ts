@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {RecipeError} from './recipe-service.ts';
 import type {VerifiedIdentity} from './sessions.ts';
@@ -63,6 +64,12 @@ async function body(req:IncomingMessage):Promise<unknown>{
  for await(const chunk of req){const b=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);size+=b.length;if(size>limit)throw new RecipeError(413,'body_too_large');parts.push(b);}
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
+const uiAssets=new Map([
+ ['/app',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/index.html',import.meta.url))}],
+ ['/assets/kitchen.css',{type:'text/css; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.css',import.meta.url))}],
+ ['/assets/kitchen.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.js',import.meta.url))}],
+ ['/assets/tokens.css',{type:'text/css; charset=utf-8',body:readFileSync(new URL('../../packages/ui/tokens.css',import.meta.url))}]
+]);
 export function localServer(deps:LocalDependencies) {
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
@@ -74,7 +81,12 @@ export function localServer(deps:LocalDependencies) {
     let url:URL;try{url=new URL(req.url,LOCAL_ORIGIN);}catch{return json(res,400,{error:'invalid_request'});}
     if(url.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
     try {
-      if(req.method==='GET'&&url.pathname==='/')return json(res,200,{service:'Vores Kok local staging',login:'/auth/start',households:'/api/households'});
+      if(req.method==='GET'&&uiAssets.has(url.pathname)){
+        const asset=uiAssets.get(url.pathname)!;
+        res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+        res.writeHead(200,{'Content-Type':asset.type});return res.end(asset.body);
+      }
+      if(req.method==='GET'&&url.pathname==='/')return json(res,200,{service:'Vores Kok local staging',login:'/auth/start',app:'/app',households:'/api/households'});
       if(req.method==='GET'&&url.pathname==='/auth/start'){
         const tx=await deps.provider.start();return redirect(res,tx.url,[setCookie(TX,tx.binding,300)]);
       }
@@ -85,7 +97,7 @@ export function localServer(deps:LocalDependencies) {
         const token=await deps.issue(identity);
         if(!token)return json(res,403,{error:'identity_not_linked'});
         await deps.revoke(cookie(req,SESSION));
-        return redirect(res,'/api/households',[setCookie(TX,'',0),setCookie(SESSION,token,28800)]);
+        return redirect(res,'/app',[setCookie(TX,'',0),setCookie(SESSION,token,28800)]);
       }
       if(req.method==='POST'&&url.pathname==='/auth/logout'){
         if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});

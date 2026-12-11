@@ -23,11 +23,18 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(3100,'127.0.0.1',resolve);});
  const call=(path:string,init:RequestInit={})=>fetch(LOCAL_ORIGIN+path,{redirect:'manual',...init});
  try{
+   const app=await call('/app');
+   assert.equal(app.status,200);assert.match(app.headers.get('content-type')??'',/text\/html/);
+   assert.match(app.headers.get('content-security-policy')??'',/script-src 'self'/);
+   assert.match(await app.text(),/Log ind med Funktion360 ID/);
+   const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
+   assert.equal((await call('/assets/tokens.css')).status,200);
+   assert.equal((await call('/assets/../config.ts')).status,401);
    assert.equal((await call('/api/households')).status,401);
    assert.equal((await call('/auth/callback?code=x&state=y')).status,401);
    const start=await call('/auth/start');assert.equal(start.status,303);assert.match(start.headers.get('set-cookie')??'',/HttpOnly; SameSite=Lax/);
    const callback=await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}});
-   assert.equal(callback.status,303);assert.match(callback.headers.get('set-cookie')??'',/vk_local_session=/);
+   assert.equal(callback.status,303);assert.equal(callback.headers.get('location'),'/app');assert.match(callback.headers.get('set-cookie')??'',/vk_local_session=/);
    assert.equal((await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}})).status,401);
    const headers={cookie:'vk_local_session='+token};
    const read=await call('/api/households?actor=attacker',{headers});assert.equal(read.status,200);assert.equal((await read.json()).data.id,actor);

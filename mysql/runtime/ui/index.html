@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="da" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vores Kok · Mit køkken</title><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/kitchen.css"><script type="module" src="/assets/kitchen.js"></script></head>
+<body>
+<a class="skip" href="#content">Gå til indhold</a>
+<div id="layout" hidden>
+<aside class="sidebar"><a class="brand" href="/app"><span class="mark">VK</span><span>Vores Kok<small>DIT GASTRONOMISKE HJEM</small></span></a>
+<label class="house-label" for="house">HUSSTAND</label><select id="house" aria-label="Vælg husstand"></select>
+<nav id="nav" aria-label="Hovedmenu"></nav>
+<div class="sidefoot"><span class="eyebrow">LOKAL STAGING</span><span id="role"></span><button id="logout" class="secondary">Log ud</button></div></aside>
+<div class="workspace"><header class="topbar"><span id="breadcrumb">Mit køkken</span><span class="local">Vores Kok 2.0</span></header>
+<main id="content" tabindex="-1"><div id="view"></div></main></div>
+</div>
+<main id="welcome" class="welcome"><div class="welcome-card"><span class="mark">VK</span><p class="eyebrow">VORES KOK 2.0 · LOKAL PILOT</p><h1>Mad, minder<br>og mennesker.</h1><p id="welcome-message">Forbinder til dit køkken...</p><a id="login" class="primary" href="/auth/start" hidden>Log ind med Funktion360 ID</a><button id="retry" class="secondary" hidden>Prøv igen</button></div></main>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+</body></html>
