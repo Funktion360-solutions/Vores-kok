@@ -14,7 +14,7 @@ try {
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
     recipe:(actor,method,h,r,body)=>{
       switch(method){
-        case 'GET':return recipes.getRecipe(db,actor,h,r!);
+        case 'GET':return recipes.getRecipe(db,actor,h,r!,typeof body==='number'?body:undefined);
         case 'POST':return recipes.createRecipe(db,actor,h,body);
         case 'PUT':return recipes.updateRecipe(db,actor,h,r!,body);
         case 'ARCHIVE':return recipes.archiveRecipe(db,actor,h,r!,body);

@@ -83,7 +83,13 @@ export function localServer(deps:LocalDependencies) {
         if((method==='POST'&&!r)||(method==='GET'&&r&&!archive)||(method==='PUT'&&r&&!archive)||(method==='POST'&&r&&archive)){
           if(method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
           if(!uuidPattern.test(h)||(r&&!uuidPattern.test(r)))return json(res,400,{error:'invalid_request'});
-          const result=await deps.recipe(actor,archive?'ARCHIVE':method,h,r,method==='GET'?null:await body(req));
+          let payload:unknown;
+          if(method==='GET'){
+            const values=url.searchParams.getAll('servings');
+            if(values.length>1||(values.length===1&&!/^[1-9]\d{0,3}$/.test(values[0])))return json(res,400,{error:'invalid_request'});
+            payload=values.length?Number(values[0]):undefined;
+          }else payload=await body(req);
+          const result=await deps.recipe(actor,archive?'ARCHIVE':method,h,r,payload);
           return json(res,method==='POST'&&!r?201:200,{data:result});
         }
       }
