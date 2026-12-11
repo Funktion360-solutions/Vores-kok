@@ -23,7 +23,8 @@
     "migration:save-export": "node migration-export-input-cli.ts",
     "migration:rehearse-staging": "node migration-staging-rehearsal-cli.ts",
     "migration:archive-source": "node migration-source-archive-cli.ts",
-    "migration:import-staging": "node migration-staging-import-cli.ts"
+    "migration:import-staging": "node migration-staging-import-cli.ts",
+    "migration:reconcile": "node migration-reconciliation-cli.ts"
   },
   "dependencies": {
     "mysql2": "3.26.4",
