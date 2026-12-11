@@ -9,6 +9,13 @@ describe('local native transport',()=>{
   expect(mock.mock.calls[1]?.[1]?.credentials).toBe('omit');
   await c.logout();expect(c.connected).toBe(false);await expect(c.households()).rejects.toMatchObject({status:401});
  });
+ it('discards a late pairing response after local sign-out',async()=>{
+  let finish: (r:Response)=>void=()=>undefined;
+  const mock=vi.fn<typeof fetch>().mockImplementation(()=>new Promise<Response>(resolve=>{finish=resolve;}));
+  const c=new PilotClient(mock),pending=c.pair('C'.repeat(43));c.clear();
+  finish(new Response(JSON.stringify({data:{token:'T'.repeat(43),expires_in:900}})));
+  await expect(pending).rejects.toThrow('pilot_session_changed');expect(c.connected).toBe(false);
+ });
  it('does not send credentials before pairing or after expiration',async()=>{
   let t=1000;const mock=vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify({data:{token:'T'.repeat(43),expires_in:900}})));
   const c=new PilotClient(mock,()=>t);await expect(c.households()).rejects.toMatchObject({status:401});await c.pair('C'.repeat(43));t+=900000;await expect(c.households()).rejects.toMatchObject({status:401});expect(mock).toHaveBeenCalledTimes(1);

@@ -15,25 +15,30 @@ type Fetcher = typeof fetch;
 export class PilotClient {
  private token: string|null = null;
  private expires = 0;
+ private generation = 0;
  constructor(private readonly request:Fetcher=fetch,private readonly now=()=>Date.now()) {}
  get connected(){return this.token!==null&&this.expires>this.now();}
- clear(){this.token=null;this.expires=0;}
+ clear(){this.generation++;this.token=null;this.expires=0;}
  private async call<T>(path:string,method:'GET'|'POST'='GET',body?:unknown,auth=true):Promise<T>{
   if(auth&&!this.connected){this.clear();throw new PilotError(401);}
+  const generation=this.generation;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
    const res=await this.request(PILOT_ORIGIN+'/api/mobile/'+path,{method,signal:controller.signal,credentials:'omit',redirect:'error',headers:{Accept:'application/json',...(auth?{Authorization:'Bearer '+this.token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+   if(generation!==this.generation)throw new Error('pilot_session_changed');
    if(!res.ok){if(res.status===401)this.clear();throw new PilotError(res.status);}
-   const raw:unknown=await res.json();if(!raw||typeof raw!=='object'||!('data' in raw))throw new Error('invalid_response');return raw.data as T;
+   const raw:unknown=await res.json();if(generation!==this.generation)throw new Error('pilot_session_changed');if(!raw||typeof raw!=='object'||!('data' in raw))throw new Error('invalid_response');return raw.data as T;
   }finally{clearTimeout(timer);}
  }
  async pair(code:string){
   this.clear();const c=code.trim();if(!TOKEN.test(c))throw new PilotError(400);
+  const generation=this.generation;
   const r=await this.call<{token:string;expires_in:number}>('exchange','POST',{code:c},false);
+  if(generation!==this.generation)throw new Error('pilot_session_changed');
   if(!TOKEN.test(r.token)||r.expires_in!==900)throw new Error('invalid_session');
   this.token=r.token;this.expires=this.now()+r.expires_in*1000;
  }
- async logout(){try{if(this.connected)await this.call('logout','POST');}finally{this.clear();}}
+ async logout(){const generation=this.generation;try{if(this.connected)await this.call('logout','POST');}finally{if(generation===this.generation)this.clear();}}
  households(){return this.call<PilotHousehold[]>('households');}
  recipes(h:string){return this.call<PilotRecipe[]>('households/'+id(h)+'/recipes');}
  recipe(h:string,r:string){return this.call<PilotDetail>('households/'+id(h)+'/recipes/'+id(r));}

@@ -15,6 +15,14 @@ export function MysqlPilot(){
  const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[homes,setHomes]=useState<PilotHousehold[]>([]),[home,setHome]=useState<PilotHousehold|null>(null),[connected,setConnected]=useState(false),[page,setPage]=useState<Page>('recipes'),[data,setData]=useState<Data>(initial),[detail,setDetail]=useState<PilotDetail|null>(null),[items,setItems]=useState<{name:string;rows:PilotItem[]}|null>(null);
  function reset(){serial.current++;client.current.clear();setHomes([]);setHome(null);setData(initial);setDetail(null);setItems(null);setCode('');setConnected(false);setBusy(false);}
  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active'){serial.current++;client.current.clear();setHomes([]);setHome(null);setData(initial);setDetail(null);setItems(null);setCode('');setConnected(false);setBusy(false);}});return()=>sub.remove();},[]);
+ useEffect(()=>{
+  if(!connected)return;
+  const timer=setInterval(()=>{
+   if(client.current.connected)return;
+   serial.current++;client.current.clear();setHomes([]);setHome(null);setData(initial);setDetail(null);setItems(null);setCode('');setConnected(false);setBusy(false);setError('Parringen er udløbet. Opret en ny kode.');
+  },1000);
+  return()=>clearInterval(timer);
+ },[connected]);
  async function work(fn:(ticket:number)=>Promise<void>){const ticket=++serial.current;setBusy(true);setError('');try{await fn(ticket);}catch(e){if(ticket!==serial.current)return;if(e instanceof PilotError&&e.status===401){reset();setError('Parringen er udløbet. Opret en ny kode.');}else setError('Kunne ikke hente data. Kontrollér den lokale server og parringskoden.');}finally{if(ticket===serial.current)setBusy(false);}}
  async function load(h:PilotHousehold,ticket:number){
   const [from,to]=range(),cl=client.current;
@@ -28,7 +36,7 @@ export function MysqlPilot(){
    <Title>Forbind til dit køkken</Title><Body>Åbn webappen i simulatorens browser, log ind med Funktion360 ID og opret en parringskode under Husstand.</Body>
    <Button variant="secondary" title="Åbn lokal webapp" onPress={()=>void Linking.openURL(PILOT_ORIGIN+'/app').catch(()=>setError('Kunne ikke åbne browseren.'))}/>
    <Field label="Engangskode" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} secureTextEntry maxLength={43}/>
-   <Button title="Forbind" loading={busy} disabled={code.trim().length!==43} onPress={()=>void work(async ticket=>{await client.current.pair(code);if(ticket!==serial.current){client.current.clear();return;}setCode('');const h=await client.current.households();if(ticket!==serial.current)return;setHomes(h);setConnected(true);if(h[0])await load(h[0],ticket);})}/>
+   <Button title="Forbind" loading={busy} disabled={code.trim().length!==43} onPress={()=>void work(async ticket=>{await client.current.pair(code);if(ticket!==serial.current)return;setCode('');const h=await client.current.households();if(ticket!==serial.current)return;setHomes(h);setConnected(true);if(h[0])await load(h[0],ticket);})}/>
    <Body muted size="xs">Koden bruges én gang. Sessionen varer højst 15 minutter. Appen gemmer ikke opskrifter eller adgangstokens på enheden.</Body>
   </Card>:<>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{homes.map(h=><Chip key={h.id} label={h.name} active={home?.id===h.id} onPress={()=>{if(!busy){setHome(null);setData(initial);setDetail(null);setItems(null);void work(ticket=>load(h,ticket));}}}/>)}</View>
