@@ -1,3 +1,4 @@
+import {mountWorkspace} from './cook-workspace.js';
 import {mountRecipeEditor} from './recipe-editor.js';
 import {mountCooking} from './cook-center.js';
 // Local pilot. DOM text nodes only; no HTML interpolation or browser-stored credentials.
@@ -19,7 +20,7 @@ let editorDirty=false;
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
-const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
+const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['workspace','◷','Cooking Center'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
 const path=(h,s)=>'/api/households/'+encodeURIComponent(h)+s;
 class ApiError extends Error{constructor(status,code){super(code);this.status=status;}}
 async function api(url,method='GET',data,signal){
@@ -47,7 +48,12 @@ async function go(next,detail){
  const save=async(s,m,data)=>{await call(s,m,data);if(current())notify('Gemt i dit køkken');};
  try{
  let nodes=[];
- if(next==='cook'){
+ if(next==='workspace'){
+  const recipes=await call('/recipes');if(!current())return;
+  $('layout').classList.add('cooking');
+  cookCleanup=mountWorkspace(root,recipes,{load:id=>call('/recipes/'+encodeURIComponent(id)),scale:(id,target)=>call('/recipes/'+encodeURIComponent(id)+'?servings='+encodeURIComponent(target)),exit:()=>go('recipes'),onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
+  return;
+ }else if(next==='cook'){
   const recipe=await call('/recipes/'+encodeURIComponent(detail));
   if(!current())return;
   $('layout').classList.add('cooking');

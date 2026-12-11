@@ -73,6 +73,8 @@ async function body(req:IncomingMessage,limit=65536):Promise<unknown>{
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 const uiAssets=new Map([
+ ['/assets/cook-workspace.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-workspace.js',import.meta.url))}],
+ ['/assets/cook-workspace-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-workspace-state.js',import.meta.url))}],
  ['/assets/recipe-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/recipe-editor.js',import.meta.url))}],
  ['/join',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/join.html',import.meta.url))}],
  ['/assets/join.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/join.js',import.meta.url))}],

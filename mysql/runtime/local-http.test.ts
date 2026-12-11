@@ -35,7 +35,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
    assert.equal((await call('/assets/tokens.css')).status,200);
    assert.equal((await call('/assets/recipe-editor.js')).status,200);
-   for(const name of ['cook-center.js','cook-state.js']){
+   for(const name of ['cook-center.js','cook-state.js','cook-workspace.js','cook-workspace-state.js']){
     const asset=await call('/assets/'+name);assert.equal(asset.status,200);assert.match(asset.headers.get('content-type')??'',/javascript/);
    }
    assert.equal((await call('/assets/../config.ts')).status,401);
