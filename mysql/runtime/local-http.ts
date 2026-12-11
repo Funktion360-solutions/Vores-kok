@@ -1,0 +1,79 @@
+import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
+import type {VerifiedIdentity} from './sessions.ts';
+import {LOCAL_ORIGIN,type LoginProvider} from './oidc-local.ts';
+
+const SESSION='vk_local_session', TX='vk_local_tx';
+const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
+const uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+type Route='households'|'recipes'|'meal-plan'|'shopping-lists'|'shopping-items'|'pantry'|'shopping-prices'|'documents';
+export interface LocalDependencies {
+  provider:LoginProvider;
+  issue(identity:VerifiedIdentity):Promise<string|null>;
+  resolve(token:string|undefined):Promise<string|null>;
+  revoke(token:string|undefined):Promise<void>;
+  read(actor:string,route:Route,args:string[]):Promise<unknown>;
+}
+function cookie(req:IncomingMessage,name:string):string|undefined {
+  const values=(req.headers.cookie??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'=')).map(x=>x.slice(name.length+1));
+  return values.length===1&&tokenPattern.test(values[0])?values[0]:undefined;
+}
+// HTTP loopback only. No Secure attribute on this local test; public HTTPS MUST use it.
+function setCookie(name:string,value:string,maxAge:number){
+  return name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge;
+}
+function json(res:ServerResponse,status:number,value:unknown){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
+function redirect(res:ServerResponse,url:string,cookies:string[]=[]){res.writeHead(303,{'Location':url,'Set-Cookie':cookies});res.end();}
+function query(url:URL,key:string):string {
+  const v=url.searchParams.getAll(key);if(v.length!==1||!v[0])throw new Error('Invalid query');return v[0];
+}
+function uuid(s:string){if(!uuidPattern.test(s))throw new Error('Invalid UUID');return s;}
+function date(s:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s<'2000-01-01'||s>'2100-12-31')throw new Error('Invalid date');const t=Date.parse(s+'T00:00:00Z');if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==s)throw new Error('Invalid date');return t;}
+function routeFor(url:URL):{route:Route;args:string[]} | null {
+  if(url.pathname==='/api/households')return {route:'households',args:[]};
+  const match=/^\/api\/households\/([^/]+)\/(recipes|meal-plan|shopping-lists|shopping-items|pantry|shopping-prices|documents)$/.exec(url.pathname);
+  if(!match)return null;
+  const h=uuid(match[1]),route=match[2] as Route;
+  if(route==='meal-plan'){const from=query(url,'from'),to=query(url,'to');const span=date(to)-date(from);if(span<0||span>31*86400000)throw new Error('Invalid date range');return {route,args:[h,from,to]};}
+  if(route==='shopping-items'||route==='shopping-prices')return {route,args:[h,uuid(query(url,'list'))]};
+  if(route==='documents'){const kind=query(url,'kind');if(kind!=='receipt'&&kind!=='flyer')throw new Error('Invalid kind');return {route,args:[h,kind]};}
+  return {route,args:[h]};
+}
+export function localServer(deps:LocalDependencies) {
+  const server=createServer(async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");
+    if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!=='127.0.0.1:3100'||!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.length>8192||req.url.includes('\\'))return json(res,403,{error:'forbidden'});
+    if(req.headers.origin&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+    let url:URL;try{url=new URL(req.url,LOCAL_ORIGIN);}catch{return json(res,400,{error:'invalid_request'});}
+    if(url.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+    try {
+      if(req.method==='GET'&&url.pathname==='/')return json(res,200,{service:'Vores Kok local staging',login:'/auth/start',households:'/api/households'});
+      if(req.method==='GET'&&url.pathname==='/auth/start'){
+        const tx=await deps.provider.start();return redirect(res,tx.url,[setCookie(TX,tx.binding,300)]);
+      }
+      if(req.method==='GET'&&url.pathname==='/auth/callback'){
+        const binding=cookie(req,TX);res.setHeader('Set-Cookie',setCookie(TX,'',0));
+        if(!binding)return json(res,401,{error:'login_failed'});
+        let identity:VerifiedIdentity;try{identity=await deps.provider.finish(binding,url);}catch{return json(res,401,{error:'login_failed'});}
+        const token=await deps.issue(identity);
+        if(!token)return json(res,403,{error:'identity_not_linked'});
+        await deps.revoke(cookie(req,SESSION));
+        return redirect(res,'/api/households',[setCookie(TX,'',0),setCookie(SESSION,token,28800)]);
+      }
+      if(req.method==='POST'&&url.pathname==='/auth/logout'){
+        if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+        await deps.revoke(cookie(req,SESSION));res.setHeader('Set-Cookie',setCookie(SESSION,'',0));return json(res,200,{ok:true});
+      }
+      if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+      const actor=await deps.resolve(cookie(req,SESSION));
+      if(!actor)return json(res,401,{error:'authentication_required'});
+      let parsed:ReturnType<typeof routeFor>;try{parsed=routeFor(url);}catch{return json(res,400,{error:'invalid_request'});}
+      if(!parsed)return json(res,404,{error:'not_found'});
+      return json(res,200,{data:await deps.read(actor,parsed.route,parsed.args)});
+    }catch{if(!res.headersSent)json(res,503,{error:'service_unavailable'});else res.end();}
+  });
+  server.requestTimeout=15000;server.headersTimeout=10000;server.maxConnections=20;
+  return server;
+}

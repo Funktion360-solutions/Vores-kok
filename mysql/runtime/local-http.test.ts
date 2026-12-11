@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {localServer} from './local-http.ts';
+import {LOCAL_ORIGIN} from './oidc-local.ts';
+
+test('loopback HTTP: login binding, session-only actor, logout and forbidden origins',async()=>{
+ const tx='T'.repeat(43),token='S'.repeat(43),actor='server-verified-actor';
+ let consumed=false,revoked=false;
+ const server=localServer({
+   provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
+   async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
+   async read(id,route,args){return {id,route,args};}
+ });
+ await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(3100,'127.0.0.1',resolve);});
+ const call=(path:string,init:RequestInit={})=>fetch(LOCAL_ORIGIN+path,{redirect:'manual',...init});
+ try{
+   assert.equal((await call('/api/households')).status,401);
+   assert.equal((await call('/auth/callback?code=x&state=y')).status,401);
+   const start=await call('/auth/start');assert.equal(start.status,303);assert.match(start.headers.get('set-cookie')??'',/HttpOnly; SameSite=Lax/);
+   const callback=await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}});
+   assert.equal(callback.status,303);assert.match(callback.headers.get('set-cookie')??'',/vk_local_session=/);
+   assert.equal((await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}})).status,401);
+   const headers={cookie:'vk_local_session='+token};
+   const read=await call('/api/households?actor=attacker',{headers});assert.equal(read.status,200);assert.equal((await read.json()).data.id,actor);
+   assert.equal((await call('/api/households',{headers:{...headers,origin:'https://foreign.invalid'}})).status,403);
+   assert.equal((await call('/api/households/not-a-uuid/recipes',{headers})).status,400);
+   assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
+   assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
+   assert.equal((await call('/api/households',{headers})).status,401);
+ }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
+});

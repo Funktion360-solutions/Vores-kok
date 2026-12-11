@@ -13,7 +13,9 @@ export async function closeStagingPool(): Promise<void> {
 const expected = [
   'profiles','identity_links','households','household_members','household_invites',
   'units','people','categories','tags','recipes','recipe_ingredients','recipe_steps',
-  'recipe_tags','recipe_stories','recipe_media','favorites','recipe_notes','recipe_versions'
+  'recipe_tags','recipe_stories','recipe_media','favorites','recipe_notes','recipe_versions',
+  'meal_plan_entries','shopping_lists','shopping_list_items','pantry_locations','pantry_items',
+  'vk_shopping_prices','vk_commerce_documents','vk_offer_cache','app_sessions'
 ];
 /** Local operator only: never return diagnostics to a public HTTP client. */
 export async function checkFoundation(db: Pool) {
