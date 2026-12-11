@@ -26,12 +26,21 @@ export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:u
  const live=staging!==undefined;
  if(live?staging.confirm!=='ROLLBACK_ONLY_EXISTING_STAGING'||! /^[a-zA-Z0-9_]+_voreskok_staging$/.test(expected):! /^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(expected))throw Error('rehearsal_only');
  const result=convertCore(raw,mapping);if(result.issues.length)return {format:'vk-rehearsal-v1',status:'conversion_blocked',issues:result.issues,ready_for_import:false};
- const conn=await db.getConnection();let locked=false,transaction=false;
+ const conn=await db.getConnection();let locked=false,transaction=false,originalMode:string|undefined;
  let phase='schema',rowIndex=-1;
  const lock='vk-rehearsal-'+createHash('sha256').update(expected).digest('hex').slice(0,40);
  try{
-  const [info]=await conn.query<RowDataPacket[]>('SELECT DATABASE() AS db,@@session.foreign_key_checks AS fk,@@session.unique_checks AS uq,@@session.sql_mode AS mode');
-  if(info[0]?.db!==expected||Number(info[0].fk)!==1||Number(info[0].uq)!==1||!String(info[0].mode).split(',').some(s=>['STRICT_ALL_TABLES','STRICT_TRANS_TABLES'].includes(s)))throw Error('unsafe_database_session');
+  const [info]=await conn.query<RowDataPacket[]>('SELECT DATABASE() AS db,@@session.foreign_key_checks AS fk,@@session.unique_checks AS uq,@@session.sql_mode AS mode,@@session.autocommit AS ac');
+  if(info[0]?.db!==expected||Number(info[0].fk)!==1||Number(info[0].uq)!==1||Number(info[0].ac)!==1||typeof info[0].mode!=='string')throw Error('unsafe_database_session');
+  // Hosted MySQL may omit strict mode. Preserve all existing modes; change this
+  // checked-out connection only, never global settings or FK/unique checks.
+  const modes=String(info[0].mode).split(',').filter(Boolean);
+  if(!modes.includes('STRICT_ALL_TABLES')){
+   originalMode=String(info[0].mode);
+   await conn.execute('SET SESSION sql_mode=?',[[...modes,'STRICT_ALL_TABLES'].join(',')]);
+  }
+  const [verifiedMode]=await conn.query<RowDataPacket[]>('SELECT @@session.sql_mode AS mode,@@session.foreign_key_checks AS fk,@@session.unique_checks AS uq,@@session.autocommit AS ac');
+  if(!String(verifiedMode[0]?.mode).split(',').includes('STRICT_ALL_TABLES')||modes.some(m=>!String(verifiedMode[0]?.mode).split(',').includes(m))||Number(verifiedMode[0]?.fk)!==1||Number(verifiedMode[0]?.uq)!==1||Number(verifiedMode[0]?.ac)!==1)throw Error('unsafe_database_session');
   const [tls]=await conn.query<RowDataPacket[]>("SHOW SESSION STATUS LIKE 'Ssl_cipher'");if(!tls[0]?.Value)throw Error('tls_required');
   const [tables]=await conn.query<RowDataPacket[]>("SELECT TABLE_NAME AS name,ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
   if(targetTables(tables.map(r=>r.name)).length!==TARGET.length||tables.some(r=>r.engine!=='InnoDB'))throw Error('schema_mismatch');
@@ -84,5 +93,13 @@ export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:u
   phase='rollback';rowIndex=-1;await conn.rollback();transaction=false;if(live){await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');transaction=true;await assertBackupMatches(conn,expected,staging!.backup);await conn.rollback();transaction=false;}else await empty();
   return {format:'vk-rehearsal-v1',status:'rolled_back',mode:live?'existing_staging':'isolated',backup_match_after_rollback:live?true:null,inserted,verified,locations_reused:plan.reuse.size,source_counts:result.source_counts,deferred_counts:result.deferred_counts,ready_for_import:false};
  }catch(e){if(transaction){await conn.rollback();transaction=false;}const code=typeof (e as {code?:unknown})?.code==='string'&&/^ER_[A-Z0-9_]+$/.test(String((e as {code?:unknown}).code))?String((e as {code?:unknown}).code):e instanceof Error&&/^[a-z_]+$/.test(e.message)?e.message:'rehearsal_failed';return {format:'vk-rehearsal-v1',status:'blocked',phase,row:rowIndex,code,ready_for_import:false};}
- finally{if(locked)try{await conn.execute('SELECT RELEASE_LOCK(?)',[lock]);}catch{conn.destroy();}conn.release();}
+ finally{
+  // Discard the connection if cleanup fails; do not leak modified SQL mode.
+  try{
+   if(transaction)await conn.rollback();
+   if(locked)await conn.execute('SELECT RELEASE_LOCK(?)',[lock]);
+   if(originalMode!==undefined)await conn.execute('SET SESSION sql_mode=?',[originalMode]);
+  }catch{conn.destroy();}
+  conn.release();
+ }
 }

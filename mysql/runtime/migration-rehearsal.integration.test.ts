@@ -32,9 +32,17 @@ test('existing staging rehearsal preserves complete backup-covered values',async
  await db.execute("INSERT INTO households(id,name,created_by,created_at,updated_at) VALUES (?,'Existing',?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[h,a]);
  await db.execute("INSERT INTO household_members(household_id,user_id,role,joined_at) VALUES (?,?,'owner',UTC_TIMESTAMP(6))",[h,a]);
  await db.execute("INSERT INTO pantry_locations(id,household_id,name,kind,position,created_at) VALUES ('00000000-0000-4000-8000-000000000099',?,'Køleskab','fridge',0,UTC_TIMESTAMP(6))",[h]);
+ // Reproduce Simply's non-strict session defaults, without changing global SQL mode.
+ await db.query("SET SESSION sql_mode='IGNORE_SPACE,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+ const [initialMode]=await db.query("SELECT @@session.sql_mode AS mode");
  const backup=await captureStaging(db,schema),opt={confirm:'ROLLBACK_ONLY_EXISTING_STAGING',backup};
  const r=await rehearseCore(db,schema,f.raw,f.mapping,opt);assert.equal(r.status,'rolled_back',JSON.stringify(r));assert.equal(r.backup_match_after_rollback,true);assert.equal(r.locations_reused,1);
+ const [restoredMode]=await db.query("SELECT @@session.sql_mode AS mode");assert.deepEqual(restoredMode,initialMode);
  const bad=migrationFixture();bad.raw.tables.recipes[0].servings=0;assert.equal((await rehearseCore(db,schema,bad.raw,bad.mapping,opt)).status,'blocked');
+ const [afterFailure]=await db.query("SELECT @@session.sql_mode AS mode");assert.deepEqual(afterFailure,initialMode);
+ // FK checks must still fail closed.
+ await db.query("SET SESSION foreign_key_checks=0");
+ try{const unsafe=await rehearseCore(db,schema,f.raw,f.mapping,opt);assert.equal(unsafe.code,'unsafe_database_session');}finally{await db.query("SET SESSION foreign_key_checks=1");}
  const after=await captureStaging(db,schema);assert.deepEqual(after.tables,backup.tables);
  await db.execute("UPDATE households SET name='Changed' WHERE id=?",[h]);
  const stale=await rehearseCore(db,schema,f.raw,f.mapping,opt);assert.equal(stale.status,'blocked');assert.equal(stale.code,'backup_differs_from_current_data');
