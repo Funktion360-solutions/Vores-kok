@@ -1,0 +1,78 @@
+import {randomUUID,createHash} from 'node:crypto';
+import type {Pool,RowDataPacket} from 'mysql2/promise';
+import {FIELDS,convertCore} from './migration-core.ts';
+import {TARGET,targetTables} from './migration-preflight.ts';
+import {planLocations} from './migration-target.ts';
+import {stagingOptions} from './config.ts';
+type Table=keyof typeof FIELDS;
+type Row=Record<string,unknown>;
+const ident=(s:string)=>{if(!/^[a-z_][a-z0-9_]*$/.test(s))throw Error('invalid_identifier');return '`'+s+'`';};
+export function rehearsalOptions(env:NodeJS.ProcessEnv=process.env){
+ const schema=env.VK_REHEARSAL_DATABASE??'';
+ if(env.VK_REHEARSAL_CONFIRM!=='ROLLBACK_ONLY_EMPTY_DATABASE'||! /^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(schema)||schema===env.MYSQL_DATABASE)throw Error('separate_rehearsal_required');
+ return {...stagingOptions(env),database:schema,connectionLimit:1};
+}
+const json=new Set(['meal_types','source_recipe_ids']);
+const dec=new Set(['quantity','quantity_max']);
+function decimal(v:unknown){const [whole,fraction='']=String(v).split('.');return whole.replace(/^0+(?=\d)/,'')+'.'+fraction.padEnd(4,'0').replace(/0+$/,'');}
+function normalize(k:string,v:unknown){
+ if(v===null)return null;
+ if(json.has(k))return JSON.stringify(typeof v==='string'?JSON.parse(v):v);
+ if(dec.has(k))return decimal(v);
+ return String(v);
+}
+export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:unknown){
+ if(!/^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(expected))throw Error('rehearsal_only');
+ const result=convertCore(raw,mapping);if(result.issues.length)return {format:'vk-rehearsal-v1',status:'conversion_blocked',issues:result.issues,ready_for_import:false};
+ const conn=await db.getConnection();let locked=false,transaction=false;
+ let phase='schema',rowIndex=-1;
+ const lock='vk-rehearsal-'+createHash('sha256').update(expected).digest('hex').slice(0,40);
+ try{
+  const [info]=await conn.query<RowDataPacket[]>('SELECT DATABASE() AS db,@@session.foreign_key_checks AS fk,@@session.unique_checks AS uq,@@session.sql_mode AS mode');
+  if(info[0]?.db!==expected||Number(info[0].fk)!==1||Number(info[0].uq)!==1||!String(info[0].mode).split(',').some(s=>['STRICT_ALL_TABLES','STRICT_TRANS_TABLES'].includes(s)))throw Error('unsafe_database_session');
+  const [tls]=await conn.query<RowDataPacket[]>("SHOW SESSION STATUS LIKE 'Ssl_cipher'");if(!tls[0]?.Value)throw Error('tls_required');
+  const [tables]=await conn.query<RowDataPacket[]>("SELECT TABLE_NAME AS name,ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
+  if(targetTables(tables.map(r=>r.name)).length!==TARGET.length||tables.some(r=>r.engine!=='InnoDB'))throw Error('schema_mismatch');
+  const [triggers]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()");if(Number(triggers[0].n)!==0)throw Error('unexpected_triggers');
+  const [l]=await conn.execute<RowDataPacket[]>('SELECT GET_LOCK(?,5) AS acquired',[lock]);if(Number(l[0]?.acquired)!==1)throw Error('rehearsal_busy');locked=true;
+  const empty=async()=>{for(const t of TARGET){if(t==='units')continue;const [r]=await conn.query<RowDataPacket[]>('SELECT 1 FROM '+ident(t)+' LIMIT 1');if(r.length)throw Error('rehearsal_database_not_empty');}};
+  await conn.beginTransaction();transaction=true;await empty();
+  const [units]=await conn.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM units');if(Number(units[0].n)!==23)throw Error('unit_count_mismatch');
+  phase='fixture_owner';
+  const h=result.target_household,a=result.target_owner;
+  await conn.execute("INSERT INTO profiles(id,display_name,locale,created_at,updated_at) VALUES (?,'Rehearsal owner','da',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[a]);
+  await conn.execute("INSERT INTO households(id,name,created_by,created_at,updated_at) VALUES (?,'Rehearsal household',?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[h,a]);
+  await conn.execute("INSERT INTO household_members(household_id,user_id,role,joined_at) VALUES (?,?,'owner',UTC_TIMESTAMP(6))",[h,a]);
+  const defaults=[['Køleskab','fridge'],['Fryser','freezer'],['Køkkenskab','cupboard'],['Spisekammer','pantry'],['Krydderiskuffe','spices']];
+  for(const [position,[name,kind]] of defaults.entries())await conn.execute('INSERT INTO pantry_locations(id,household_id,name,kind,position,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP(6))',[randomUUID(),h,name,kind,position]);
+  const [baseline]=await conn.execute<RowDataPacket[]>('SELECT id,name,kind,name_key FROM pantry_locations WHERE household_id=?',[h]);
+  const plan=planLocations(result.tables.pantry_locations,baseline as {id:string;name:string;kind:string;name_key:string}[]);
+  if(plan.issues.length)throw Error('location_conflict');
+  const inserted:Record<string,number>={},verified:Record<string,number>={};
+  for(const t of Object.keys(FIELDS) as Table[]){
+   phase=t;rowIndex=-1;inserted[t]=0;verified[t]=0;
+   const cols=FIELDS[t].split(' '),sql='INSERT INTO '+ident(t)+' ('+cols.map(ident).join(',')+') VALUES ('+cols.map(()=>'?').join(',')+')';
+   const planned:Row[]=[];
+   for(const [i,r] of result.tables[t].entries()){
+    rowIndex=i;
+    if(t==='pantry_locations'&&plan.reuse.has(String(r.id)))continue;
+    const out={...r};
+    if(t==='pantry_items'&&plan.reuse.has(String(r.location_id)))out.location_id=plan.reuse.get(String(r.location_id));
+    const [res]=await conn.execute(sql,cols.map(k=>out[k] as string|number|null));
+    if((res as {affectedRows:number;warningStatus:number}).affectedRows!==1||(res as {warningStatus:number}).warningStatus!==0)throw Error('insert_warning_or_mismatch');
+    inserted[t]++;planned.push(out);
+   }
+   for(const [i,r] of planned.entries()){
+    rowIndex=i;const pks=t==='recipe_tags'?['recipe_id','tag_id']:['id'];
+    const [read]=await conn.execute<RowDataPacket[]>('SELECT '+cols.map(ident).join(',')+' FROM '+ident(t)+' WHERE '+pks.map(k=>ident(k)+'=?').join(' AND '),pks.map(k=>r[k] as string));
+    if(read.length!==1||cols.some(k=>normalize(k,r[k])!==normalize(k,read[0][k])))throw Error('readback_mismatch');
+    verified[t]++;
+   }
+   const [counts]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(t)+' WHERE household_id=?',[h]);
+   if(Number(counts[0].n)!==inserted[t]+(t==='pantry_locations'?defaults.length:0))throw Error('row_count_mismatch');
+  }
+  phase='rollback';rowIndex=-1;await conn.rollback();transaction=false;await empty();
+  return {format:'vk-rehearsal-v1',status:'rolled_back',inserted,verified,locations_reused:plan.reuse.size,source_counts:result.source_counts,deferred_counts:result.deferred_counts,ready_for_import:false};
+ }catch(e){if(transaction){await conn.rollback();transaction=false;}const code=typeof (e as {code?:unknown})?.code==='string'&&/^ER_[A-Z0-9_]+$/.test(String((e as {code?:unknown}).code))?String((e as {code?:unknown}).code):e instanceof Error&&/^[a-z_]+$/.test(e.message)?e.message:'rehearsal_failed';return {format:'vk-rehearsal-v1',status:'blocked',phase,row:rowIndex,code,ready_for_import:false};}
+ finally{if(locked)try{await conn.execute('SELECT RELEASE_LOCK(?)',[lock]);}catch{conn.destroy();}conn.release();}
+}

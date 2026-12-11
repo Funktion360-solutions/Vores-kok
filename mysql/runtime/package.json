@@ -17,7 +17,8 @@
     "backup:verify": "node backup-cli.ts verify",
     "release:readiness": "node release-readiness-cli.ts",
     "migration:convert": "node migration-core-cli.ts",
-    "migration:deferred": "node migration-deferred-cli.ts"
+    "migration:deferred": "node migration-deferred-cli.ts",
+    "migration:rehearse": "node migration-rehearsal-cli.ts"
   },
   "dependencies": {
     "mysql2": "3.26.4",
