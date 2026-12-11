@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
 import { readFileSync } from 'node:fs';
+import { createSession, resolveSession, revokeSession } from './sessions.ts';
+import { createHash } from 'node:crypto';
 import { listHouseholds, listRecipes, listMealPlan, listShoppingLists, listShoppingItems, listPantryItems, listShoppingPrices, listCommerceDocuments } from './repositories.ts';
 
 const a = '00000000-0000-4000-8000-000000000001';
@@ -22,6 +24,24 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
   // This exception is isolated to CI; the real staging adapter verifies identity.
   const db = mysql.createPool({host:'127.0.0.1',port,user:'root',password:'fixture-only',database:'vk_test',dateStrings:true,connectionLimit:2,ssl:{ca:readFileSync(process.env.VK_TEST_CA),rejectUnauthorized:true,verifyIdentity:false,minVersion:'TLSv1.2'}});
   try {
+    const issuer='https://issuer.example.invalid';
+    const identity={issuer,subject:'SubjectA'};
+    const token=await createSession(db,identity,issuer);
+    assert.ok(token);
+    assert.equal(await resolveSession(db,token),a);
+    assert.equal(await createSession(db,{issuer,subject:'unknown'},issuer),null);
+    await assert.rejects(createSession(db,identity,'https://different.example.invalid'));
+    assert.equal(await resolveSession(db,'invalid'),null);
+    await revokeSession(db,token);
+    assert.equal(await resolveSession(db,token),null);
+    const expired=await createSession(db,identity,issuer);
+    assert.ok(expired);
+    await db.execute('UPDATE app_sessions SET created_at=UTC_TIMESTAMP(6)-INTERVAL 2 HOUR,expires_at=UTC_TIMESTAMP(6)-INTERVAL 1 HOUR WHERE token_hash=?',[createHash('sha256').update(expired,'ascii').digest()]);
+    assert.equal(await resolveSession(db,expired),null);
+    const unlink=await createSession(db,identity,issuer);
+    assert.ok(unlink);
+    await db.execute('DELETE FROM identity_links WHERE issuer=? AND subject=?',[Buffer.from(issuer),Buffer.from(identity.subject)]);
+    assert.equal(await resolveSession(db,unlink),null);
     assert.equal((await listHouseholds(db,a)).length,1);
     assert.equal((await listHouseholds(db,b))[0]?.role,'viewer');
     assert.deepEqual(await listHouseholds(db,missing),[]);
