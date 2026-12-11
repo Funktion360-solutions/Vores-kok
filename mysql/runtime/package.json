@@ -20,7 +20,8 @@
     "migration:deferred": "node migration-deferred-cli.ts",
     "migration:rehearse": "node migration-rehearsal-cli.ts",
     "migration:install-rehearsal": "node migration-rehearsal-install-cli.ts",
-    "migration:save-export": "node migration-export-input-cli.ts"
+    "migration:save-export": "node migration-export-input-cli.ts",
+    "migration:rehearse-staging": "node migration-staging-rehearsal-cli.ts"
   },
   "dependencies": {
     "mysql2": "3.26.4",

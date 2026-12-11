@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
 import {readFileSync} from 'node:fs';
 import {rehearseCore,rehearsalOptions} from './migration-rehearsal.ts';
+import {captureStaging} from './backup.ts';
 import {installRehearsal} from './migration-rehearsal-install.ts';
 import {migrationFixture} from './migration-rehearsal-fixture.ts';
 test('separate rehearsal guard',()=>{assert.throws(()=>rehearsalOptions({MYSQL_DATABASE:'vk_voreskok_staging',VK_REHEARSAL_DATABASE:'vk_voreskok_staging',VK_REHEARSAL_CONFIRM:'ROLLBACK_ONLY_EMPTY_DATABASE'}));});
@@ -17,5 +18,25 @@ test('all core tables round trip, default locations reuse and constraint failure
  const bad=migrationFixture();bad.raw.tables.recipes[0].servings=0;const b=await rehearseCore(db,'vk_voreskok_rehearsal',bad.raw,bad.mapping);assert.equal(b.status,'blocked');assert.equal(b.phase,'recipes');
  const again=await rehearseCore(db,'vk_voreskok_rehearsal',f.raw,f.mapping);assert.equal(again.status,'rolled_back',JSON.stringify(again));
  await assert.rejects(rehearseCore(db,'vk_voreskok_staging',f.raw,f.mapping),/rehearsal_only/);
+ }finally{await db.end();}
+});
+
+test('existing staging rehearsal preserves complete backup-covered values',async()=>{
+ assert.equal(process.env.CI,'true');assert.ok(process.env.VK_TEST_CA);
+ const schema='vk_voreskok_staging',port=Number(process.env.VK_TEST_PORT);
+ const db=mysql.createPool({host:'127.0.0.1',port,user:'root',password:'fixture-only',database:schema,dateStrings:true,connectionLimit:1,ssl:{ca:readFileSync(process.env.VK_TEST_CA),rejectUnauthorized:true,verifyIdentity:false,minVersion:'TLSv1.2'}});
+ try{
+ const f=migrationFixture(),a=f.mapping.target_owner,h=f.mapping.target_household;
+ await db.execute("INSERT INTO profiles(id,display_name,created_at,updated_at) VALUES (?,'Owner',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[a]);
+ await db.execute("INSERT INTO identity_links(issuer,subject,user_id,linked_at) VALUES ('https://issuer.invalid','fixture',?,UTC_TIMESTAMP(6))",[a]);
+ await db.execute("INSERT INTO households(id,name,created_by,created_at,updated_at) VALUES (?,'Existing',?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[h,a]);
+ await db.execute("INSERT INTO household_members(household_id,user_id,role,joined_at) VALUES (?,?,'owner',UTC_TIMESTAMP(6))",[h,a]);
+ await db.execute("INSERT INTO pantry_locations(id,household_id,name,kind,position,created_at) VALUES ('00000000-0000-4000-8000-000000000099',?,'Køleskab','fridge',0,UTC_TIMESTAMP(6))",[h]);
+ const backup=await captureStaging(db,schema),opt={confirm:'ROLLBACK_ONLY_EXISTING_STAGING',backup};
+ const r=await rehearseCore(db,schema,f.raw,f.mapping,opt);assert.equal(r.status,'rolled_back',JSON.stringify(r));assert.equal(r.backup_match_after_rollback,true);assert.equal(r.locations_reused,1);
+ const bad=migrationFixture();bad.raw.tables.recipes[0].servings=0;assert.equal((await rehearseCore(db,schema,bad.raw,bad.mapping,opt)).status,'blocked');
+ const after=await captureStaging(db,schema);assert.deepEqual(after.tables,backup.tables);
+ await db.execute("UPDATE households SET name='Changed' WHERE id=?",[h]);
+ const stale=await rehearseCore(db,schema,f.raw,f.mapping,opt);assert.equal(stale.status,'blocked');assert.equal(stale.code,'backup_differs_from_current_data');
  }finally{await db.end();}
 });

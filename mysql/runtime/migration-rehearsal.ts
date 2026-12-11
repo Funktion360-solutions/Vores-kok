@@ -3,6 +3,7 @@ import type {Pool,RowDataPacket} from 'mysql2/promise';
 import {FIELDS,convertCore} from './migration-core.ts';
 import {TARGET,targetTables} from './migration-preflight.ts';
 import {planLocations} from './migration-target.ts';
+import {assertBackupMatches} from './backup.ts';
 import {stagingOptions} from './config.ts';
 type Table=keyof typeof FIELDS;
 type Row=Record<string,unknown>;
@@ -21,8 +22,9 @@ function normalize(k:string,v:unknown){
  if(dec.has(k))return decimal(v);
  return String(v);
 }
-export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:unknown){
- if(!/^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(expected))throw Error('rehearsal_only');
+export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:unknown,staging?:{confirm:string;backup:unknown}){
+ const live=staging!==undefined;
+ if(live?staging.confirm!=='ROLLBACK_ONLY_EXISTING_STAGING'||! /^[a-zA-Z0-9_]+_voreskok_staging$/.test(expected):! /^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(expected))throw Error('rehearsal_only');
  const result=convertCore(raw,mapping);if(result.issues.length)return {format:'vk-rehearsal-v1',status:'conversion_blocked',issues:result.issues,ready_for_import:false};
  const conn=await db.getConnection();let locked=false,transaction=false;
  let phase='schema',rowIndex=-1;
@@ -36,19 +38,27 @@ export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:u
   const [triggers]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()");if(Number(triggers[0].n)!==0)throw Error('unexpected_triggers');
   const [l]=await conn.execute<RowDataPacket[]>('SELECT GET_LOCK(?,5) AS acquired',[lock]);if(Number(l[0]?.acquired)!==1)throw Error('rehearsal_busy');locked=true;
   const empty=async()=>{for(const t of TARGET){if(t==='units')continue;const [r]=await conn.query<RowDataPacket[]>('SELECT 1 FROM '+ident(t)+' LIMIT 1');if(r.length)throw Error('rehearsal_database_not_empty');}};
-  await conn.beginTransaction();transaction=true;await empty();
+  await conn.beginTransaction();transaction=true;if(!live)await empty();
   const [units]=await conn.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM units');if(Number(units[0].n)!==23)throw Error('unit_count_mismatch');
   phase='fixture_owner';
   const h=result.target_household,a=result.target_owner;
+  if(live){
+   const [hh]=await conn.execute<RowDataPacket[]>('SELECT id FROM households WHERE id=? FOR UPDATE',[h]);if(hh.length!==1)throw Error('target_household_missing');
+   const [members]=await conn.execute<RowDataPacket[]>('SELECT user_id,role FROM household_members WHERE household_id=? FOR UPDATE',[h]);if(members.length!==1||members[0].user_id!==a||members[0].role!=='owner')throw Error('target_owner_or_membership_conflict');
+   const [links]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM identity_links WHERE user_id=?',[a]);if(Number(links[0].n)<1)throw Error('target_identity_missing');
+   await assertBackupMatches(conn,expected,staging!.backup);
+  }else{
   await conn.execute("INSERT INTO profiles(id,display_name,locale,created_at,updated_at) VALUES (?,'Rehearsal owner','da',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[a]);
   await conn.execute("INSERT INTO households(id,name,created_by,created_at,updated_at) VALUES (?,'Rehearsal household',?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[h,a]);
   await conn.execute("INSERT INTO household_members(household_id,user_id,role,joined_at) VALUES (?,?,'owner',UTC_TIMESTAMP(6))",[h,a]);
   const defaults=[['Køleskab','fridge'],['Fryser','freezer'],['Køkkenskab','cupboard'],['Spisekammer','pantry'],['Krydderiskuffe','spices']];
   for(const [position,[name,kind]] of defaults.entries())await conn.execute('INSERT INTO pantry_locations(id,household_id,name,kind,position,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP(6))',[randomUUID(),h,name,kind,position]);
+  }
   const [baseline]=await conn.execute<RowDataPacket[]>('SELECT id,name,kind,name_key FROM pantry_locations WHERE household_id=?',[h]);
   const plan=planLocations(result.tables.pantry_locations,baseline as {id:string;name:string;kind:string;name_key:string}[]);
   if(plan.issues.length)throw Error('location_conflict');
-  const inserted:Record<string,number>={},verified:Record<string,number>={};
+  const inserted:Record<string,number>={},verified:Record<string,number>={},before:Record<string,number>={};
+  for(const t of Object.keys(FIELDS) as Table[]){const [rows]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(t)+' WHERE household_id=?',[h]);before[t]=Number(rows[0].n);}
   for(const t of Object.keys(FIELDS) as Table[]){
    phase=t;rowIndex=-1;inserted[t]=0;verified[t]=0;
    const cols=FIELDS[t].split(' '),sql='INSERT INTO '+ident(t)+' ('+cols.map(ident).join(',')+') VALUES ('+cols.map(()=>'?').join(',')+')';
@@ -69,10 +79,10 @@ export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:u
     verified[t]++;
    }
    const [counts]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(t)+' WHERE household_id=?',[h]);
-   if(Number(counts[0].n)!==inserted[t]+(t==='pantry_locations'?defaults.length:0))throw Error('row_count_mismatch');
+   if(Number(counts[0].n)!==inserted[t]+before[t])throw Error('row_count_mismatch');
   }
-  phase='rollback';rowIndex=-1;await conn.rollback();transaction=false;await empty();
-  return {format:'vk-rehearsal-v1',status:'rolled_back',inserted,verified,locations_reused:plan.reuse.size,source_counts:result.source_counts,deferred_counts:result.deferred_counts,ready_for_import:false};
+  phase='rollback';rowIndex=-1;await conn.rollback();transaction=false;if(live){await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');transaction=true;await assertBackupMatches(conn,expected,staging!.backup);await conn.rollback();transaction=false;}else await empty();
+  return {format:'vk-rehearsal-v1',status:'rolled_back',mode:live?'existing_staging':'isolated',backup_match_after_rollback:live?true:null,inserted,verified,locations_reused:plan.reuse.size,source_counts:result.source_counts,deferred_counts:result.deferred_counts,ready_for_import:false};
  }catch(e){if(transaction){await conn.rollback();transaction=false;}const code=typeof (e as {code?:unknown})?.code==='string'&&/^ER_[A-Z0-9_]+$/.test(String((e as {code?:unknown}).code))?String((e as {code?:unknown}).code):e instanceof Error&&/^[a-z_]+$/.test(e.message)?e.message:'rehearsal_failed';return {format:'vk-rehearsal-v1',status:'blocked',phase,row:rowIndex,code,ready_for_import:false};}
  finally{if(locked)try{await conn.execute('SELECT RELEASE_LOCK(?)',[lock]);}catch{conn.destroy();}conn.release();}
 }

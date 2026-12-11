@@ -68,6 +68,11 @@ async function capture(db:Pool,name:string,fixture=false):Promise<Snapshot>{
   await conn.rollback();return validateSnapshot({format:'vk-logical-backup-v1',database:name,captured_at:new Date().toISOString(),tables,excluded:EXCLUDED});
  }catch(e){await conn.rollback();throw e;}finally{conn.release();}
 }
+/** Compare every covered table and exact SQL values, excluding ephemeral tables as documented. Caller owns transaction. */
+export async function assertBackupMatches(conn:PoolConnection,name:string,raw:unknown){
+ const s=validateSnapshot(raw);if(s.database!==name||s.tables.length!==TABLES.length)throw Error('fresh_30_table_backup_required');
+ for(const t of s.tables)if(digest(await readTable(conn,t.name))!==digest(t))throw Error('backup_differs_from_current_data');
+}
 export const captureStaging=(db:Pool,name:string)=>capture(db,name);
 export function summary(s:Snapshot){return {format:s.format,captured_at:s.captured_at,table_count:s.tables.length,row_count:s.tables.reduce((n,t)=>n+t.rows.length,0),excluded:s.excluded,content_sha256:digest(s),media_metadata_rows:s.tables.find(t=>t.name==='recipe_media')!.rows.length};}
 /** CI only: isolated fixture database already provisioned with the six schema drafts. No user-facing restore command. */
