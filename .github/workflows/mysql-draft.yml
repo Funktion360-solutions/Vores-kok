@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'mysql/**'
+      - 'scripts/dev/prepare-mambeno-source.sh'
       - 'scripts/dev/macos-service.ts'
       - 'scripts/dev/server-manager.ts'
       - '.github/workflows/mysql-draft.yml'
@@ -54,6 +55,7 @@ jobs:
         run: |
           docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/ca.pem > "$VK_TEST_CA"
           npm install --ignore-scripts --no-audit --no-fund
+          bash -n ../../scripts/dev/prepare-mambeno-source.sh
           npm test
           npm run test:integration
           docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_restore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
