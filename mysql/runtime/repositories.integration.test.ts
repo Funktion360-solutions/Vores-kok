@@ -9,7 +9,7 @@ import mysql from 'mysql2/promise';
 import { readFileSync } from 'node:fs';
 import * as account from './account-service.ts';
 import { createSession, resolveSession, revokeSession } from './sessions.ts';
-import {createRecipe,updateRecipe,archiveRecipe,getRecipe,listRecipeVersions} from './recipe-service.ts';
+import {createRecipe,updateRecipe,archiveRecipe,getRecipe,listRecipeVersions,importAkselsMadRecipe} from './recipe-service.ts';
 import {createAssistant} from './assistant-service.ts';
 import * as provider from './provider-service.ts';
 import * as commerce from './commerce-service.ts';
@@ -114,6 +114,15 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
       await archiveRecipe(db,a,h,classified.id,{version:2});
       await assert.rejects(media.downloadMedia(db,store,b,h,classified.id,first.id),{status:404});
     }finally{await rm(mediaDir,{recursive:true,force:true});}
+    const publicId='00000000-0000-4000-8000-000000000096',pubInput={title:'Offentlig test',ingredients:[{name:'Mel',quantity:'500',unit_code:'g'}]};
+    await assert.rejects(importAkselsMadRecipe(db,b,h,publicId,1,pubInput),{status:403});
+    const publicCopy=await importAkselsMadRecipe(db,a,h,publicId,1,pubInput);
+    assert.equal((await importAkselsMadRecipe(db,a,h,publicId,1,{title:'Must not overwrite'})).id,publicCopy.id);
+    assert.equal((await getRecipe(db,a,h,publicCopy.id)).title,'Offentlig test');
+    const publicNext=await importAkselsMadRecipe(db,a,h,publicId,2,{title:'Ny offentlig udgave'});
+    assert.notEqual(publicNext.id,publicCopy.id);
+    assert.equal((await getRecipe(db,a,h,publicCopy.id)).title,'Offentlig test');
+    await assert.rejects(getRecipe(db,a,other,publicCopy.id),{status:404});
     const eventInput={title:'Julemiddag',event_date:'2026-12-24',serving_time:'18:00',guest_count:7,budget_ore:175000,contribution_ore:14000,guests:['Testgæst'],menu:[{recipe_id:created.id,title:'Client title',course:'Hovedret',servings:7,minutes:60,offset:0}],tasks:[{title:'Køb ind',date:'2026-12-23',done:false}]};
     await assert.rejects(events.saveEvent(db,b,h,undefined,eventInput),{status:403});
     await assert.rejects(events.saveEvent(db,a,h,undefined,{...eventInput,menu:[{...eventInput.menu[0],recipe_id:missing}]}),{status:409});

@@ -215,3 +215,16 @@ export async function listRecipeVersions(db:Pool,actor:string,h:string,r:string)
  ORDER BY v.version DESC LIMIT 100`,[id(actor),id(h),id(r)]);
  return rows;
 }
+
+/** Explicit public-revision copy, never overwrites a household's original. Server-owned projection only. */
+export async function importAkselsMadRecipe(db:Pool,actor:string,h:string,publicationId:string,revision:number,input:unknown){
+ id(publicationId);if(!Number.isInteger(revision)||revision<1||revision>2147483647)throw invalid();
+ const v=recipeFields(input),source={name:'AkselsMad',key:'akselsmad:v1:'+publicationId+':'+revision};
+ return transaction(db,actor,h,async conn=>{
+  const [existing]=await conn.execute<RecipeRow[]>('SELECT id,archived_at FROM recipes WHERE household_id=? AND source_type=? AND source_name=? AND source_text=? LIMIT 2 FOR UPDATE',[h,'other',source.name,source.key]);
+  if(existing.length>1)throw new RecipeError(409,'duplicate_provider_source');
+  if(existing.length){if(existing[0].archived_at!==null)throw new RecipeError(409,'provider_recipe_archived');return {id:existing[0].id,replayed:true};}
+  const created=await insertRecipe(conn,actor,h,v,source);
+  return {id:created.id,replayed:false};
+ });
+}

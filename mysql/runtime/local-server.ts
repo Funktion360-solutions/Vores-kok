@@ -1,3 +1,4 @@
+import {akselsmadBridge} from './akselsmad-bridge.ts';
 import * as events from './event-service.ts';
 import {RecipeError} from './recipe-service.ts';
 import * as media from './media-service.ts';
@@ -31,6 +32,7 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    akselsmad:akselsmadBridge(db),
     events:(actor,action,h,key,input)=>{
       if(!status.eventsReady)throw new RecipeError(503,'events_schema_required');
       if(action==='list'||action==='get')return events.listEvents(db,actor,h,key);

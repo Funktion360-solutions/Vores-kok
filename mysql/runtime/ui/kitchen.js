@@ -21,7 +21,7 @@ let editorDirty=false;
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
-const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['workspace','◷','Cooking Center'],['events','◇','Arrangementer'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
+const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['akselsmad','✦','AkselsMad'],['workspace','◷','Cooking Center'],['events','◇','Arrangementer'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
 const path=(h,s)=>'/api/households/'+encodeURIComponent(h)+s;
 class ApiError extends Error{constructor(status,code){super(code);this.status=status;}}
 async function api(url,method='GET',data,signal){
@@ -60,6 +60,17 @@ async function go(next,detail){
   $('layout').classList.add('cooking');
   cookCleanup=mountCooking(root,recipe,{scale:target=>call('/recipes/'+encodeURIComponent(detail)+'?servings='+encodeURIComponent(target)),exit:()=>go('recipes',detail),onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
   return;
+ }else if(next==='akselsmad'){
+  const external=(url,label)=>{const a=el('a','secondary',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
+  if(detail==='catalog'){
+   let data;try{data=await call('/akselsmad');}catch(e){if(e.status===401)throw e;data=null;}
+   nodes=[heading('AkselsMad','Seneste offentlige indhold',button('Tilbage',()=>go('akselsmad'))),data?card('Opskrifter',list(data.recipes,r=>item(r.title,r.category,button('Se opskrift',()=>go('akselsmad',r.id))),'Ingen udgivne opskrifter.')):card('Bloggen er ikke tilgængelig',el('p','muted','Kataloget kunne ikke hentes. Prøv igen, når AkselsMad er i drift.'),button('Prøv igen',refresh)),data?card('Blog og guides',list(data.articles,a=>item(a.title,a.excerpt,external(a.url,'Læs')),'Ingen udgivne artikler.')):null];
+  }else if(detail){
+   const data=await call('/akselsmad/'+detail),r=data.recipe,s=data.summary;
+   nodes=[heading(s.title,'AkselsMad · Offentlig udgave '+s.revision,button('Tilbage',()=>go('akselsmad','catalog'))),card('Opskrift',el('p','copy',r.description||''),external(s.url,'Læs på AkselsMad'),list(r.ingredients,i=>item(i.name,qty(i.quantity,i.unit)),'Ingen ingredienser.'),list(r.steps,(s)=>item(s.body),'Ingen trin.'),canWrite(h)?button('Gem en privat kopi',async e=>{if(!confirm('Gem denne offentlige udgave i '+h.name+'? En nyere udgave gemmes som en separat kopi.'))return;const b=e.currentTarget;b.disabled=true;try{const result=await call('/akselsmad/'+detail+'/import','POST',{revision:s.revision,confirm:true});if(current())go('recipes',result.id);}catch(e){if(current())notify(message(e));}finally{b.disabled=false;}},'primary'):null)];
+  }else{
+   nodes=[heading('AkselsMad','Opskrifter, madinspiration og blogindlæg fra AkselsMad.'),card('AkselsMad',el('p','muted','Offentligt indhold hentes først, når du vælger at åbne kataloget. Ingen private opskrifter sendes til bloggen.'),external('https://akselsmad.dk','Åbn bloggen'),button('Hent udgivet indhold',()=>go('akselsmad','catalog'),'primary'))];
+  }
  }else if(next==='events'||next==='edit-event'){
   if(next==='edit-event'||detail==='new'){
    if(!canWrite(h))throw new ApiError(403,'forbidden');

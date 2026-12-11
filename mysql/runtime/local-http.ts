@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  akselsmad?(actor:string,h:string,action:'catalog'|'preview'|'import',id?:string,input?:unknown):Promise<unknown>;
   events?(actor:string,action:'list'|'get'|'save'|'archive',h:string,key:string|undefined,input:unknown):Promise<unknown>;
   media?(actor:string,action:'list'|'upload'|'update',h:string,r:string|undefined,m:string|undefined,body:unknown):Promise<unknown>;
   mediaFile?(actor:string,h:string,r:string,m:string):Promise<{bytes:Buffer;mime:string}>;
@@ -179,6 +180,19 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.akselsmad){
+        const m=/^\/api\/households\/([^/]+)\/akselsmad(?:\/([^/]+)(\/import)?)?$/.exec(url.pathname);
+        if(m){
+          const [,h,id,copy]=m;
+          if(!uuidPattern.test(h)||(id&&!uuidPattern.test(id)))return json(res,400,{error:'invalid_request'});
+          if(req.method==='GET'&&!copy)return json(res,200,{data:await deps.akselsmad(actor,h,id?'preview':'catalog',id)});
+          if(req.method==='POST'&&id&&copy){
+            if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+            return json(res,200,{data:await deps.akselsmad(actor,h,'import',id,await body(req))});
+          }
+          return json(res,405,{error:'method_not_allowed'});
+        }
+      }
       if(deps.events){
         const m=/^\/api\/households\/([^/]+)\/events(?:\/([^/]+)(\/archive)?)?$/.exec(url.pathname);
         if(m){
