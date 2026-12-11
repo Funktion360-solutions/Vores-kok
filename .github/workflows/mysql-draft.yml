@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'mysql/**'
+      - 'scripts/dev/macos-service.ts'
       - '.github/workflows/mysql-draft.yml'
 permissions:
   contents: read
