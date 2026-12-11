@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as pantry from './pantry-service.ts';
 import * as shopping from './shopping-service.ts';
 import * as meals from './meal-plan-service.ts';
 import * as heritage from './heritage-service.ts';
@@ -17,6 +18,18 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    pantry:(actor,action,h,target,body)=>{
+      switch(action){
+        case 'locations':return pantry.listLocations(db,actor,h);
+        case 'location-save':return pantry.saveLocation(db,actor,h,target,body);
+        case 'location-delete':return pantry.deleteLocation(db,actor,h,target!);
+        case 'item-create':return pantry.createItem(db,actor,h,body);
+        case 'item-update':return pantry.updateItem(db,actor,h,target!,body);
+        case 'item-consume':return pantry.consumeItem(db,actor,h,target!,body);
+        case 'item-delete':return pantry.deleteItem(db,actor,h,target!,body);
+        case 'expiry':return pantry.expirySummary(db,actor,h,body);
+      }
+    },
     shopping:(actor,action,h,l,i,body)=>{
       switch(action){
         case 'create-list':return shopping.createList(db,actor,h,body);

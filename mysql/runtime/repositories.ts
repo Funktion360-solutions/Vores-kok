@@ -48,7 +48,7 @@ interface ShoppingItemRow extends RowDataPacket {
 }
 interface PantryRow extends RowDataPacket {
   id:string; name:string; quantity:string|null; unit:string|null; unit_code:string|null;
-  location_id:string; location_name:string; best_before:string|null; opened_on:string|null; notes:string|null;
+  location_id:string; location_name:string; best_before:string|null; opened_on:string|null; notes:string|null; updated_at:string;
 }
 function dateValue(value:string):number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '2000-01-01' || value > '2100-12-31') throw new Error('Invalid plan date');
@@ -87,7 +87,7 @@ export async function listShoppingItems(db:Pool,actorId:string,householdId:strin
 }
 export async function listPantryItems(db:Pool,actorId:string,householdId:string):Promise<PantryRow[]> {
   const [rows] = await db.execute<PantryRow[]>(
-    `SELECT i.id,i.name,i.quantity,i.unit,i.unit_code,i.location_id,l.name AS location_name,i.best_before,i.opened_on,i.notes
+    `SELECT i.id,i.name,i.quantity,i.unit,i.unit_code,i.location_id,l.name AS location_name,DATE_FORMAT(i.best_before,'%Y-%m-%d') AS best_before,DATE_FORMAT(i.opened_on,'%Y-%m-%d') AS opened_on,i.notes,DATE_FORMAT(i.updated_at,'%Y-%m-%d %H:%i:%s.%f') AS updated_at
      FROM pantry_items i JOIN household_members m ON m.household_id=i.household_id AND m.user_id=?
      JOIN pantry_locations l ON l.id=i.location_id AND l.household_id=i.household_id
      WHERE i.household_id=? ORDER BY i.best_before IS NULL,i.best_before,l.position,i.id LIMIT 500`,[uuid(actorId),uuid(householdId)]);
