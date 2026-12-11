@@ -1,0 +1,28 @@
+-- F3.10: bounded event aggregate. JSON menu references validated under household lock.
+CREATE TABLE kitchen_events (
+ id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ household_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ title VARCHAR(160) NOT NULL,
+ event_date DATE NOT NULL,
+ serving_time CHAR(5) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ guest_count INT NOT NULL,
+ budget_ore INT NULL,
+ contribution_ore INT NULL,
+ plan JSON NOT NULL,
+ version INT NOT NULL DEFAULT 1,
+ archived_at DATETIME(6) NULL,
+ created_by CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ updated_by CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ created_at DATETIME(6) NOT NULL,
+ updated_at DATETIME(6) NOT NULL,
+ INDEX idx_events(household_id,event_date,id),
+ FOREIGN KEY(household_id) REFERENCES households(id) ON DELETE CASCADE,
+ FOREIGN KEY(created_by) REFERENCES profiles(id) ON DELETE SET NULL,
+ FOREIGN KEY(updated_by) REFERENCES profiles(id) ON DELETE SET NULL,
+ CHECK (CHAR_LENGTH(TRIM(title)) BETWEEN 1 AND 160),
+ CHECK (guest_count BETWEEN 1 AND 1000),
+ CHECK (budget_ore IS NULL OR budget_ore BETWEEN 0 AND 100000000),
+ CHECK (contribution_ore IS NULL OR contribution_ore BETWEEN 0 AND 10000000),
+ CHECK (JSON_TYPE(plan)='OBJECT'),
+ CHECK (version >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

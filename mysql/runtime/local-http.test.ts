@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async events(actor,action,h,key,input){return {actor,action,h,key};},
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
    async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
    async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
@@ -53,6 +54,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/account/sessions/others',{method:'DELETE',headers})).status,403);
    const revoke=await call('/api/account/sessions/others',{method:'DELETE',headers:{...headers,origin:LOCAL_ORIGIN}});assert.equal(revoke.status,200);assert.equal((await revoke.json()).data.action,'revoke-others');
+   const eventBase='/api/households/00000000-0000-4000-8000-000000000010/events';
+   assert.equal((await call(eventBase)).status,401);assert.equal((await call(eventBase,{headers})).status,200);
+   assert.equal((await call(eventBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
+   assert.equal((await call(eventBase,{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,201);
    const mediaBase='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000091/media';
    assert.equal((await call(mediaBase)).status,401);
    assert.equal((await call(mediaBase,{headers})).status,200);

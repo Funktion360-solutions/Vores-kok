@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  events?(actor:string,action:'list'|'get'|'save'|'archive',h:string,key:string|undefined,input:unknown):Promise<unknown>;
   media?(actor:string,action:'list'|'upload'|'update',h:string,r:string|undefined,m:string|undefined,body:unknown):Promise<unknown>;
   mediaFile?(actor:string,h:string,r:string,m:string):Promise<{bytes:Buffer;mime:string}>;
   onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
@@ -73,6 +74,7 @@ async function body(req:IncomingMessage,limit=65536):Promise<unknown>{
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 const uiAssets=new Map([
+ ['/assets/event-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/event-editor.js',import.meta.url))}],
  ['/assets/cook-workspace.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-workspace.js',import.meta.url))}],
  ['/assets/cook-workspace-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-workspace-state.js',import.meta.url))}],
  ['/assets/recipe-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/recipe-editor.js',import.meta.url))}],
@@ -177,6 +179,19 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.events){
+        const m=/^\/api\/households\/([^/]+)\/events(?:\/([^/]+)(\/archive)?)?$/.exec(url.pathname);
+        if(m){
+          const [,h,key,archive]=m;if(!uuidPattern.test(h)||(key&&!uuidPattern.test(key)))return json(res,400,{error:'invalid_request'});
+          let action:'list'|'get'|'save'|'archive'|undefined;
+          if(req.method==='GET'&&!archive)action=key?'get':'list';
+          if(req.method==='POST'&&!key||req.method==='PUT'&&key&&!archive)action='save';
+          if(req.method==='POST'&&key&&archive)action='archive';
+          if(!action)return json(res,405,{error:'method_not_allowed'});
+          if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          return json(res,req.method==='POST'&&!key?201:200,{data:await deps.events(actor,action,h,key,req.method==='GET'?undefined:await body(req))});
+        }
+      }
       if(deps.media){
         const library=/^\/api\/households\/([^/]+)\/media$/.exec(url.pathname);
         const m=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/media(?:\/([^/]+)(\/file)?)?$/.exec(url.pathname);

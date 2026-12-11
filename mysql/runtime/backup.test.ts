@@ -4,7 +4,7 @@ import {TABLES,EXCLUDED,encryptSnapshot,decryptSnapshot,validateSnapshot} from '
 import {TARGET} from './migration-preflight.ts';
 test('backup coverage excludes active credentials and transient cache',()=>{
  assert.deepEqual([...TABLES,...EXCLUDED].sort(),[...TARGET].sort());
- assert.equal(TABLES.length,26);assert.equal(new Set(TABLES).size,26);
+ assert.equal(TABLES.length,27);assert.equal(new Set(TABLES).size,27);
  assert.throws(()=>validateSnapshot({format:'vk-logical-backup-v1',tables:[]}));
 });
 test('authenticated encrypted backup detects wrong passphrase and tampering',()=>{

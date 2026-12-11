@@ -1,3 +1,5 @@
+import * as events from './event-service.ts';
+import {RecipeError} from './recipe-service.ts';
 import * as media from './media-service.ts';
 import * as account from './account-service.ts';
 import {startHealth} from './health.ts';
@@ -29,6 +31,12 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    events:(actor,action,h,key,input)=>{
+      if(!status.eventsReady)throw new RecipeError(503,'events_schema_required');
+      if(action==='list'||action==='get')return events.listEvents(db,actor,h,key);
+      if(action==='archive')return events.archiveEvent(db,actor,h,key!,input);
+      return events.saveEvent(db,actor,h,key,input);
+    },
     media:(actor,action,h,r,m,body)=>{
       switch(action){case 'list':return media.listMedia(db,actor,h,r);case 'upload':return media.createMedia(db,mediaStore,actor,h,r!,body);case 'update':return media.updateMedia(db,actor,h,r!,m!,body);}
     },

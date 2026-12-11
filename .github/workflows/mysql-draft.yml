@@ -41,6 +41,7 @@ jobs:
           bash mysql/tests/commerce.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
           docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/005_sessions.sql
           docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/006_collections.sql
+          docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/007_events.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

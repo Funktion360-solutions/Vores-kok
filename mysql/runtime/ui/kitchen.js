@@ -1,3 +1,4 @@
+import {eventEditor} from './event-editor.js';
 import {mountWorkspace} from './cook-workspace.js';
 import {mountRecipeEditor} from './recipe-editor.js';
 import {mountCooking} from './cook-center.js';
@@ -20,7 +21,7 @@ let editorDirty=false;
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
-const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['workspace','◷','Cooking Center'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
+const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['workspace','◷','Cooking Center'],['events','◇','Arrangementer'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
 const path=(h,s)=>'/api/households/'+encodeURIComponent(h)+s;
 class ApiError extends Error{constructor(status,code){super(code);this.status=status;}}
 async function api(url,method='GET',data,signal){
@@ -40,7 +41,7 @@ function field(label,type='text',value='',opts={}){const input=el(type==='textar
 function form(fields,submit,text='Gem'){const f=append(el('form','form'),...fields);const error=el('p','error');error.setAttribute('role','alert');const b=el('button','primary',text);b.type='submit';append(f,error,b);f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;error.textContent='';try{await submit();}catch(e){if(e?.status===401)welcome(message(e),true);else error.textContent=message(e);}finally{b.disabled=false;}});return f;}
 function nav(){const n=$('nav');n.replaceChildren(...pages.map(([id,icon,label])=>{const b=button('',()=>go(id),'');append(b,el('span','navicon',icon),el('span','',label));b.firstChild.setAttribute('aria-hidden','true');if(id===page)b.setAttribute('aria-current','page');return b;}));$('breadcrumb').textContent=pages.find(p=>p[0]===page)?.[2]||'Mit køkken';}
 async function go(next,detail){
- if(!home||!leaveEditor())return;closeCooking();page=next==='cook'||next==='edit-recipe'?'recipes':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
+ if(!home||!leaveEditor())return;closeCooking();page=next==='cook'||next==='edit-recipe'?'recipes':next==='edit-event'?'events':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
  const root=$('view');root.className='stack';root.replaceChildren(el('p','muted','Henter dit køkken...'));
  const call=(s,m='GET',data)=>api(path(h.id,s),m,data,m==='GET'?signal:undefined);
  const current=()=>ticket===seq&&home?.id===h.id;
@@ -49,9 +50,9 @@ async function go(next,detail){
  try{
  let nodes=[];
  if(next==='workspace'){
-  const recipes=await call('/recipes');if(!current())return;
+  const recipes=await call('/recipes');const event=detail?await call('/events/'+detail):null;if(!current())return;
   $('layout').classList.add('cooking');
-  cookCleanup=mountWorkspace(root,recipes,{load:id=>call('/recipes/'+encodeURIComponent(id)),scale:(id,target)=>call('/recipes/'+encodeURIComponent(id)+'?servings='+encodeURIComponent(target)),exit:()=>go('recipes'),onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
+  cookCleanup=mountWorkspace(root,recipes,{load:id=>call('/recipes/'+encodeURIComponent(id)),scale:(id,target)=>call('/recipes/'+encodeURIComponent(id)+'?servings='+encodeURIComponent(target)),exit:()=>go(detail?'events':'recipes',detail),initial:event?{serve:event.event_date+'T'+event.serving_time,menu:event.plan.menu}:undefined,onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
   return;
  }else if(next==='cook'){
   const recipe=await call('/recipes/'+encodeURIComponent(detail));
@@ -59,6 +60,18 @@ async function go(next,detail){
   $('layout').classList.add('cooking');
   cookCleanup=mountCooking(root,recipe,{scale:target=>call('/recipes/'+encodeURIComponent(detail)+'?servings='+encodeURIComponent(target)),exit:()=>go('recipes',detail),onError:e=>{if(e.status===401)welcome(message(e),true);else notify(message(e));}});
   return;
+ }else if(next==='events'||next==='edit-event'){
+  if(next==='edit-event'||detail==='new'){
+   if(!canWrite(h))throw new ApiError(403,'forbidden');
+   const event=detail==='new'?null:await call('/events/'+detail),recipes=await call('/recipes');
+   nodes=[heading(event?'Redigér arrangement':'Nyt arrangement','Planlæg menu, gæster og forberedelse.'),eventEditor(event,recipes,{today:localToday(),save:async payload=>{const result=await call(event?'/events/'+event.id:'/events',event?'PUT':'POST',payload);if(current()){editorDirty=false;notify('Arrangement gemt');void go('events',result.id);}},cancel:()=>go('events',event?.id),onDirty:value=>{if(current())editorDirty=value;},onError:e=>welcome(message(e),true)})];
+  }else if(detail){
+   const event=await call('/events/'+detail),p=event.plan,contribution=event.contribution_ore===null?null:event.guest_count*event.contribution_ore;
+   nodes=[heading(event.title,fmtDate(event.event_date)+' · '+event.serving_time+' · '+event.guest_count+' deltagere',append(el('div','row'),button('Tilbage',()=>go('events')),canWrite(h)?button('Redigér',()=>go('edit-event',event.id)):null,p.menu.some(m=>m.recipe_id)?button('Åbn Cooking Center',()=>go('workspace',event.id),'primary'):null)),append(el('div','grid'),card('Budget',el('strong','metric',event.budget_ore===null?'Ikke angivet':currency(event.budget_ore))),card('Forventet deltagerbidrag',el('strong','metric',contribution===null?'Ikke angivet':currency(contribution))),card('Forberedelse',el('strong','metric',p.tasks.filter(t=>t.done).length+'/'+p.tasks.length))),card('Menu',list(p.menu,m=>item(m.title,[m.course,m.servings?m.servings+' portioner':'',m.minutes!==null?m.minutes+' min.':'',m.offset+' min. forskydning'].filter(Boolean).join(' · ')),'Ingen retter.')),card('Gæster',list(p.guests,g=>item(g),'Ingen navne registreret.')),card('Opgaver',list(p.tasks,t=>item((t.done?'✓ ':'')+t.title,t.date?fmtDate(t.date):'Ingen dato'),'Ingen opgaver.')),p.notes?card('Program og noter',el('p','copy',p.notes)):null,canWrite(h)?card('Arkivering',button('Arkivér arrangement',async()=>{if(!confirm('Arkivér arrangementet?'))return;try{await save('/events/'+event.id+'/archive','POST',{version:event.version});if(current())go('events');}catch(e){if(current())notify(message(e));}})):null];
+  }else{
+   let events;try{events=await call('/events');}catch(e){if(e.status!==503)throw e;nodes=[heading('Arrangementer','Modulet kræver den nye staging-tabel.'),card('Installation afventer',el('p','muted','Eksisterende funktioner er uændrede. Installér den godkendte arrangementmigration før brug.'))];events=null;}
+   if(events)nodes=[heading('Arrangementer','Planlæg familiens middage og selskaber.',canWrite(h)?button('Nyt arrangement',()=>go('events','new'),'primary'):null),append(el('div','grid'),...events.map(e=>card(e.title,el('p','subtle',fmtDate(e.event_date)+' · '+e.guest_count+' deltagere'),button('Åbn',()=>go('events',e.id))))),events.length?null:empty('Ingen arrangementer endnu.')];
+  }
  }else if(next==='home'){
   const d=dates(0),[recipes,plan,shopping,pantry]=await Promise.all([call('/recipes'),call('/meal-plan?from='+d[0]+'&to='+d[6]),call('/shopping-lists'),call('/pantry')]);
   const today=localToday(),todayMeals=plan.filter(p=>p.plan_date===today);

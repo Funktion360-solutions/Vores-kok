@@ -1,3 +1,4 @@
+import * as events from './event-service.ts';
 import * as media from './media-service.ts';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -113,6 +114,17 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
       await archiveRecipe(db,a,h,classified.id,{version:2});
       await assert.rejects(media.downloadMedia(db,store,b,h,classified.id,first.id),{status:404});
     }finally{await rm(mediaDir,{recursive:true,force:true});}
+    const eventInput={title:'Julemiddag',event_date:'2026-12-24',serving_time:'18:00',guest_count:7,budget_ore:175000,contribution_ore:14000,guests:['Testgæst'],menu:[{recipe_id:created.id,title:'Client title',course:'Hovedret',servings:7,minutes:60,offset:0}],tasks:[{title:'Køb ind',date:'2026-12-23',done:false}]};
+    await assert.rejects(events.saveEvent(db,b,h,undefined,eventInput),{status:403});
+    await assert.rejects(events.saveEvent(db,a,h,undefined,{...eventInput,menu:[{...eventInput.menu[0],recipe_id:missing}]}),{status:409});
+    const event=await events.saveEvent(db,a,h,undefined,eventInput);
+    const stored=await events.listEvents(db,b,h,event.id) as any;
+    assert.equal(stored.plan.menu[0].title,created.title);assert.equal(stored.guest_count,7);
+    assert.deepEqual(await events.listEvents(db,b,other),[]);
+    await events.saveEvent(db,a,h,event.id,{...eventInput,version:1,tasks:[{title:'Køb ind',date:'2026-12-23',done:true}]});
+    await assert.rejects(events.saveEvent(db,a,h,event.id,{...eventInput,version:1}),{status:409});
+    await events.archiveEvent(db,a,h,event.id,{version:2});
+    await assert.rejects(events.listEvents(db,b,h,event.id),{status:404});
     assert.equal(created.version,1);assert.equal(created.total_minutes,30);
     const detail=await getRecipe(db,b,h,created.id);
     assert.equal(detail.title,'Testpasta');assert.equal(detail.ingredients.length,2);assert.equal(detail.steps[0].timer_seconds,600);

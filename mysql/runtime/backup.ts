@@ -1,10 +1,10 @@
 import {createCipheriv,createDecipheriv,randomBytes,scryptSync,createHash} from 'node:crypto';
 import type {Pool,PoolConnection,RowDataPacket} from 'mysql2/promise';
-import {TARGET} from './migration-preflight.ts';
+import {TARGET,targetTables} from './migration-preflight.ts';
 const MAX=16*1024*1024, ROWS=10000;
 export const EXCLUDED=['app_sessions','household_invites','vk_offer_cache'] as const;
 // Foreign-key order, with no disabling of constraints.
-export const TABLES=['units','profiles','identity_links','households','household_members','people','categories','tags','recipes','recipe_ingredients','recipe_steps','recipe_tags','recipe_stories','recipe_media','favorites','recipe_notes','recipe_versions','meal_plan_entries','shopping_lists','shopping_list_items','pantry_locations','pantry_items','vk_shopping_prices','vk_commerce_documents','recipe_collections','recipe_collection_items'] as const;
+export const TABLES=['units','profiles','identity_links','households','household_members','people','categories','tags','recipes','recipe_ingredients','recipe_steps','recipe_tags','recipe_stories','recipe_media','favorites','recipe_notes','recipe_versions','meal_plan_entries','shopping_lists','shopping_list_items','pantry_locations','pantry_items','vk_shopping_prices','vk_commerce_documents','recipe_collections','recipe_collection_items','kitchen_events'] as const;
 type Column={name:string;type:string;binary:boolean;nullable:boolean;ordinal:number};
 type Table={name:string;columns:Column[];primary:string[];rows:(string|null)[][]};
 type Snapshot={format:'vk-logical-backup-v1';database:string;captured_at:string;tables:Table[];excluded:readonly string[]};
@@ -29,7 +29,8 @@ async function checkSchema(conn:PoolConnection,name:string){
  if(db[0]?.name!==name)throw Error('unexpected_database');
  const [tls]=await conn.query<RowDataPacket[]>("SHOW SESSION STATUS LIKE 'Ssl_cipher'");if(!tls[0]?.Value)throw Error('tls_required');
  const [tables]=await conn.query<RowDataPacket[]>("SELECT TABLE_NAME AS name,ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
- if(tables.length!==TARGET.length||TARGET.some(t=>!tables.some(r=>r.name===t&&r.engine==='InnoDB')))throw Error('unexpected_schema');
+ if(tables.some(t=>t.engine!=='InnoDB'))throw Error('unexpected_schema');
+ return targetTables(tables.map(t=>t.name));
 }
 async function describe(conn:PoolConnection,name:string){
  const [cols]=await conn.execute<RowDataPacket[]>("SELECT COLUMN_NAME AS name,COLUMN_TYPE AS type,DATA_TYPE AS data_type,IS_NULLABLE AS nullable,ORDINAL_POSITION AS ordinal,EXTRA AS extra FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY ORDINAL_POSITION",[name]);
@@ -49,8 +50,8 @@ async function readTable(conn:PoolConnection,name:string):Promise<Table>{
 }
 export function validateSnapshot(raw:unknown):Snapshot{
  if(!raw||typeof raw!=='object')throw Error('invalid_snapshot');const s=raw as Snapshot;
- if(s.format!=='vk-logical-backup-v1'||typeof s.database!=='string'||!Number.isFinite(Date.parse(s.captured_at))||canonical(s.excluded)!==canonical(EXCLUDED)||!Array.isArray(s.tables)||s.tables.length!==TABLES.length)throw Error('invalid_snapshot');
- for(let i=0;i<TABLES.length;i++){
+ if(s.format!=='vk-logical-backup-v1'||typeof s.database!=='string'||!Number.isFinite(Date.parse(s.captured_at))||canonical(s.excluded)!==canonical(EXCLUDED)||!Array.isArray(s.tables)||![TABLES.length,TABLES.length-1].includes(s.tables.length))throw Error('invalid_snapshot');
+ for(let i=0;i<s.tables.length;i++){
   const t=s.tables[i];if(t?.name!==TABLES[i]||!Array.isArray(t.columns)||!t.columns.length||!Array.isArray(t.primary)||!t.primary.length||!Array.isArray(t.rows)||t.rows.length>ROWS)throw Error('invalid_table');
   const names=new Set<string>();for(const c of t.columns){ident(c.name);if(names.has(c.name)||typeof c.type!=='string'||typeof c.binary!=='boolean'||typeof c.nullable!=='boolean'||!Number.isInteger(c.ordinal))throw Error('invalid_column');names.add(c.name);}
   if(t.primary.some(k=>!names.has(k)))throw Error('invalid_primary');
@@ -61,9 +62,9 @@ export function validateSnapshot(raw:unknown):Snapshot{
 async function capture(db:Pool,name:string,fixture=false):Promise<Snapshot>{
  if(!fixture)schemaGuard(name);const conn=await db.getConnection();
  try{
-  await checkSchema(conn,name);await conn.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+  const available=await checkSchema(conn,name);await conn.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
   const tables:Table[]=[];let size=0;
-  for(const table of TABLES){const t=await readTable(conn,table);size+=Buffer.byteLength(canonical(t));if(size>MAX)throw Error('backup_size_limit');tables.push(t);}
+  for(const table of TABLES.filter(t=>(available as readonly string[]).includes(t))){const t=await readTable(conn,table);size+=Buffer.byteLength(canonical(t));if(size>MAX)throw Error('backup_size_limit');tables.push(t);}
   await conn.rollback();return validateSnapshot({format:'vk-logical-backup-v1',database:name,captured_at:new Date().toISOString(),tables,excluded:EXCLUDED});
  }catch(e){await conn.rollback();throw e;}finally{conn.release();}
 }
@@ -74,8 +75,9 @@ export async function rehearseFixture(source:Pool,target:Pool){
  if(process.env.CI!=='true')throw Error('ci_only');
  const s=await capture(source,'vk_test',true),conn=await target.getConnection();
  try{
-  await checkSchema(conn,'vk_restore_test');await conn.beginTransaction();
-  for(const name of TARGET){if(name==='units')continue;const [r]=await conn.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(name));if(Number(r[0].n)!==0)throw Error('restore_target_not_empty');}
+  const available=await checkSchema(conn,'vk_restore_test');
+  if(available.length!==s.tables.length+EXCLUDED.length)throw Error('restore_schema_mismatch');await conn.beginTransaction();
+  for(const name of available){if(name==='units')continue;const [r]=await conn.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(name));if(Number(r[0].n)!==0)throw Error('restore_target_not_empty');}
   for(const t of s.tables){
    const spec=await describe(conn,t.name);
    if(digest(spec)!==digest({name:t.name,columns:t.columns,primary:t.primary}))throw Error('schema_mismatch');

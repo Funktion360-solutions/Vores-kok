@@ -7,11 +7,11 @@ const input=(label,type,value,attrs={})=>{const n=el('input');n.type=type;Object
 const card=(title,...nodes)=>append(el('section','card'),el('h2','',title),...nodes);
 const time=t=>new Date(t).toLocaleString('da-DK',{weekday:'short',hour:'2-digit',minute:'2-digit'});
 const amount=i=>{const f=x=>Number(x).toLocaleString('da-DK',{maximumFractionDigits:4});return [i.quantity==null?'':f(i.quantity)+(i.quantity_max!=null?'–'+f(i.quantity_max):''),i.unit||i.unit_code||''].filter(Boolean).join(' ')||'Efter behov';};
-export function mountWorkspace(root,recipes,{load,scale,exit,onError}){
+export function mountWorkspace(root,recipes,{load,scale,exit,onError,initial}){
  let disposed=false,dishes=[],timers=[],counter=0,selected=null,audio=null,busy=false;
  const shell=el('section','cooking-shell workspace-cooking'),announcement=el('p','cook-announcement'),summary=el('div','grid'),timeline=el('div','stack'),tabs=el('div','row'),detail=el('div','stack'),timerRows=el('div','cook-timer-grid');
  announcement.setAttribute('role','status');
- const serve=input('Fælles serveringstid','datetime-local',localDateTimeValue(Date.now()+3600000),{required:true});
+ const serve=input('Fælles serveringstid','datetime-local',initial?.serve??localDateTimeValue(Date.now()+3600000),{required:true});
  const choice=el('select');for(const r of recipes){const o=el('option','',r.title);o.value=r.id;choice.append(o);}
  const add=button('Tilføj ret',async()=>{
   if(busy||disposed||dishes.length>=MAX_DISHES||!choice.value||dishes.some(d=>d.id===choice.value))return;
@@ -70,5 +70,12 @@ export function mountWorkspace(root,recipes,{load,scale,exit,onError}){
  function draw(){updateChoice();drawSummary();drawTimeline();drawDetail();}
  const unload=e=>{if(dishes.length||timers.length){e.preventDefault();e.returnValue='';}};
  const interval=setInterval(tick,250);window.addEventListener('focus',tick);window.addEventListener('beforeunload',unload);document.addEventListener('visibilitychange',tick);draw();drawTimers();
+ if(initial){busy=true;updateChoice();void (async()=>{let skipped=0;try{
+  for(const item of initial.menu.filter(m=>m.recipe_id).slice(0,MAX_DISHES)){
+   if(disposed)return;
+   try{let r=await load(item.recipe_id);if(disposed)return;if(item.servings!==null&&r.servings!==null&&item.servings!==r.servings){const scaled=await scale(r.id,item.servings);if(scaled.version!==r.version||scaled.id!==r.id)throw Error('recipe_changed');r=scaled;}if(disposed)return;dishes.push({id:r.id,title:r.title,recipe:r,minutes:item.minutes??r.total_minutes,offset:item.offset,checked:new Set(),completed:new Set()});}catch(e){if(e.status===401){onError(e);return;}skipped++;}
+  }
+  if(!disposed){selected=dishes[0]?.id??null;draw();announcement.textContent=skipped?'Nogle opskrifter kunne ikke indlæses. Kontrollér menuen.':'Arrangementets opskrifter er indlæst. Kontrollér portionsmængder og tider.';}
+ }finally{busy=false;if(!disposed)updateChoice();}})();}
  return ()=>{disposed=true;clearInterval(interval);window.removeEventListener('focus',tick);window.removeEventListener('beforeunload',unload);document.removeEventListener('visibilitychange',tick);if(audio)void audio.close().catch(()=>{});};
 }
