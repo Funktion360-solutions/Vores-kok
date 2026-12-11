@@ -1,0 +1,17 @@
+{
+  "name": "@vores-kok/mysql-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test config.test.ts",
+    "probe": "node probe.ts",
+    "test:integration": "node --test repositories.integration.test.ts"
+  },
+  "dependencies": {
+    "mysql2": "3.26.4"
+  }
+}
