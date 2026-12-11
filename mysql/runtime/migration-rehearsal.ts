@@ -4,6 +4,8 @@ import {FIELDS,convertCore} from './migration-core.ts';
 import {TARGET,targetTables} from './migration-preflight.ts';
 import {planLocations} from './migration-target.ts';
 import {assertBackupMatches} from './backup.ts';
+import {validateSourceArchive} from './migration-source-archive.ts';
+import {createMediaStore} from './media-service.ts';
 import {stagingOptions} from './config.ts';
 type Table=keyof typeof FIELDS;
 type Row=Record<string,unknown>;
@@ -22,9 +24,11 @@ function normalize(k:string,v:unknown){
  if(dec.has(k))return decimal(v);
  return String(v);
 }
-export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:unknown,staging?:{confirm:string;backup:unknown}){
- const live=staging!==undefined;
- if(live?staging.confirm!=='ROLLBACK_ONLY_EXISTING_STAGING'||! /^[a-zA-Z0-9_]+_voreskok_staging$/.test(expected):! /^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(expected))throw Error('rehearsal_only');
+export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:unknown,staging?:{confirm:string;backup:unknown;permanent?:{archive:unknown;store:ReturnType<typeof createMediaStore>}}){
+ const live=staging!==undefined,permanent=staging?.permanent;
+ if(live?staging.confirm!==(permanent?'COMMIT_VERIFIED_STAGING_IMPORT':'ROLLBACK_ONLY_EXISTING_STAGING')||! /^[a-zA-Z0-9_]+_voreskok_staging$/.test(expected):! /^[a-zA-Z0-9_]+_voreskok_rehearsal$/.test(expected))throw Error('rehearsal_only');
+ const archive=permanent?validateSourceArchive(permanent.archive):undefined;
+ if(archive&&(JSON.stringify(raw)!==JSON.stringify(archive.core)||JSON.stringify(mapping)!==JSON.stringify(archive.mapping)))throw Error('archive_mapping_or_core_mismatch');
  const result=convertCore(raw,mapping);if(result.issues.length)return {format:'vk-rehearsal-v1',status:'conversion_blocked',issues:result.issues,ready_for_import:false};
  const conn=await db.getConnection();let locked=false,transaction=false,originalMode:string|undefined;
  let phase='schema',rowIndex=-1;
@@ -90,9 +94,29 @@ export async function rehearseCore(db:Pool,expected:string,raw:unknown,mapping:u
    const [counts]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(t)+' WHERE household_id=?',[h]);
    if(Number(counts[0].n)!==inserted[t]+before[t])throw Error('row_count_mismatch');
   }
+  if(permanent&&archive){
+   phase='recipe_media';rowIndex=-1;
+   const [size]=await conn.execute<RowDataPacket[]>("SELECT COALESCE(SUM(byte_size),0) AS bytes FROM recipe_media WHERE household_id=? AND storage_path LIKE 'local-v1/%'",[h]);
+   if(Number(size[0].bytes)+archive.summary.media_bytes>100*1024*1024)throw Error('media_limit');
+   for(const [i,{row,bytes}] of archive.media.entries()){
+    rowIndex=i;const cols=Object.keys(row);
+    const [existing]=await conn.execute<RowDataPacket[]>('SELECT id FROM recipe_media WHERE id=? OR storage_path=?',[row.id,row.storage_path]);if(existing.length)throw Error('media_conflict');
+    // Immutable file write before commit. If a previous attempt left this exact file, verify and reuse.
+    let path:string;
+    try{path=await permanent.store.put(String(row.id),bytes);}catch(e){if((e as {code?:string}).code!=='EEXIST')throw e;path=String(row.storage_path);}
+    if(path!==row.storage_path)throw Error('media_path_mismatch');
+    await permanent.store.read(path,String(row.id),bytes.length,row.mime_type as 'image/jpeg'|'image/png'|'image/webp'|'application/pdf');
+    const [res]=await conn.execute('INSERT INTO recipe_media ('+cols.map(ident).join(',')+') VALUES ('+cols.map(()=>'?').join(',')+')',cols.map(k=>row[k] as string|number|null));
+    if((res as {affectedRows:number;warningStatus:number}).affectedRows!==1||(res as {warningStatus:number}).warningStatus!==0)throw Error('media_insert_warning');
+    const [read]=await conn.execute<RowDataPacket[]>('SELECT '+cols.map(ident).join(',')+' FROM recipe_media WHERE id=? AND household_id=?',[row.id,h]);
+    if(read.length!==1||cols.some(k=>normalize(k,row[k])!==normalize(k,read[0][k])))throw Error('media_readback_mismatch');
+   }
+   phase='commit';rowIndex=-1;await conn.commit();transaction=false;
+   return {format:'vk-staging-import-v1',status:'committed',inserted,verified,locations_reused:plan.reuse.size,media_imported:archive.summary.media_count,versions_archived:archive.summary.versions_archived,source_archive_sha256:archive.summary.sha256,source_counts:result.source_counts,deferred_counts:result.deferred_counts};
+  }
   phase='rollback';rowIndex=-1;await conn.rollback();transaction=false;if(live){await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');transaction=true;await assertBackupMatches(conn,expected,staging!.backup);await conn.rollback();transaction=false;}else await empty();
   return {format:'vk-rehearsal-v1',status:'rolled_back',mode:live?'existing_staging':'isolated',backup_match_after_rollback:live?true:null,inserted,verified,locations_reused:plan.reuse.size,source_counts:result.source_counts,deferred_counts:result.deferred_counts,ready_for_import:false};
- }catch(e){if(transaction){await conn.rollback();transaction=false;}const code=typeof (e as {code?:unknown})?.code==='string'&&/^ER_[A-Z0-9_]+$/.test(String((e as {code?:unknown}).code))?String((e as {code?:unknown}).code):e instanceof Error&&/^[a-z_]+$/.test(e.message)?e.message:'rehearsal_failed';return {format:'vk-rehearsal-v1',status:'blocked',phase,row:rowIndex,code,ready_for_import:false};}
+ }catch(e){if(transaction){await conn.rollback();transaction=false;}const code=typeof (e as {code?:unknown})?.code==='string'&&/^ER_[A-Z0-9_]+$/.test(String((e as {code?:unknown}).code))?String((e as {code?:unknown}).code):e instanceof Error&&/^[a-z_]+$/.test(e.message)?e.message:'rehearsal_failed';return {format:permanent?'vk-staging-import-v1':'vk-rehearsal-v1',status:phase==='commit'?'commit_outcome_unknown':'blocked',phase,row:rowIndex,code,ready_for_import:false};}
  finally{
   // Discard the connection if cleanup fails; do not leak modified SQL mode.
   try{

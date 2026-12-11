@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {makeSourceArchive} from './migration-source-archive.ts';
+import {createMediaStore} from './media-service.ts';
 import {rehearseCore,rehearsalOptions} from './migration-rehearsal.ts';
 import {captureStaging} from './backup.ts';
 import {installRehearsal} from './migration-rehearsal-install.ts';
@@ -46,5 +50,20 @@ test('existing staging rehearsal preserves complete backup-covered values',async
  const after=await captureStaging(db,schema);assert.deepEqual(after.tables,backup.tables);
  await db.execute("UPDATE households SET name='Changed' WHERE id=?",[h]);
  const stale=await rehearseCore(db,schema,f.raw,f.mapping,opt);assert.equal(stale.status,'blocked');assert.equal(stale.code,'backup_differs_from_current_data');
+ const fresh=await captureStaging(db,schema);
+ const bytes=Buffer.from('%PDF-1.4\n%%EOF','ascii'),date=f.raw.captured_at,mediaId='00000000-0000-4000-8000-000000000098',versionId='00000000-0000-4000-8000-000000000097',recipeId=f.raw.tables.recipes[0].id;
+ f.raw.deferred_counts.recipe_media=1;f.raw.deferred_counts.recipe_versions=1;
+ const deferred={format:'vk-deferred-export-v1',household_id:f.mapping.source_household,captured_at:date,media:[{id:mediaId,recipe_id:recipeId,household_id:f.mapping.source_household,story_id:null,kind:'document',storage_path:'old/file',mime_type:'application/pdf',byte_size:bytes.length,width:null,height:null,caption:null,approx_year:null,is_cover:false,position:0,legacy_path:null,created_by:f.mapping.source_owner,created_at:date,storage_exists:true,storage_bytes:bytes.length}],versions:[{id:versionId,recipe_id:recipeId,household_id:f.mapping.source_household,version:1,snapshot:{id:recipeId,household_id:f.mapping.source_household,version:1},created_by:f.mapping.source_owner,created_at:date}]};
+ const archive=makeSourceArchive(f.raw,f.mapping,deferred,()=>bytes),root=mkdtempSync(join(tmpdir(),'vk-import-fixture-')),store=createMediaStore(root);
+ try{
+ const permanent={confirm:'COMMIT_VERIFIED_STAGING_IMPORT',backup:fresh,permanent:{archive,store}};
+ await assert.rejects(rehearseCore(db,schema,f.raw,f.mapping,{...permanent,confirm:'ROLLBACK_ONLY_EXISTING_STAGING'}),/rehearsal_only/);
+ const imported=await rehearseCore(db,schema,f.raw,f.mapping,permanent);assert.equal(imported.status,'committed',JSON.stringify(imported));assert.equal(imported.media_imported,1);
+ const [media]=await db.execute("SELECT id,storage_path,byte_size,mime_type FROM recipe_media WHERE id=?",[mediaId]);assert.equal(media.length,1);assert.deepEqual(await store.read(media[0].storage_path,mediaId,bytes.length,'application/pdf'),bytes);
+ const [recipes]=await db.query('SELECT COUNT(*) AS n FROM recipes');assert.equal(recipes[0].n,1);
+ const [history]=await db.query('SELECT COUNT(*) AS n FROM recipe_versions');assert.equal(history[0].n,0);
+ const replay=await rehearseCore(db,schema,f.raw,f.mapping,permanent);assert.equal(replay.status,'blocked');assert.equal(replay.code,'backup_differs_from_current_data');
+ }finally{rmSync(root,{recursive:true,force:true});}
+
  }finally{await db.end();}
 });
