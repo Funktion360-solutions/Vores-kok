@@ -1,22 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
-import { AppState, Linking, Platform, ScrollView, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Body, Button, Card, Chip, Field, Title } from '@/components/ui';
+import {SHORTCUTS,parseShortcut,type ShortcutPage} from '@/lib/apple-shortcuts';
 import {NativeCooking} from '@/components/native-cooking';
 import {recipeSearch} from '@/lib/native-cooking';
 import { useTheme,useLayout } from '@/lib/theme';
 import { PilotClient, PilotError, PILOT_ORIGIN, type PilotHousehold, type PilotRecipe, type PilotDetail, type PilotMeal, type PilotStock, type PilotList, type PilotItem } from '@/lib/pilot-client';
-type Page='home'|'recipes'|'plan'|'shopping'|'pantry';
+type Page=ShortcutPage|'apple';
 type Data={recipes:PilotRecipe[];plan:PilotMeal[];shopping:PilotList[];pantry:PilotStock[]};
 const initial:Data={recipes:[],plan:[],shopping:[],pantry:[]};
-const pages:{id:Page;label:string}[]=[{id:'home',label:'Mit køkken'},{id:'recipes',label:'Opskrifter'},{id:'plan',label:'Madplan'},{id:'shopping',label:'Indkøb'},{id:'pantry',label:'Køkkenlager'}];
+const pages:{id:Page;label:string}[]=[{id:'home',label:'Mit køkken'},{id:'recipes',label:'Opskrifter'},{id:'plan',label:'Madplan'},{id:'shopping',label:'Indkøb'},{id:'pantry',label:'Køkkenlager'},{id:'apple',label:'Apple'}];
 const qty=(q:string|null,u:string|null)=>[q===null?'Efter behov':Number(q).toLocaleString('da-DK'),u].filter(Boolean).join(' ');
 const range=()=>{const d=new Date();const start=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);return [start.toISOString().slice(0,10),end.toISOString().slice(0,10)] as const;};
 export function MysqlPilot(){
  const {c}=useTheme(),{isWide}=useLayout(),client=useRef(new PilotClient()),serial=useRef(0);
  const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[homes,setHomes]=useState<PilotHousehold[]>([]),[home,setHome]=useState<PilotHousehold|null>(null),[connected,setConnected]=useState(false),[page,setPage]=useState<Page>('home'),[data,setData]=useState<Data>(initial),[detail,setDetail]=useState<PilotDetail|null>(null),[items,setItems]=useState<{name:string;rows:PilotItem[]}|null>(null);
  const [search,setSearch]=useState(''),[portions,setPortions]=useState(''),[cooking,setCooking]=useState(false);
- function reset(){setCooking(false);setSearch('');setPortions('');serial.current++;client.current.clear();setHomes([]);setHome(null);setData(initial);setDetail(null);setItems(null);setCode('');setConnected(false);setBusy(false);}
+ const [pendingShortcut,setPendingShortcut]=useState<ShortcutPage|null>(null);
+ useEffect(()=>{
+  if(Platform.OS!=='ios'||!__DEV__)return;
+  let alive=true,received=false;
+  const sub=Linking.addEventListener('url',event=>{received=true;const next=parseShortcut(event.url);if(alive&&next)setPendingShortcut(next);});
+  void Linking.getInitialURL().then(url=>{if(alive&&!received){const next=parseShortcut(url);if(next)setPendingShortcut(next);}}).catch(()=>undefined);
+  return()=>{alive=false;sub.remove();};
+ },[]);
+ function reset(){setPendingShortcut(null);setCooking(false);setSearch('');setPortions('');serial.current++;client.current.clear();setHomes([]);setHome(null);setData(initial);setDetail(null);setItems(null);setCode('');setConnected(false);setBusy(false);}
  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active'){setCooking(false);setSearch('');setPortions('');serial.current++;client.current.clear();setHomes([]);setHome(null);setData(initial);setDetail(null);setItems(null);setCode('');setConnected(false);setBusy(false);}});return()=>sub.remove();},[]);
  useEffect(()=>{
   if(!connected)return;
@@ -35,6 +44,7 @@ export function MysqlPilot(){
  const allowed=Platform.OS==='ios'&&__DEV__;
  return <SafeAreaView style={{flex:1,backgroundColor:c.cream}}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:24,gap:16,width:'100%',maxWidth:960,alignSelf:'center'}}>
   <Title size="display">Vores Kok 2.0</Title><Body muted>MySQL · Lokal iOS-simulatorpilot · Kun læsning</Body>
+  {allowed&&pendingShortcut?<Card style={{gap:8}}><Title size="lg">Åbn genvej</Title><Body>{SHORTCUTS.find(s=>s.page===pendingShortcut)?.label} · {connected&&home?'Bekræft for at åbne i den valgte husstand.':'Forbind først med Funktion360 ID.'}</Body>{connected&&home&&!cooking?<Button title="Åbn genvej" disabled={busy} onPress={()=>{if(!client.current.connected){reset();return;}setPage(pendingShortcut);setDetail(null);setItems(null);setPendingShortcut(null);}}/>:null}<Button title="Afvis genvej" variant="ghost" onPress={()=>setPendingShortcut(null)}/></Card>:null}
   {!allowed?<Banner tone="danger">Piloten er kun tilgængelig i en iOS-udviklingsbuild. Den er ikke en produktionsapp.</Banner>:!connected?<Card style={{gap:14}}>
    <Title>Forbind til dit køkken</Title><Body>Åbn webappen i simulatorens browser, log ind med Funktion360 ID og opret en parringskode under Husstand.</Body>
    <Button variant="secondary" title="Åbn lokal webapp" onPress={()=>void Linking.openURL(PILOT_ORIGIN+'/app').catch(()=>setError('Kunne ikke åbne browseren.'))}/>
@@ -52,7 +62,8 @@ export function MysqlPilot(){
    {page==='plan'&&data.plan.map(m=><Card key={m.id}><Body muted>{m.plan_date} · {m.slot}</Body><Title size="lg">{m.title}</Title><Body>{m.servings??'–'} portioner</Body></Card>)}
    {page==='pantry'&&data.pantry.map(s=><Card key={s.id}><Title size="lg">{s.name}</Title><Body>{qty(s.quantity,s.unit??s.unit_code)} · {s.location_name}</Body><Body muted>Bedst før: {s.best_before??'Ikke registreret'}</Body></Card>)}
    {page==='shopping'&&(items?<Card style={{gap:10}}><Title>{items.name}</Title><Button title="Tilbage til lister" variant="ghost" onPress={()=>setItems(null)}/>{items.rows.map(i=><Body key={i.id}>{i.checked?'✓ ':''}{i.name} · {qty(i.quantity,i.unit??i.unit_code)}</Body>)}</Card>:data.shopping.map(l=><Card key={l.id} style={{gap:10}}><Title size="lg">{l.name}</Title><Button title="Vis varer" variant="secondary" disabled={busy||!home} onPress={()=>{if(home)void work(async ticket=>{const rows=await client.current.items(home.id,l.id);if(ticket===serial.current)setItems({name:l.name,rows});});}}/></Card>))}
-   {page!=='home'&&!data[page].length&&<Body muted>Ingen registreringer i denne visning.</Body>}
+   {page!=='home'&&page!=='apple'&&!data[page].length&&<Body muted>Ingen registreringer i denne visning.</Body>}
+   {page==='apple'&&<Card style={{gap:12}}><Title size="lg">Apple-genveje</Title><Body muted>Opret en genvej i Apples Genveje-app med handlingen Åbn URL. Del kun nedenstående generiske navigationslink. Genvejen kræver stadig en gyldig Vores Kok-session.</Body>{SHORTCUTS.map(s=><View key={s.page} style={{gap:8}}><Body>{s.label}</Body><Body muted size="xs">{s.url}</Body><Button title={'Del link · '+s.label} variant="secondary" onPress={()=>void Share.share({message:s.url}).catch(()=>setError('Kunne ikke dele linket.'))}/></View>)}<Body muted>Widget- og Watch-kildekode er forberedt separat. Ingen private data deles med Apple-genveje.</Body></Card>}
    <Button variant="ghost" title="Afbryd forbindelse" onPress={()=>{void client.current.logout().catch(()=>undefined);reset();}}/>
   </>}
   {error?<Banner tone="danger">{error}</Banner>:null}
