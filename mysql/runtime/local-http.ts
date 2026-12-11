@@ -1,11 +1,13 @@
 import {readFileSync} from 'node:fs';
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
+import {createServer as createHttpsServer} from 'node:https';
+import {TLSSocket} from 'node:tls';
+import {HTTPS_REHEARSAL_ORIGIN,originPolicy,sessionCookie,trustedRequest} from './origin-policy.ts';
 import {mobilePairing} from './mobile-pairing.ts';
 import {RecipeError} from './recipe-service.ts';
 import type {VerifiedIdentity} from './sessions.ts';
 import {LOCAL_ORIGIN,type LoginProvider} from './oidc-local.ts';
 
-const SESSION='vk_local_session', TX='vk_local_tx';
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 const uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 type Route='households'|'recipes'|'meal-plan'|'shopping-lists'|'shopping-items'|'pantry'|'shopping-prices'|'documents';
@@ -40,10 +42,6 @@ function cookie(req:IncomingMessage,name:string):string|undefined {
   const values=(req.headers.cookie??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'=')).map(x=>x.slice(name.length+1));
   return values.length===1&&tokenPattern.test(values[0])?values[0]:undefined;
 }
-// HTTP loopback only. No Secure attribute on this local test; public HTTPS MUST use it.
-function setCookie(name:string,value:string,maxAge:number){
-  return name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge;
-}
 function json(res:ServerResponse,status:number,value:unknown){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
 function redirect(res:ServerResponse,url:string,cookies:string[]=[]){res.writeHead(303,{'Location':url,'Set-Cookie':cookies});res.end();}
 function query(url:URL,key:string):string {
@@ -75,18 +73,24 @@ const uiAssets=new Map([
  ['/assets/cook-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-state.js',import.meta.url))}],
  ['/assets/tokens.css',{type:'text/css; charset=utf-8',body:readFileSync(new URL('../../packages/ui/tokens.css',import.meta.url))}]
 ]);
-export function localServer(deps:LocalDependencies) {
+export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:Buffer}) {
+  const policy=originPolicy(rehearsal?HTTPS_REHEARSAL_ORIGIN:LOCAL_ORIGIN);
+  const origin=policy.origin,SESSION=policy.session,TX=policy.transaction;
+  const setCookie=(name:string,value:string,maxAge:number)=>sessionCookie(name,value,maxAge,policy.secure);
   const pairing=mobilePairing(deps.resolve);
-  const server=createServer(async(req,res)=>{
+  const handler=async(req:IncomingMessage,res:ServerResponse)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");
-    if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!=='127.0.0.1:3100'||!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.length>8192||req.url.includes('\\'))return json(res,403,{error:'forbidden'});
-    if(req.headers.origin&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
-    let url:URL;try{url=new URL(req.url,LOCAL_ORIGIN);}catch{return json(res,400,{error:'invalid_request'});}
-    if(url.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+    const forwarded=Object.keys(req.headers).some(k=>k==='forwarded'||k.startsWith('x-forwarded-')||k.startsWith('cf-')||k==='x-real-ip');
+    if(!trustedRequest(policy,{remote:req.socket.remoteAddress,encrypted:req.socket instanceof TLSSocket&&req.socket.encrypted,host:req.headers.host,origin:req.headers.origin,url:req.url,forwarded}))return json(res,403,{error:'forbidden'});
+    if(policy.secure)res.setHeader('Strict-Transport-Security','max-age=300');
+    let url:URL;try{url=new URL(req.url,origin);}catch{return json(res,400,{error:'invalid_request'});}
+    if(url.origin!==origin)return json(res,403,{error:'forbidden'});
     try {
+      // A rehearsal is not a trusted proxy and never exposes local diagnostics or simulator endpoints.
+      if(policy.secure&&(url.pathname==='/health/local'||url.pathname.startsWith('/api/mobile/')||url.pathname.includes('/recipe-provider/')||url.pathname.endsWith('/assistant')))return json(res,404,{error:'not_found'});
       if(req.method==='GET'&&url.pathname==='/health/local'&&deps.health){
         const health=deps.health();return json(res,health.status==='ok'?200:503,health);
       }
@@ -94,7 +98,7 @@ export function localServer(deps:LocalDependencies) {
       if(url.pathname.startsWith('/api/mobile/')){
         if(!deps.mobilePilot)return json(res,403,{error:'mobile_pilot_disabled'});
         if(url.pathname==='/api/mobile/pair'&&req.method==='POST'){
-          if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           const parent=cookie(req,SESSION),actor=await deps.resolve(parent);
           if(!actor)return json(res,401,{error:'authentication_required'});
           return json(res,201,{data:pairing.issue(parent,actor)});
@@ -115,7 +119,7 @@ export function localServer(deps:LocalDependencies) {
           if(!uuidPattern.test(detail[1])||!uuidPattern.test(detail[2]))return json(res,400,{error:'invalid_request'});
           return json(res,200,{data:await deps.recipe(actor,'GET',detail[1],detail[2],undefined)});
         }
-        const mapped=new URL('/api/'+url.pathname.slice('/api/mobile/'.length)+url.search,LOCAL_ORIGIN);
+        const mapped=new URL('/api/'+url.pathname.slice('/api/mobile/'.length)+url.search,origin);
         let route;try{route=routeFor(mapped);}catch{return json(res,400,{error:'invalid_request'});}
         if(!route||!['households','recipes','meal-plan','shopping-lists','shopping-items','pantry'].includes(route.route))return json(res,404,{error:'not_found'});
         return json(res,200,{data:await deps.read(actor,route.route,route.args)});
@@ -139,15 +143,15 @@ export function localServer(deps:LocalDependencies) {
         return redirect(res,'/app',[setCookie(TX,'',0),setCookie(SESSION,token,28800)]);
       }
       if(req.method==='POST'&&url.pathname==='/auth/logout'){
-        if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
-        await deps.revoke(cookie(req,SESSION));res.setHeader('Set-Cookie',setCookie(SESSION,'',0));return json(res,200,{ok:true});
+        if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+        pairing.revokeParent(cookie(req,SESSION));await deps.revoke(cookie(req,SESSION));res.setHeader('Set-Cookie',setCookie(SESSION,'',0));return json(res,200,{ok:true});
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
       if(deps.assistant){
         const m=/^\/api\/households\/([^/]+)\/assistant$/.exec(url.pathname);
         if(m&&req.method==='POST'){
-          if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
           return json(res,200,{data:await deps.assistant(actor,m[1],await body(req))});
         }
@@ -163,7 +167,7 @@ export function localServer(deps:LocalDependencies) {
           if(target&&!importPath&&req.method==='GET')action='preview';
           if(target&&importPath&&req.method==='POST')action='import';
           if(action){
-            if(action==='import'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(action==='import'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
             const q=url.searchParams.getAll('q');if(q.length>1)return json(res,400,{error:'invalid_request'});
             const value=target?Number(target):undefined;
             if(value!==undefined&&(!Number.isInteger(value)||value<1||value>2147483647))return json(res,400,{error:'invalid_request'});
@@ -184,7 +188,7 @@ export function localServer(deps:LocalDependencies) {
             if(item&&req.method==='PUT')action='save-price';
           }
           if(action){
-            if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
             if(!uuidPattern.test(h)||(target&&!uuidPattern.test(target))||(item&&!uuidPattern.test(item)))return json(res,400,{error:'invalid_request'});
             let payload:unknown;
             if(action==='spending'){try{payload={from:query(url,'from'),to:query(url,'to')};}catch{return json(res,400,{error:'invalid_request'});}}
@@ -210,7 +214,7 @@ export function localServer(deps:LocalDependencies) {
           }
           if(section==='expiry'&&!target&&req.method==='GET')action='expiry';
           if(action){
-            if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
             if(!uuidPattern.test(h)||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
             let payload:unknown;
             if(action==='expiry'){try{payload=query(url,'as_of');date(payload as string);}catch{return json(res,400,{error:'invalid_request'});}}
@@ -234,7 +238,7 @@ export function localServer(deps:LocalDependencies) {
           if(items&&i&&!checked&&req.method==='DELETE')action='delete-item';
           if(items&&i&&checked&&req.method==='PATCH')action='check-item';
           if(action){
-            if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
             if(!uuidPattern.test(h)||(l&&!['preview-plan','generate'].includes(l)&&!uuidPattern.test(l))||(i&&!uuidPattern.test(i)))return json(res,400,{error:'invalid_request'});
             const payload=req.method==='DELETE'?undefined:await body(req);
             return json(res,['create-list','generate-list','add-item'].includes(action)?201:200,{data:await deps.shopping(actor,action,h,l,i,payload)});
@@ -251,7 +255,7 @@ export function localServer(deps:LocalDependencies) {
           if(target&&target!=='copy-week'&&req.method==='PUT')action='update';
           if(target&&target!=='copy-week'&&req.method==='DELETE')action='delete';
           if(action){
-            if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
             if(!uuidPattern.test(h)||(target&&target!=='copy-week'&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
             return json(res,action==='create'||action==='copy-week'?201:200,{data:await deps.meal(actor,action,h,target,await body(req))});
           }
@@ -271,7 +275,7 @@ export function localServer(deps:LocalDependencies) {
           if(target&&req.method==='DELETE')action=story?'story-delete':'note-delete';
         }
         if(action){
-          if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           if(!uuidPattern.test(h)||(r&&!uuidPattern.test(r))||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
           const payload=req.method==='POST'||req.method==='PUT'?await body(req):undefined;
           return json(res,req.method==='POST'?201:200,{data:await deps.heritage(actor,action,h,r,target,payload)});
@@ -297,7 +301,7 @@ export function localServer(deps:LocalDependencies) {
             if(c&&req.method==='DELETE')action='favorite-remove';
           }
           if(action){
-            if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
             if(!uuidPattern.test(h)||(c&&!uuidPattern.test(c))||(r&&!uuidPattern.test(r)))return json(res,400,{error:'invalid_request'});
             const payload=req.method==='POST'||req.method==='PATCH'?await body(req):undefined;
             return json(res,action==='create'?201:200,{data:await deps.cookbook(actor,action,h,c,r,payload)});
@@ -320,7 +324,7 @@ export function localServer(deps:LocalDependencies) {
           if(section==='transfer'&&!target&&req.method==='POST')action='transfer';
         }
         if(action){
-          if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           if((action!=='invite-accept'&&!uuidPattern.test(h))||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
           const payload=req.method==='POST'||req.method==='PATCH'?await body(req):undefined;
           return json(res,action==='invite-create'?201:200,{data:await deps.household(actor,action,h,target,payload)});
@@ -331,7 +335,7 @@ export function localServer(deps:LocalDependencies) {
         const [,h,r,archive]=recipeMatch;
         const method=req.method;
         if((method==='POST'&&!r)||(method==='GET'&&r&&!archive)||(method==='PUT'&&r&&!archive)||(method==='POST'&&r&&archive)){
-          if(method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           if(!uuidPattern.test(h)||(r&&!uuidPattern.test(r)))return json(res,400,{error:'invalid_request'});
           let payload:unknown;
           if(method==='GET'){
@@ -348,7 +352,8 @@ export function localServer(deps:LocalDependencies) {
       if(!parsed)return json(res,404,{error:'not_found'});
       return json(res,200,{data:await deps.read(actor,parsed.route,parsed.args)});
     }catch(error){if(!res.headersSent){if(error instanceof RecipeError)json(res,error.status,{error:error.message});else json(res,503,{error:'service_unavailable'});}else res.end();}
-  });
+  };
+  const server=rehearsal?createHttpsServer({key:rehearsal.key,cert:rehearsal.cert,minVersion:'TLSv1.2'},handler):createServer(handler);
   server.requestTimeout=15000;server.headersTimeout=10000;server.maxConnections=20;
   return server;
 }
