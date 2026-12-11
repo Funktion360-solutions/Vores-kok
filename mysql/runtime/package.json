@@ -7,10 +7,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test config.test.ts local-http.test.ts",
+    "test": "node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts",
     "probe": "node probe.ts",
     "test:integration": "node --test repositories.integration.test.ts",
-    "start:local": "node local-server.ts"
+    "start:local": "node local-server.ts",
+    "bootstrap:owner": "node bootstrap-cli.ts"
   },
   "dependencies": {
     "mysql2": "3.26.4",
