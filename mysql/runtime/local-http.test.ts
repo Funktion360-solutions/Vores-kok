@@ -29,6 +29,9 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.match(await app.text(),/Log ind med Funktion360 ID/);
    const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
    assert.equal((await call('/assets/tokens.css')).status,200);
+   for(const name of ['cook-center.js','cook-state.js']){
+    const asset=await call('/assets/'+name);assert.equal(asset.status,200);assert.match(asset.headers.get('content-type')??'',/javascript/);
+   }
    assert.equal((await call('/assets/../config.ts')).status,401);
    assert.equal((await call('/api/households')).status,401);
    assert.equal((await call('/auth/callback?code=x&state=y')).status,401);
