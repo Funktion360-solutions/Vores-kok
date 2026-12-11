@@ -55,3 +55,8 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund
           npm test
           npm run test:integration
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_restore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          for draft in ../drafts/00*.sql; do
+            docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_restore_test < "$draft"
+          done
+          node --test backup.integration.test.ts

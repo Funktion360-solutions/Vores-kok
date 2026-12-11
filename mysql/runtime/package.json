@@ -7,12 +7,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --check ui/kitchen.js && node --check ui/cook-center.js && node --check ui/cook-state.js && node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts heritage-service.test.ts meal-plan-service.test.ts shopping-calculation.test.ts pantry-service.test.ts commerce-service.test.ts provider-service.test.ts assistant-service.test.ts cook-state.test.ts mobile-pairing.test.ts migration-preflight.test.ts macos-service.test.ts health.test.ts",
+    "test": "node --check ui/kitchen.js && node --check ui/cook-center.js && node --check ui/cook-state.js && node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts heritage-service.test.ts meal-plan-service.test.ts shopping-calculation.test.ts pantry-service.test.ts commerce-service.test.ts provider-service.test.ts assistant-service.test.ts cook-state.test.ts mobile-pairing.test.ts migration-preflight.test.ts macos-service.test.ts health.test.ts backup.test.ts",
     "probe": "node probe.ts",
     "test:integration": "node --test repositories.integration.test.ts",
     "start:local": "node local-server.ts",
     "bootstrap:owner": "node bootstrap-cli.ts",
-    "migration:preflight": "node migration-preflight-cli.ts"
+    "migration:preflight": "node migration-preflight-cli.ts",
+    "backup:create": "node backup-cli.ts create",
+    "backup:verify": "node backup-cli.ts verify"
   },
   "dependencies": {
     "mysql2": "3.26.4",
