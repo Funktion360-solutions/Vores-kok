@@ -1,0 +1,16 @@
+import { describe, expect, it, vi } from 'vitest';
+import { PilotClient, PILOT_ORIGIN } from '../src/lib/pilot-client';
+describe('local native transport',()=>{
+ it('exchanges one-time code and scopes bearer to simulator API',async()=>{
+  const mock=vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify({data:{token:'T'.repeat(43),expires_in:900}}))).mockResolvedValueOnce(new Response(JSON.stringify({data:[]}))).mockResolvedValueOnce(new Response(JSON.stringify({data:{ok:true}})));
+  const c=new PilotClient(mock);await c.pair('C'.repeat(43));await c.households();
+  expect(mock.mock.calls[0]?.[0]).toBe(PILOT_ORIGIN+'/api/mobile/exchange');
+  expect(mock.mock.calls[1]?.[1]?.headers).toMatchObject({Authorization:'Bearer '+'T'.repeat(43)});
+  expect(mock.mock.calls[1]?.[1]?.credentials).toBe('omit');
+  await c.logout();expect(c.connected).toBe(false);await expect(c.households()).rejects.toMatchObject({status:401});
+ });
+ it('does not send credentials before pairing or after expiration',async()=>{
+  let t=1000;const mock=vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify({data:{token:'T'.repeat(43),expires_in:900}})));
+  const c=new PilotClient(mock,()=>t);await expect(c.households()).rejects.toMatchObject({status:401});await c.pair('C'.repeat(43));t+=900000;await expect(c.households()).rejects.toMatchObject({status:401});expect(mock).toHaveBeenCalledTimes(1);
+ });
+});

@@ -7,6 +7,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  const tx='T'.repeat(43),token='S'.repeat(43),actor='server-verified-actor';
  let consumed=false,revoked=false;
  const server=localServer({
+   mobilePilot:true,
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
    async assistant(actor,h,body){return {actor,h,body};},
@@ -91,8 +92,19 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(assistantEndpoint,assistantReq)).status,403);
    const answer=await call(assistantEndpoint,{...assistantReq,headers:{...assistantReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(answer.status,200);assert.equal((await answer.json()).data.actor,actor);
-   assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
+   const pair=await call('/api/mobile/pair',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}});
+   assert.equal(pair.status,201);const code=(await pair.json()).data.code;
+   const ex={method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})};
+   const exchanged=await call('/api/mobile/exchange',ex);assert.equal(exchanged.status,200);
+   const native={Authorization:'Bearer '+(await exchanged.json()).data.token};
+   assert.equal((await call('/api/mobile/exchange',ex)).status,401);
+   assert.equal((await call('/api/mobile/households',{headers:native})).status,200);
+   assert.equal((await call('/api/mobile/households',{headers})).status,403);
+   assert.equal((await call('/api/households',{headers:native})).status,401);
+   assert.equal((await call('/api/mobile/households/00000000-0000-4000-8000-000000000010/recipes',{method:'POST',headers:native})).status,405);
+      assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);
+   assert.equal((await call('/api/mobile/households',{headers:native})).status,401);
  }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
+import {mobilePairing} from './mobile-pairing.ts';
 import {RecipeError} from './recipe-service.ts';
 import type {VerifiedIdentity} from './sessions.ts';
 import {LOCAL_ORIGIN,type LoginProvider} from './oidc-local.ts';
@@ -17,6 +18,7 @@ export type PantryAction='locations'|'location-save'|'location-delete'|'item-cre
 export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
 export type ProviderAction='search'|'preview'|'import';
 export interface LocalDependencies {
+  mobilePilot?:boolean;
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
@@ -73,6 +75,7 @@ const uiAssets=new Map([
  ['/assets/tokens.css',{type:'text/css; charset=utf-8',body:readFileSync(new URL('../../packages/ui/tokens.css',import.meta.url))}]
 ]);
 export function localServer(deps:LocalDependencies) {
+  const pairing=mobilePairing(deps.resolve);
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -83,6 +86,36 @@ export function localServer(deps:LocalDependencies) {
     let url:URL;try{url=new URL(req.url,LOCAL_ORIGIN);}catch{return json(res,400,{error:'invalid_request'});}
     if(url.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
     try {
+      // Separate read-only simulator API. Existing browser cookie and mutation routes unchanged.
+      if(url.pathname.startsWith('/api/mobile/')){
+        if(!deps.mobilePilot)return json(res,403,{error:'mobile_pilot_disabled'});
+        if(url.pathname==='/api/mobile/pair'&&req.method==='POST'){
+          if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          const parent=cookie(req,SESSION),actor=await deps.resolve(parent);
+          if(!actor)return json(res,401,{error:'authentication_required'});
+          return json(res,201,{data:pairing.issue(parent,actor)});
+        }
+        // Native transport only, never accept ambient browser credentials.
+        if(req.headers.origin||req.headers.cookie)return json(res,403,{error:'forbidden'});
+        if(url.pathname==='/api/mobile/exchange'&&req.method==='POST'){
+          const input=await body(req);
+          if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||!Object.hasOwn(input,'code'))return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await pairing.exchange((input as {code:unknown}).code)});
+        }
+        const bearer=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization??'')?.[1];
+        const actor=await pairing.resolve(bearer);
+        if(url.pathname==='/api/mobile/logout'&&req.method==='POST'){pairing.revoke(bearer);return json(res,200,{data:{ok:true}});}
+        if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+        const detail=/^\/api\/mobile\/households\/([^/]+)\/recipes\/([^/]+)$/.exec(url.pathname);
+        if(detail&&deps.recipe){
+          if(!uuidPattern.test(detail[1])||!uuidPattern.test(detail[2]))return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.recipe(actor,'GET',detail[1],detail[2],undefined)});
+        }
+        const mapped=new URL('/api/'+url.pathname.slice('/api/mobile/'.length)+url.search,LOCAL_ORIGIN);
+        let route;try{route=routeFor(mapped);}catch{return json(res,400,{error:'invalid_request'});}
+        if(!route||!['households','recipes','meal-plan','shopping-lists','shopping-items','pantry'].includes(route.route))return json(res,404,{error:'not_found'});
+        return json(res,200,{data:await deps.read(actor,route.route,route.args)});
+      }
       if(req.method==='GET'&&uiAssets.has(url.pathname)){
         const asset=uiAssets.get(url.pathname)!;
         res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
@@ -98,7 +131,7 @@ export function localServer(deps:LocalDependencies) {
         let identity:VerifiedIdentity;try{identity=await deps.provider.finish(binding,url);}catch{return json(res,401,{error:'login_failed'});}
         const token=await deps.issue(identity);
         if(!token)return json(res,403,{error:'identity_not_linked'});
-        await deps.revoke(cookie(req,SESSION));
+        pairing.revokeParent(cookie(req,SESSION));await deps.revoke(cookie(req,SESSION));
         return redirect(res,'/app',[setCookie(TX,'',0),setCookie(SESSION,token,28800)]);
       }
       if(req.method==='POST'&&url.pathname==='/auth/logout'){

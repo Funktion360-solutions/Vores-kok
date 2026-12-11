@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { MysqlPilot } from '@/components/mysql-pilot';
 import { AppProvider, useApp } from '@/lib/app-state';
 import { useTheme } from '@/lib/theme';
 
@@ -45,6 +46,8 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  useEffect(() => { if (process.env.EXPO_PUBLIC_VK_MYSQL_PILOT === 'yes') void SplashScreen.hideAsync().catch(() => undefined); }, []);
+  if (process.env.EXPO_PUBLIC_VK_MYSQL_PILOT === 'yes') return <SafeAreaProvider><MysqlPilot /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <AppProvider>

@@ -23,6 +23,7 @@ try {
   if(!status.ready)throw new Error('Database foundation incomplete');
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
+    mobilePilot:process.env.VK_MOBILE_PILOT==='yes',
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
     assistant,
     recipeProvider:(actor,action,h,target,q)=>{
