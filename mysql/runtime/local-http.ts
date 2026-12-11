@@ -5,6 +5,7 @@ import {TLSSocket} from 'node:tls';
 import {HTTPS_REHEARSAL_ORIGIN,originPolicy,sessionCookie,trustedRequest} from './origin-policy.ts';
 import {inviteIntent,inviteTransactions,type InviteIntent} from './invite-intent.ts';
 import {mobilePairing} from './mobile-pairing.ts';
+import {MAX_MEDIA_BODY} from './media-service.ts';
 import {RecipeError} from './recipe-service.ts';
 import type {VerifiedIdentity} from './sessions.ts';
 import {LOCAL_ORIGIN,type LoginProvider} from './oidc-local.ts';
@@ -22,6 +23,8 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  media?(actor:string,action:'list'|'upload'|'update',h:string,r:string|undefined,m:string|undefined,body:unknown):Promise<unknown>;
+  mediaFile?(actor:string,h:string,r:string,m:string):Promise<{bytes:Buffer;mime:string}>;
   onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
   health?():{status:string};
@@ -63,9 +66,9 @@ function routeFor(url:URL):{route:Route;args:string[]} | null {
   if(route==='documents'){const kind=query(url,'kind');if(kind!=='receipt'&&kind!=='flyer')throw new Error('Invalid kind');return {route,args:[h,kind]};}
   return {route,args:[h]};
 }
-async function body(req:IncomingMessage):Promise<unknown>{
+async function body(req:IncomingMessage,limit=65536):Promise<unknown>{
  if(req.headers['content-type']?.split(';')[0].trim().toLowerCase()!=='application/json')throw new RecipeError(415,'json_required');
- const limit=65536,parts:Buffer[]=[];let size=0;
+ const parts:Buffer[]=[];let size=0;
  for await(const chunk of req){const b=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);size+=b.length;if(size>limit)throw new RecipeError(413,'body_too_large');parts.push(b);}
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
@@ -86,6 +89,7 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
   const setCookie=(name:string,value:string,maxAge:number)=>sessionCookie(name,value,maxAge,policy.secure);
   const pairing=mobilePairing(deps.resolve);
   const invitations=inviteTransactions();
+  let mediaUploads=0;
   const handler=async(req:IncomingMessage,res:ServerResponse)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -134,7 +138,7 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
       }
       if(req.method==='GET'&&uiAssets.has(url.pathname)){
         const asset=uiAssets.get(url.pathname)!;
-        res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+        res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
         res.writeHead(200,{'Content-Type':asset.type});return res.end(asset.body);
       }
       if(req.method==='GET'&&url.pathname==='/')return json(res,200,{service:'Vores Kok local staging',login:'/auth/start',app:'/app',households:'/api/households'});
@@ -171,6 +175,30 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.media){
+        const library=/^\/api\/households\/([^/]+)\/media$/.exec(url.pathname);
+        const m=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/media(?:\/([^/]+)(\/file)?)?$/.exec(url.pathname);
+        if(library||m){
+          const h=(library??m)![1],r=m?.[2],key=m?.[3],file=m?.[4];
+          if(!uuidPattern.test(h)||(r&&!uuidPattern.test(r))||(key&&!uuidPattern.test(key)))return json(res,400,{error:'invalid_request'});
+          if(req.method==='GET'&&!key)return json(res,200,{data:await deps.media(actor,'list',h,r,undefined,undefined)});
+          if(req.method==='GET'&&r&&key&&file&&deps.mediaFile){
+            const result=await deps.mediaFile(actor,h,r,key);
+            const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'} as Record<string,string>)[result.mime];
+            if(!ext)throw new RecipeError(415,'unsupported_media');
+            res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+            res.writeHead(200,{'Content-Type':result.mime,'Content-Length':result.bytes.length,'Content-Disposition':(ext==='pdf'?'attachment':'inline')+'; filename="vores-kok-'+key+'.'+ext+'"'});
+            return res.end(result.bytes);
+          }
+          if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          if(req.method==='POST'&&r&&!key){
+            if(mediaUploads>=2)return json(res,429,{error:'media_busy'});
+            mediaUploads++;try{return json(res,201,{data:await deps.media(actor,'upload',h,r,undefined,await body(req,MAX_MEDIA_BODY))});}finally{mediaUploads--;}
+          }
+          if(req.method==='PATCH'&&r&&key&&!file)return json(res,200,{data:await deps.media(actor,'update',h,r,key,await body(req))});
+          return json(res,405,{error:'method_not_allowed'});
+        }
+      }
       if(deps.account){
         const m=/^\/api\/account(?:\/(sessions)(?:\/([a-f0-9]{64}|others))?)?$/.exec(url.pathname);
         if(m){

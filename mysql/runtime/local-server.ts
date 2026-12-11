@@ -1,3 +1,4 @@
+import * as media from './media-service.ts';
 import * as account from './account-service.ts';
 import {startHealth} from './health.ts';
 import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
@@ -25,8 +26,13 @@ try {
   if(!status.ready)throw new Error('Database foundation incomplete');
   const {provider,issuer}=await connectIdentityProvider();
   const health=startHealth(db);
+  const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    media:(actor,action,h,r,m,body)=>{
+      switch(action){case 'list':return media.listMedia(db,actor,h,r);case 'upload':return media.createMedia(db,mediaStore,actor,h,r!,body);case 'update':return media.updateMedia(db,actor,h,r!,m!,body);}
+    },
+    mediaFile:(actor,h,r,m)=>media.downloadMedia(db,mediaStore,actor,h,r,m),
     onboard:(identity,intent)=>households.onboardInvite(db,identity,issuer,intent),
     account:(actor,token,action,input)=>{
       switch(action){

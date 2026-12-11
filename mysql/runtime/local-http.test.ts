@@ -8,6 +8,8 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
+   async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
    async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
    async account(actor,token,action,input){return {actor,action,input,valid:token==='S'.repeat(43)};},
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
@@ -51,6 +53,12 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/account/sessions/others',{method:'DELETE',headers})).status,403);
    const revoke=await call('/api/account/sessions/others',{method:'DELETE',headers:{...headers,origin:LOCAL_ORIGIN}});assert.equal(revoke.status,200);assert.equal((await revoke.json()).data.action,'revoke-others');
+   const mediaBase='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000091/media';
+   assert.equal((await call(mediaBase)).status,401);
+   assert.equal((await call(mediaBase,{headers})).status,200);
+   assert.equal((await call(mediaBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
+   const mediaUpload=await call(mediaBase,{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'});assert.equal(mediaUpload.status,201);
+   const download=await call(mediaBase+'/00000000-0000-4000-8000-000000000101/file',{headers});assert.equal(download.status,200);assert.match(download.headers.get('content-disposition')??'',/^attachment;/);assert.equal(download.headers.get('cache-control'),'no-store');
    const read=await call('/api/households?actor=attacker',{headers});assert.equal(read.status,200);assert.equal((await read.json()).data.id,actor);
    assert.equal((await call('/api/households',{headers:{...headers,origin:'https://foreign.invalid'}})).status,403);
    assert.equal((await call('/api/households/not-a-uuid/recipes',{headers})).status,400);

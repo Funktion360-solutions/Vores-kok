@@ -1,3 +1,7 @@
+import * as media from './media-service.ts';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
@@ -94,7 +98,21 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     assert.equal(changedClass.category_name,null);assert.equal(changedClass.tags.length,1);assert.equal(changedClass.ingredients.length,1);
     assert.deepEqual((await listRecipeVersions(db,b,h,classified.id)).map(v=>v.version),[2,1]);
     assert.deepEqual(await listRecipeVersions(db,b,other,classified.id),[]);
-    await archiveRecipe(db,a,h,classified.id,{version:2});
+    const mediaDir=await mkdtemp(join(tmpdir(),'vk-media-integration-'));
+    try{
+      const store=media.createMediaStore(mediaDir),input={kind:'photo',mime_type:'image/png',base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uUAAAAASUVORK5CYII=',is_cover:true};
+      await assert.rejects(media.createMedia(db,store,b,h,classified.id,input),{status:403});
+      const first=await media.createMedia(db,store,a,h,classified.id,input),second=await media.createMedia(db,store,a,h,classified.id,{...input,caption:'Testfoto'});
+      const files=await media.listMedia(db,b,h,classified.id);
+      assert.equal(files.length,2);assert.equal(files.filter(m=>m.is_cover).length,1);assert.equal(files[0].id,second.id);
+      assert.ok(!JSON.stringify(files).includes('local-v1/'));assert.deepEqual(await media.listMedia(db,b,other),[]);
+      assert.deepEqual((await media.downloadMedia(db,store,b,h,classified.id,first.id)).bytes,Buffer.from(input.base64,'base64'));
+      await assert.rejects(media.downloadMedia(db,store,b,other,classified.id,first.id),{status:404});
+      await media.updateMedia(db,a,h,classified.id,first.id,{kind:'historical_photo',caption:'Arkiv',approx_year:1960,is_cover:true});
+      assert.equal((await media.listMedia(db,b,h,classified.id))[0].id,first.id);
+      await archiveRecipe(db,a,h,classified.id,{version:2});
+      await assert.rejects(media.downloadMedia(db,store,b,h,classified.id,first.id),{status:404});
+    }finally{await rm(mediaDir,{recursive:true,force:true});}
     assert.equal(created.version,1);assert.equal(created.total_minutes,30);
     const detail=await getRecipe(db,b,h,created.id);
     assert.equal(detail.title,'Testpasta');assert.equal(detail.ingredients.length,2);assert.equal(detail.steps[0].timer_seconds,600);
