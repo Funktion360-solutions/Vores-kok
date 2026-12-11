@@ -40,7 +40,7 @@ export interface LocalDependencies {
   heritage?(actor:string,action:HeritageAction,h:string,r:string|undefined,target:string|undefined,body:unknown):Promise<unknown>;
   cookbook?(actor:string,action:CookbookAction,h:string,c:string|undefined,r:string|undefined,body:unknown):Promise<unknown>;
   household?(actor:string,action:HouseholdAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
-  recipe?(actor:string,method:'GET'|'POST'|'PUT'|'ARCHIVE',household:string,recipe:string|undefined,body:unknown):Promise<unknown>;
+  recipe?(actor:string,method:'GET'|'POST'|'PUT'|'ARCHIVE'|'VERSIONS',household:string,recipe:string|undefined,body:unknown):Promise<unknown>;
 }
 function cookie(req:IncomingMessage,name:string):string|undefined {
   const values=(req.headers.cookie??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'=')).map(x=>x.slice(name.length+1));
@@ -70,6 +70,7 @@ async function body(req:IncomingMessage):Promise<unknown>{
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 const uiAssets=new Map([
+ ['/assets/recipe-editor.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/recipe-editor.js',import.meta.url))}],
  ['/join',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/join.html',import.meta.url))}],
  ['/assets/join.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/join.js',import.meta.url))}],
  ['/app',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/index.html',import.meta.url))}],
@@ -367,6 +368,11 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           const payload=req.method==='POST'||req.method==='PATCH'?await body(req):undefined;
           return json(res,action==='invite-create'?201:200,{data:await deps.household(actor,action,h,target,payload)});
         }
+      }
+      const versionsMatch=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/versions$/.exec(url.pathname);
+      if(deps.recipe&&versionsMatch&&req.method==='GET'){
+        const [,h,r]=versionsMatch;if(!uuidPattern.test(h)||!uuidPattern.test(r))return json(res,400,{error:'invalid_request'});
+        return json(res,200,{data:await deps.recipe(actor,'VERSIONS',h,r,undefined)});
       }
       const recipeMatch=/^\/api\/households\/([^/]+)\/recipes(?:\/([^/]+)(\/archive)?)?$/.exec(url.pathname);
       if(deps.recipe&&recipeMatch){

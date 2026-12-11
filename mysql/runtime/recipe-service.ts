@@ -45,7 +45,7 @@ export function stepFields(input:unknown){
  return {body:text(v.body,5000,true)!,section:text(v.section,120),timer_seconds:integer(v.timer_seconds,1,172800)};
 }
 export function recipeFields(input:unknown,editing=false){
- const v=object(input,['title','description','cuisine','servings','yield_unit','prep_minutes','cook_minutes','difficulty','notes','ingredients','steps','origin',...(editing?['version']:[])]);
+ const v=object(input,['title','description','cuisine','servings','yield_unit','prep_minutes','cook_minutes','difficulty','notes','ingredients','steps','origin','category_name','tag_names',...(editing?['version']:[])]);
  const prep=integer(v.prep_minutes,0,20160),cook=integer(v.cook_minutes,0,20160);
  const difficulty=v.difficulty??null;
  if(difficulty!==null&&difficulty!=='easy'&&difficulty!=='medium'&&difficulty!=='hard')throw invalid();
@@ -53,10 +53,12 @@ export function recipeFields(input:unknown,editing=false){
  if(editing&&version===null)throw invalid();
  const o=v.origin===undefined?undefined:object(v.origin,['person_id','text','year','approximate']);
  const origin=o===undefined?undefined:{person_id:o.person_id==null?null:id(o.person_id as string),text:text(o.text,300),year:integer(o.year,1500,2200),approximate:flag(o.approximate,true)};
- return {origin,title:text(v.title,200,true)!,description:text(v.description,12000),cuisine:text(v.cuisine,80),servings:integer(v.servings,1,1000),yield_unit:text(v.yield_unit,40),prep_minutes:prep,cook_minutes:cook,total_minutes:prep===null&&cook===null?null:(prep??0)+(cook??0),difficulty,notes:text(v.notes,20000),version,ingredients:v.ingredients===undefined?undefined:array(v.ingredients,200).map(ingredientFields),steps:v.steps===undefined?undefined:array(v.steps,100).map(stepFields)};
+ const category_name=v.category_name===undefined?undefined:text(v.category_name,100);
+ const tag_names=v.tag_names===undefined?undefined:array(v.tag_names,30).map(t=>text(t,60,true)!);
+ return {category_name,tag_names,origin,title:text(v.title,200,true)!,description:text(v.description,12000),cuisine:text(v.cuisine,80),servings:integer(v.servings,1,1000),yield_unit:text(v.yield_unit,40),prep_minutes:prep,cook_minutes:cook,total_minutes:prep===null&&cook===null?null:(prep??0)+(cook??0),difficulty,notes:text(v.notes,20000),version,ingredients:v.ingredients===undefined?undefined:array(v.ingredients,200).map(ingredientFields),steps:v.steps===undefined?undefined:array(v.steps,100).map(stepFields)};
 }
 interface RecipeRow extends RowDataPacket {id:string;title:string;version:number;archived_at:string|null}
-const fields='id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,source_type,source_name,source_url,origin_person_id,origin_text,origin_year,origin_year_approx,version,archived_at,created_at,updated_at';
+const fields='id,title,description,category_id,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,source_type,source_name,source_url,origin_person_id,origin_text,origin_year,origin_year_approx,version,archived_at,created_at,updated_at';
 async function transaction<T>(db:Pool,actor:string,household:string,fn:(conn:PoolConnection)=>Promise<T>):Promise<T>{
  id(actor);id(household);const conn=await db.getConnection();
  try{
@@ -80,9 +82,32 @@ interface StepRow extends RowDataPacket {id:string}
 async function children(conn:PoolConnection,h:string,r:string){
  const [ingredients]=await conn.execute<IngredientRow[]>('SELECT id,position,section,quantity,quantity_max,unit,unit_code,name,preparation,original_text,is_optional,is_scalable FROM recipe_ingredients WHERE household_id=? AND recipe_id=? ORDER BY position',[h,r]);
  const [steps]=await conn.execute<StepRow[]>('SELECT id,position,section,body,timer_seconds FROM recipe_steps WHERE household_id=? AND recipe_id=? ORDER BY position',[h,r]);
- return {ingredients,steps};
+ const [categories]=await conn.execute<RowDataPacket[]>('SELECT c.name FROM recipes r JOIN categories c ON c.id=r.category_id AND c.household_id=r.household_id WHERE r.household_id=? AND r.id=?',[h,r]);
+ const [tags]=await conn.execute<RowDataPacket[]>('SELECT t.id,t.name FROM recipe_tags rt JOIN tags t ON t.id=rt.tag_id AND t.household_id=rt.household_id WHERE rt.household_id=? AND rt.recipe_id=? ORDER BY t.name,t.id',[h,r]);
+ return {ingredients,steps,category_name:categories[0]?.name??null,tags};
+}
+async function classification(conn:PoolConnection,h:string,table:'categories'|'tags',name:string){
+ // Table name is an internal literal, values are bound; household transaction already locked.
+ const [rows]=await conn.execute<RowDataPacket[]>('SELECT id FROM '+table+' WHERE household_id=? AND name_key=LOWER(TRIM(?)) COLLATE utf8mb4_bin',[h,name]);
+ if(rows.length)return String(rows[0].id);
+ const [count]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+table+' WHERE household_id=?',[h]);
+ if(Number(count[0].n)>=500)throw new RecipeError(409,'classification_limit');
+ const key=randomUUID();
+ if(table==='categories')await conn.execute('INSERT INTO categories(id,household_id,name,created_at,updated_at) VALUES (?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[key,h,name]);
+ else await conn.execute('INSERT INTO tags(id,household_id,name,created_at) VALUES (?,?,?,UTC_TIMESTAMP(6))',[key,h,name]);
+ return key;
 }
 async function replaceChildren(conn:PoolConnection,h:string,r:string,v:ReturnType<typeof recipeFields>){
+ if(v.category_name!==undefined){
+  const c=v.category_name===null?null:await classification(conn,h,'categories',v.category_name);
+  await conn.execute('UPDATE recipes SET category_id=? WHERE household_id=? AND id=?',[c,h,r]);
+ }
+ if(v.tag_names!==undefined){
+  const ids=new Set<string>();
+  for(const name of v.tag_names)ids.add(await classification(conn,h,'tags',name));
+  await conn.execute('DELETE FROM recipe_tags WHERE household_id=? AND recipe_id=?',[h,r]);
+  for(const tag of ids)await conn.execute('INSERT INTO recipe_tags(recipe_id,tag_id,household_id) VALUES (?,?,?)',[r,tag,h]);
+ }
  if(v.origin!==undefined){
   const o=v.origin;
   if(o.person_id!==null){
@@ -178,4 +203,15 @@ export async function getRecipe(db:Pool,actor:string,h:string,r:string,target?:n
   }
   await conn.commit();return {...row,...detail};
  }catch(error){await conn.rollback();throw error;}finally{conn.release();}
+}
+
+/** Bounded, household-scoped history metadata. Never expose legacy raw snapshot payloads. */
+export async function listRecipeVersions(db:Pool,actor:string,h:string,r:string){
+ const [rows]=await db.execute<RowDataPacket[]>(`SELECT v.version,DATE_FORMAT(v.created_at,'%Y-%m-%dT%H:%i:%sZ') AS created_at,
+ p.display_name AS author,CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(v.snapshot,'$.scope'))='recipe_core' THEN 'recipe_core' ELSE 'legacy' END AS scope
+ FROM recipe_versions v JOIN recipes r ON r.id=v.recipe_id AND r.household_id=v.household_id
+ JOIN household_members m ON m.household_id=r.household_id AND m.user_id=?
+ LEFT JOIN profiles p ON p.id=v.created_by WHERE r.household_id=? AND r.id=? AND r.archived_at IS NULL
+ ORDER BY v.version DESC LIMIT 100`,[id(actor),id(h),id(r)]);
+ return rows;
 }

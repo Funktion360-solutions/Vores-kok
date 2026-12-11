@@ -32,6 +32,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.match(await app.text(),/Log ind med Funktion360 ID/);
    const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
    assert.equal((await call('/assets/tokens.css')).status,200);
+   assert.equal((await call('/assets/recipe-editor.js')).status,200);
    for(const name of ['cook-center.js','cook-state.js']){
     const asset=await call('/assets/'+name);assert.equal(asset.status,200);assert.match(asset.headers.get('content-type')??'',/javascript/);
    }
@@ -54,6 +55,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call('/api/households',{headers:{...headers,origin:'https://foreign.invalid'}})).status,403);
    assert.equal((await call('/api/households/not-a-uuid/recipes',{headers})).status,400);
    const endpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes';
+   const history=await call(endpoint+'/00000000-0000-4000-8000-000000000091/versions',{headers});assert.equal(history.status,200);assert.equal((await history.json()).data.method,'VERSIONS');
    const request={method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({title:'Pasta'})};
    assert.equal((await call(endpoint,request)).status,403);
    const write=await call(endpoint,{...request,headers:{...request.headers,origin:LOCAL_ORIGIN}});

@@ -1,3 +1,4 @@
+import {mountRecipeEditor} from './recipe-editor.js';
 import {mountCooking} from './cook-center.js';
 // Local pilot. DOM text nodes only; no HTML interpolation or browser-stored credentials.
 const $=id=>document.getElementById(id);
@@ -14,6 +15,9 @@ const qty=(q,u)=>q==null?(u||'Efter behov'):Number(q).toLocaleString('da-DK',{ma
 const roleNames={owner:'Ejer',admin:'Administrator',member:'Medlem',viewer:'Læser'};
 const slots={breakfast:'Morgenmad',lunch:'Frokost',dinner:'Aftensmad',snack:'Mellemmåltid'};
 let homes=[],home=null,page='home',seq=0,controller=null,week=0,noticeTimer,cookCleanup=null;
+let editorDirty=false;
+function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
+window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
 const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['settings','⚙','Husstand'],['account','○','Min konto']];
 const path=(h,s)=>'/api/households/'+encodeURIComponent(h)+s;
@@ -35,7 +39,7 @@ function field(label,type='text',value='',opts={}){const input=el(type==='textar
 function form(fields,submit,text='Gem'){const f=append(el('form','form'),...fields);const error=el('p','error');error.setAttribute('role','alert');const b=el('button','primary',text);b.type='submit';append(f,error,b);f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;error.textContent='';try{await submit();}catch(e){if(e?.status===401)welcome(message(e),true);else error.textContent=message(e);}finally{b.disabled=false;}});return f;}
 function nav(){const n=$('nav');n.replaceChildren(...pages.map(([id,icon,label])=>{const b=button('',()=>go(id),'');append(b,el('span','navicon',icon),el('span','',label));b.firstChild.setAttribute('aria-hidden','true');if(id===page)b.setAttribute('aria-current','page');return b;}));$('breadcrumb').textContent=pages.find(p=>p[0]===page)?.[2]||'Mit køkken';}
 async function go(next,detail){
- if(!home)return;closeCooking();page=next==='cook'?'recipes':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
+ if(!home||!leaveEditor())return;closeCooking();page=next==='cook'||next==='edit-recipe'?'recipes':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
  const root=$('view');root.className='stack';root.replaceChildren(el('p','muted','Henter dit køkken...'));
  const call=(s,m='GET',data)=>api(path(h.id,s),m,data,m==='GET'?signal:undefined);
  const current=()=>ticket===seq&&home?.id===h.id;
@@ -55,17 +59,19 @@ async function go(next,detail){
   const hero=append(el('section','hero'),el('p','eyebrow','DIT GASTRONOMISKE HJEM'),el('h1','','Hvad skal vi lave i dag?'),el('p','','Planlæg ugens måltider, saml familiens opskrifter og hold styr på køkkenet.'));
   const metrics=[['Opskrifter',recipes.length===30?'30+':recipes.length,'recipes'],['Måltider denne uge',plan.length,'plan'],['Aktive indkøbslister',shopping.length,'shopping'],['Registrerede lagerposter',pantry.length,'pantry']];
   nodes=[hero,append(el('div','grid'),...metrics.map(([label,count,target])=>append(el('section','card'),el('p','subtle',label),el('strong','metric',count),button('Åbn',()=>go(target),'linkbutton')))),card('Dagens madplan',list(todayMeals,p=>item(p.title,slots[p.slot]+' · '+(p.servings??'–')+' portioner'),'Der er ikke planlagt måltider i dag.')),card('Seneste opskrifter',list(recipes.slice(0,5),r=>item(r.title,r.total_minutes==null?'':r.total_minutes+' min.',button('Se',()=>go('recipes',r.id),'linkbutton')),'Dit opskriftsbibliotek er tomt. Opret din første opskrift.'))];
- }else if(next==='recipes'&&detail==='new'){
-  const title=field('Opskriftens navn','text','',{required:true,maxLength:200}),description=field('Beskrivelse','textarea','',{maxLength:12000}),servings=field('Portioner','number','4',{min:1,max:1000}),prep=field('Forberedelse (min.)','number','',{min:0,max:20160}),cook=field('Tilberedning (min.)','number','',{min:0,max:20160}),ing=field('Ingredienser – én linje pr. ingrediens','textarea','',{maxLength:12000}),steps=field('Fremgangsmåde – ét trin pr. linje','textarea','',{maxLength:30000});
-  const lines=v=>v.split('\n').map(s=>s.trim()).filter(Boolean);
-  nodes=[heading('Ny opskrift','Gem din egen opskrift i husstandens bibliotek.',button('Tilbage',()=>go('recipes'))),card('Opskriftsoplysninger',form([title.node,description.node,servings.node,append(el('div','two'),prep.node,cook.node),ing.node,el('p','subtle','Ingredienser gemmes foreløbigt som tekst uden struktureret mængde.'),steps.node],async()=>{const r=await call('/recipes','POST',{title:title.input.value,description:description.input.value,servings:servings.input.value?Number(servings.input.value):null,prep_minutes:prep.input.value?Number(prep.input.value):null,cook_minutes:cook.input.value?Number(cook.input.value):null,ingredients:lines(ing.input.value).map(name=>({name})),steps:lines(steps.input.value).map(body=>({body}))});if(current()){notify('Opskrift oprettet');void go('recipes',r.id);}},'Opret opskrift'))];
+ }else if(next==='edit-recipe'||(next==='recipes'&&detail==='new')){
+  if(!canWrite(h))throw new ApiError(403,'forbidden');
+  const editing=next==='edit-recipe';
+  const [recipe,people]=await Promise.all([editing?call('/recipes/'+encodeURIComponent(detail)):Promise.resolve(null),call('/people')]);
+  const editor=mountRecipeEditor(recipe,{units:["mg","g","kg","ml","cl","dl","l","tsk","spsk","knsp","stk","fed","skive","bundt","dåse","pose","pakke","glas","håndfuld","drys","cup","oz","lb"],people,save:async payload=>{const saved=await call(editing?'/recipes/'+detail:'/recipes',editing?'PUT':'POST',payload);if(current()){editorDirty=false;notify('Opskrift gemt');void go('recipes',saved.id);}},cancel:()=>go('recipes',editing?detail:undefined),onError:e=>welcome(message(e),true),onDirty:value=>{if(current())editorDirty=value;}});
+  nodes=[heading(editing?'Redigér opskrift':'Ny opskrift',editing?'Version '+recipe.version+' · Ændringer gemmes som en ny version.':'Opret en struktureret opskrift med ingredienser og tilberedningstrin.'),editor];
  }else if(next==='recipes'&&detail){
-  const r=await call('/recipes/'+encodeURIComponent(detail)),ingredients=el('div','list');
+  const [r,versions]=await Promise.all([call('/recipes/'+encodeURIComponent(detail)),call('/recipes/'+encodeURIComponent(detail)+'/versions')]),ingredients=el('div','list');
   function showIngredients(result){ingredients.replaceChildren(...result.ingredients.map(i=>item(i.name,[(i.section||''),qty(i.quantity,i.unit||i.unit_code)].filter(Boolean).join(' · '))));if(!result.ingredients.length)ingredients.append(empty('Ingen ingredienser registreret.'));}
   showIngredients(r);
   const portion=field('Vis til antal portioner','number',r.servings??'',{min:1,max:1000,required:true});
   const scale=r.servings==null?null:form([portion.node],async()=>{const result=await call('/recipes/'+encodeURIComponent(detail)+'?servings='+encodeURIComponent(portion.input.value));if(current())showIngredients(result);},'Beregn portioner');
-  nodes=[heading(r.title,[r.servings?r.servings+' portioner':'',r.total_minutes!=null?r.total_minutes+' min.':'',r.source_name||''].filter(Boolean).join(' · '),append(el('div','row'),button('Tilbage',()=>go('recipes')),button('Start madlavning',()=>go('cook',r.id),'primary'))),r.description?el('p','copy',r.description):null,append(el('div','detail'),card('Ingredienser',scale,ingredients),card('Fremgangsmåde',...r.steps.map((s,i)=>append(el('div','step'),el('span','number',i+1),append(el('div',''),el('p','copy',s.body),s.timer_seconds?el('p','subtle',Math.round(s.timer_seconds/60)+' min.'):null))),r.steps.length?null:empty('Ingen trin registreret.'))),r.notes?card('Noter',el('p','copy',r.notes)):null];
+  nodes=[heading(r.title,[r.servings?r.servings+' portioner':'',r.total_minutes!=null?r.total_minutes+' min.':'',r.source_name||''].filter(Boolean).join(' · '),append(el('div','row'),button('Tilbage',()=>go('recipes')),canWrite(h)?button('Redigér',()=>go('edit-recipe',r.id)):null,button('Start madlavning',()=>go('cook',r.id),'primary'))),r.description?el('p','copy',r.description):null,append(el('div','detail'),card('Ingredienser',scale,ingredients),card('Fremgangsmåde',...r.steps.map((s,i)=>append(el('div','step'),el('span','number',i+1),append(el('div',''),el('p','copy',s.body),s.timer_seconds?el('p','subtle',Math.round(s.timer_seconds/60)+' min.'):null))),r.steps.length?null:empty('Ingen trin registreret.'))),r.notes?card('Noter',el('p','copy',r.notes)):null,card('Kategorisering',el('p','',r.category_name||'Ingen kategori'),append(el('div','row'),...(r.tags??[]).map(t=>el('span','pill',t.name)))),card('Versionshistorik',el('p','subtle','Op til 100 seneste versioner · historik, ikke gendannelse.'),list(versions,v=>item('Version '+v.version,(v.author||'Ukendt')+' · '+new Date(v.created_at).toLocaleString('da-DK')),'Ingen registreret historik.')),canWrite(h)?card('Arkivering',el('p','subtle','Opskriften fjernes fra det aktive bibliotek, men slettes ikke.'),button('Arkivér opskrift',async e=>{if(!confirm('Arkivér opskriften?'))return;const b=e.currentTarget;b.disabled=true;try{await save('/recipes/'+r.id+'/archive','POST',{version:r.version});if(current())go('recipes');}catch(e){if(current())notify(message(e));}finally{b.disabled=false;}})):null];
  }else if(next==='recipes'){
   const rows=await call('/recipes'),search=field('Søg i de seneste opskrifter','search',''),grid=el('div','grid');
   function draw(){const found=rows.filter(r=>r.title.toLocaleLowerCase('da').includes(search.input.value.toLocaleLowerCase('da')));grid.replaceChildren(...found.map(r=>{const b=button('',()=>go('recipes',r.id),'recipe-card');append(b,el('span','tag',r.source_name||'Opskrift'),el('h2','',r.title),el('p','subtle',[r.servings?r.servings+' portioner':'',r.total_minutes!=null?r.total_minutes+' min.':''].filter(Boolean).join(' · ')));return b;}));if(!found.length)grid.append(empty('Ingen opskrifter matcher.'));}
@@ -127,7 +133,7 @@ async function boot(){
  try{const rows=await api('/api/households');if(!Array.isArray(rows)||!rows.length){welcome('Din konto har endnu ingen tilknyttet husstand.');return;}homes=rows;home=homes[0];$('house').replaceChildren(...homes.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('role').textContent=roleNames[home.role]||home.role;$('welcome').hidden=true;$('layout').hidden=false;go('home');}
  catch(e){welcome(e.status===401?'Log ind for at åbne familiens køkken.':message(e),e.status===401);}
 }
-$('house').addEventListener('change',()=>{const h=homes.find(x=>x.id===$('house').value);if(h){home=h;week=0;$('role').textContent=roleNames[h.role]||h.role;go('home');}});
+$('house').addEventListener('change',()=>{const h=homes.find(x=>x.id===$('house').value);if(h){if(!leaveEditor()){$('house').value=home.id;return;}home=h;week=0;$('role').textContent=roleNames[h.role]||h.role;go('home');}});
 $('retry').addEventListener('click',boot);
-$('logout').addEventListener('click',async()=>{try{await api('/auth/logout','POST',{});welcome('Du er logget ud af Vores Kok.',true);}catch(e){notify(message(e));}});
+$('logout').addEventListener('click',async()=>{if(!leaveEditor())return;try{await api('/auth/logout','POST',{});welcome('Du er logget ud af Vores Kok.',true);}catch(e){notify(message(e));}});
 void boot();
