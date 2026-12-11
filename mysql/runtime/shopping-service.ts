@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import type {Pool,PoolConnection,RowDataPacket} from 'mysql2/promise';
 import {RecipeError} from './recipe-service.ts';
 import {dateValue} from './meal-plan-service.ts';
@@ -22,9 +22,10 @@ function itemFields(input:unknown){
  return {name,quantity:v.quantity==null?null:v.quantity as string,unit:text(v.unit,40),unit_code:text(v.unit_code,20),category,note:text(v.note,500),name_normalized:nameKey(name)};
 }
 function generationFields(input:unknown,create:boolean){
- const v=obj(input,['from','to','include_optional','subtract_pantry',...(create?['name','id','allow_partial']:[])]);
+ const v=obj(input,['from','to','include_optional','subtract_pantry',...(create?['name','id','allow_partial','expected_preview']:[])]);
+ if(v.expected_preview!==undefined&&(typeof v.expected_preview!=='string'||!/^v1:[a-f0-9]{64}$/.test(v.expected_preview)))throw invalid();
  const from=dateValue(v.from),to=dateValue(v.to);if(to<from||to-from>6*86400000)throw invalid();
- return {from:v.from as string,to:v.to as string,include_optional:flag(v.include_optional),subtract_pantry:flag(v.subtract_pantry),id:create?id(v.id):null,name:create?text(v.name,100,true):null,allow_partial:create?flag(v.allow_partial):false};
+ return {from:v.from as string,to:v.to as string,include_optional:flag(v.include_optional),subtract_pantry:flag(v.subtract_pantry),id:create?id(v.id):null,name:create?text(v.name,100,true):null,allow_partial:create?flag(v.allow_partial):false,expected_preview:create?v.expected_preview:undefined};
 }
 async function locked<T>(db:Pool,a:string,h:string,write:boolean,fn:(conn:PoolConnection)=>Promise<T>){
  id(a);id(h);const conn=await db.getConnection();
@@ -116,13 +117,15 @@ async function calculate(conn:PoolConnection,h:string,v:ReturnType<typeof genera
  if(result.items.length>500)throw fail(409,'item_limit');
  return {...result,optional_skipped,warnings:[...warnings].map(([meal_id,reason])=>({meal_id,reason}))};
 }
+function previewSignature(v:ReturnType<typeof generationFields>,result:Awaited<ReturnType<typeof calculate>>){return 'v1:'+createHash('sha256').update(JSON.stringify([v.from,v.to,v.include_optional,v.subtract_pantry,result])).digest('hex');}
 export async function previewPlan(db:Pool,a:string,h:string,input:unknown){
- const v=generationFields(input,false);return locked(db,a,h,false,conn=>calculate(conn,h,v));
+ const v=generationFields(input,false);return locked(db,a,h,false,async conn=>{const result=await calculate(conn,h,v);return {...result,signature:previewSignature(v,result)};});
 }
 export async function generateList(db:Pool,a:string,h:string,input:unknown){
  const v=generationFields(input,true);
  return locked(db,a,h,true,async conn=>{
   const result=await calculate(conn,h,v);
+  if(v.expected_preview!==undefined&&v.expected_preview!==previewSignature(v,result))throw fail(409,'shopping_preview_changed');
   if(result.warnings.length&&!v.allow_partial)throw fail(409,'partial_plan_requires_confirmation');
   if(!result.items.length)throw fail(409,'empty_generated_list');
   const l=v.id!;await createListRow(conn,a,h,l,v.name!);

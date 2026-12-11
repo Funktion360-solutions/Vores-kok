@@ -138,7 +138,20 @@ async function go(next,detail){
   const calendar=append(el('div','week'),...d.map(day=>append(el('section','card'),el('strong','',fmtDate(day)),...rows.filter(x=>x.plan_date===day).map(x=>append(el('div','meal'),el('p','subtle',slots[x.slot]),el('strong','',x.title))),rows.some(x=>x.plan_date===day)?null:el('p','subtle','Ingen måltider'))));
   const title=field('Måltid','text','',{required:true,maxLength:200}),day=field('Dato','date',d[0],{required:true}),portion=field('Portioner','number','2',{min:1,max:1000});
   const select=el('select');for(const [v,t] of Object.entries(slots)){const o=el('option','',t);o.value=v;select.append(o);}select.value='dinner';
-  nodes=[heading('Madplan',fmtDate(d[0])+' – '+fmtDate(d[6]),actions),calendar,canWrite(h)?card('Tilføj et måltid',form([title.node,append(el('div','two'),day.node,append(el('label','','Måltidstype'),select)),portion.node],async()=>{await save('/meal-plan','POST',{plan_date:day.input.value,title:title.input.value,slot:select.value,servings:portion.input.value?Number(portion.input.value):null});refresh();},'Tilføj måltid')):null];
+  const shoppingPreviewPanel=el('div','stack'),subtract=el('input'),optional=el('input');subtract.type='checkbox';subtract.checked=true;optional.type='checkbox';
+  const warningNames={manual_meal:'Måltid uden opskrift',archived_recipe:'Arkiveret opskrift',missing_ingredients:'Ingen ingredienser',unknown_base_servings:'Ukendt grundportion'};
+  const shoppingPreviewForm=form([append(el('label','editor-check'),subtract,el('span','','Fratræk registrerede mængder på lager')),append(el('label','editor-check'),optional,el('span','','Medtag valgfrie ingredienser'))],async()=>{
+   const options={from:d[0],to:d[6],subtract_pantry:subtract.checked,include_optional:optional.checked};
+   const p=await call('/shopping-lists/preview-plan','POST',options);if(!current())return;
+   const name=field('Listens navn','text','Madplan '+d[0],{required:true,maxLength:100}),partial=el('input');partial.type='checkbox';
+   const listId=crypto.randomUUID();
+   const create=form([name.node,p.warnings.length?append(el('label','editor-check'),partial,el('span','','Jeg accepterer, at listen er ufuldstændig')):null],async()=>{
+    if(p.warnings.length&&!partial.checked){notify('Godkend den ufuldstændige liste først.');return;}
+    const created=await call('/shopping-lists/generate','POST',{...options,id:listId,name:name.input.value,allow_partial:partial.checked,expected_preview:p.signature});if(current()){notify('Indkøbsliste oprettet');go('shopping',created.id);}
+   },'Opret denne indkøbsliste');
+   shoppingPreviewPanel.replaceChildren(el('p','subtle',p.items.length+' varer · '+p.covered.length+' dækket ifølge lagerdata · '+p.optional_skipped+' valgfrie linjer fravalgt.'),list(p.items,i=>item(i.name,qty(i.quantity,i.unit||i.unit_code)),'Ingen varer beregnet.'),p.warnings.length?card('Manglende oplysninger',list(p.warnings,w=>item(warningNames[w.reason]||'Måltid kræver manuel kontrol'),'Ingen')):null,p.items.length?create:null,el('p','subtle','Indkøbslisten genberegnes ved gemning. Hvis beregningen er ændret, skal du hente en ny forhåndsvisning. Lageret reserveres eller ændres ikke.'));
+  },'Beregn indkøb');
+  nodes=[heading('Madplan',fmtDate(d[0])+' – '+fmtDate(d[6]),actions),calendar,canWrite(h)?card('Tilføj et måltid',form([title.node,append(el('div','two'),day.node,append(el('label','','Måltidstype'),select)),portion.node],async()=>{await save('/meal-plan','POST',{plan_date:day.input.value,title:title.input.value,slot:select.value,servings:portion.input.value?Number(portion.input.value):null});refresh();},'Tilføj måltid')):null,canWrite(h)?card('Indkøb til ugen',el('p','subtle','Beregn varer for alle gemte måltider i denne uge, ikke kun aftensmad.'),shoppingPreviewForm,shoppingPreviewPanel):null];
  }else if(next==='offers'){
   const today=localToday(),data=await call('/offers?as_of='+today),stores=field('Butik','text','',{required:true,maxLength:200}),name=field('Præcist varenavn','text','',{required:true,maxLength:200}),amount=field('Pakningsmængde','number','1',{min:.0001,max:1000000,step:.0001,required:true}),unit=el('select');
   for(const u of ['g','kg','ml','cl','dl','l','stk','pakke','pose','dåse','glas']){const o=el('option','',u);o.value=u;unit.append(o);}

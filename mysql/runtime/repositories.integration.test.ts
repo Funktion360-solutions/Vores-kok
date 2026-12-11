@@ -280,7 +280,9 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     await pantry.deleteLocation(db,a,h,freezer.id!);await pantry.deleteLocation(db,a,h,cupboard.id!);
     const gen={id:'00000000-0000-4000-8000-000000000098',name:'Ny uge',from:'2026-12-28',to:'2027-01-03'};
     await assert.rejects(shopping.generateList(db,b,h,gen),{status:403});
-    const generated=await shopping.generateList(db,a,h,gen);
+    const preview=await shopping.previewPlan(db,b,h,{from:gen.from,to:gen.to});
+    await assert.rejects(shopping.generateList(db,a,h,{...gen,expected_preview:'v1:'+'0'.repeat(64)}),{status:409});
+    const generated=await shopping.generateList(db,a,h,{...gen,expected_preview:preview.signature});
     assert.equal(generated.items.length,2);
     await assert.rejects(shopping.generateList(db,a,h,gen),{status:409});
     assert.equal((await listShoppingItems(db,a,h,list))[0].name,'Æbler');

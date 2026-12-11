@@ -67,7 +67,8 @@ export function createPlanner(db:Pool,provider?:AiProvider,quota=createQuota()){
   }
   const [live]=await db.execute<RowDataPacket[]>('SELECT role FROM household_members WHERE user_id=? AND household_id=?',[a,h]);if(!live.length)throw new RecipeError(404,'not_found');
   const publicCandidates=candidates.map(({ingredients,...r})=>r);
-  const meals=Array.from({length:7},(_,i)=>({date:new Date(dateValue(v.week_start)+i*DAY).toISOString().slice(0,10),recipe_id:order[i]===undefined?null:candidates[order[i]].id}));
+  let index=0;
+  const meals=Array.from({length:7},(_,i)=>{const date=new Date(dateValue(v.week_start)+i*DAY).toISOString().slice(0,10);const selected=data.occupied.includes(date)?undefined:order[index++];return {date,recipe_id:selected===undefined?null:candidates[selected].id};});
   return {week_start:v.week_start,servings:v.servings,mode,external_sent:mode==='external',occupied:data.occupied,candidates:publicCandidates,meals,limits:'name_overlap_not_stock_coverage',can_save:live[0].role!=='viewer'};
  };
 }
