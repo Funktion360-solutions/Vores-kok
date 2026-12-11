@@ -33,6 +33,8 @@ jobs:
           bash mysql/tests/identity.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
           bash -n mysql/tests/recipes.sh
           bash mysql/tests/recipes.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
+          bash -n mysql/tests/kitchen.sh
+          bash mysql/tests/kitchen.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
