@@ -9,6 +9,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  const server=localServer({
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
+   async recipe(actor,method,h,r,body){return {actor,method,h,r,body};},
    async read(id,route,args){return {id,route,args};}
  });
  await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(3100,'127.0.0.1',resolve);});
@@ -24,6 +25,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const read=await call('/api/households?actor=attacker',{headers});assert.equal(read.status,200);assert.equal((await read.json()).data.id,actor);
    assert.equal((await call('/api/households',{headers:{...headers,origin:'https://foreign.invalid'}})).status,403);
    assert.equal((await call('/api/households/not-a-uuid/recipes',{headers})).status,400);
+   const endpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes';
+   const request={method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({title:'Pasta'})};
+   assert.equal((await call(endpoint,request)).status,403);
+   const write=await call(endpoint,{...request,headers:{...request.headers,origin:LOCAL_ORIGIN}});
+   assert.equal(write.status,201);assert.equal((await write.json()).data.actor,actor);
    assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);

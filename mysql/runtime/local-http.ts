@@ -1,4 +1,5 @@
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
+import {RecipeError} from './recipe-service.ts';
 import type {VerifiedIdentity} from './sessions.ts';
 import {LOCAL_ORIGIN,type LoginProvider} from './oidc-local.ts';
 
@@ -12,6 +13,7 @@ export interface LocalDependencies {
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  recipe?(actor:string,method:'GET'|'POST'|'PUT'|'ARCHIVE',household:string,recipe:string|undefined,body:unknown):Promise<unknown>;
 }
 function cookie(req:IncomingMessage,name:string):string|undefined {
   const values=(req.headers.cookie??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'=')).map(x=>x.slice(name.length+1));
@@ -37,6 +39,12 @@ function routeFor(url:URL):{route:Route;args:string[]} | null {
   if(route==='shopping-items'||route==='shopping-prices')return {route,args:[h,uuid(query(url,'list'))]};
   if(route==='documents'){const kind=query(url,'kind');if(kind!=='receipt'&&kind!=='flyer')throw new Error('Invalid kind');return {route,args:[h,kind]};}
   return {route,args:[h]};
+}
+async function body(req:IncomingMessage):Promise<unknown>{
+ if(req.headers['content-type']?.split(';')[0].trim().toLowerCase()!=='application/json')throw new RecipeError(415,'json_required');
+ const limit=65536,parts:Buffer[]=[];let size=0;
+ for await(const chunk of req){const b=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);size+=b.length;if(size>limit)throw new RecipeError(413,'body_too_large');parts.push(b);}
+ try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 export function localServer(deps:LocalDependencies) {
   const server=createServer(async(req,res)=>{
@@ -66,13 +74,24 @@ export function localServer(deps:LocalDependencies) {
         if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
         await deps.revoke(cookie(req,SESSION));res.setHeader('Set-Cookie',setCookie(SESSION,'',0));return json(res,200,{ok:true});
       }
-      if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      const recipeMatch=/^\/api\/households\/([^/]+)\/recipes(?:\/([^/]+)(\/archive)?)?$/.exec(url.pathname);
+      if(deps.recipe&&recipeMatch){
+        const [,h,r,archive]=recipeMatch;
+        const method=req.method;
+        if((method==='POST'&&!r)||(method==='GET'&&r&&!archive)||(method==='PUT'&&r&&!archive)||(method==='POST'&&r&&archive)){
+          if(method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(!uuidPattern.test(h)||(r&&!uuidPattern.test(r)))return json(res,400,{error:'invalid_request'});
+          const result=await deps.recipe(actor,archive?'ARCHIVE':method,h,r,method==='GET'?null:await body(req));
+          return json(res,method==='POST'&&!r?201:200,{data:result});
+        }
+      }
+      if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
       let parsed:ReturnType<typeof routeFor>;try{parsed=routeFor(url);}catch{return json(res,400,{error:'invalid_request'});}
       if(!parsed)return json(res,404,{error:'not_found'});
       return json(res,200,{data:await deps.read(actor,parsed.route,parsed.args)});
-    }catch{if(!res.headersSent)json(res,503,{error:'service_unavailable'});else res.end();}
+    }catch(error){if(!res.headersSent){if(error instanceof RecipeError)json(res,error.status,{error:error.message});else json(res,503,{error:'service_unavailable'});}else res.end();}
   });
   server.requestTimeout=15000;server.headersTimeout=10000;server.maxConnections=20;
   return server;

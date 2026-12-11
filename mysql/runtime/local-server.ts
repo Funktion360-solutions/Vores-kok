@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as recipes from './recipe-service.ts';
 import * as repo from './repositories.ts';
 
 try {
@@ -11,6 +12,14 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    recipe:(actor,method,h,r,body)=>{
+      switch(method){
+        case 'GET':return recipes.getRecipe(db,actor,h,r!);
+        case 'POST':return recipes.createRecipe(db,actor,h,body);
+        case 'PUT':return recipes.updateRecipe(db,actor,h,r!,body);
+        case 'ARCHIVE':return recipes.archiveRecipe(db,actor,h,r!,body);
+      }
+    },
     read:(actor,route,args)=>{
       switch(route){
         case 'households':return repo.listHouseholds(db,actor);
