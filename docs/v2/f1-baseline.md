@@ -12,7 +12,7 @@ Run https://github.com/Funktion360-solutions/Vores-kok/actions/runs/38567569255
 Install, typecheck, lint and unit tests passed. SQL tests failed at akselsmad_editions.sql:27 with "publisher required". Subsequent legacy rehearsal, web build, iOS export and E2E steps were skipped. Local auth shim reads request.jwt.claims JSON; editions fixture used request.jwt.claim.sub instead. Branch test-only change aligns fixture with the shim and existing newsletter test. No production authorization change. A new complete CI run is required; passing cannot be inferred.
 
 ## Approved target
-Simply MySQL primary database; Vercel web and TypeScript API; Funktion360 ID; separate private licensed Mambeno .NET service; no Mors Opskrifter connector. Preserve migrated family data and Akselsmad. Mambeno ingestion and content access remain disabled pending rights and membership verification.
+Simply MySQL primary database; MacBook Pro self-hosted web and TypeScript API (supersedes Vercel; see f1-self-hosting.md); Funktion360 ID; separate private licensed Mambeno .NET service; no Mors Opskrifter connector. Preserve migrated family data and Akselsmad. Mambeno ingestion and content access remain disabled pending rights and membership verification.
 
 ## Migration boundaries
 | Current | Target | Gate |
@@ -28,7 +28,7 @@ Simply MySQL primary database; Vercel web and TypeScript API; Funktion360 ID; se
 ## F1.02 next
 - Confirm Simply product, MySQL version, quota, connection limit, TLS certificate validation, backup retention and restore process; do not reuse unrelated live schema.
 - Provision isolated staging database only after target confirmed; no secrets in git.
-- Verify Vercel Node runtime connectivity using bounded connection pools and SELECT 1; fail closed if TLS verification fails.
+- Verify MacBook Node runtime connectivity using bounded connection pools and SELECT 1; fail closed if TLS verification fails.
 - Inventory actual tables, row counts, storage objects and auth mappings using read-only access. Keep data and credentials out of public repo.
 - Choose media and persistent worker hosts; do not assume shared hosting runs .NET or Next SSR.
 - Decide auth transition and rollback strategy before importing real data.
