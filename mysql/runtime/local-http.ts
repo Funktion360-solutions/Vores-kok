@@ -3,6 +3,7 @@ import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import {createServer as createHttpsServer} from 'node:https';
 import {TLSSocket} from 'node:tls';
 import {HTTPS_REHEARSAL_ORIGIN,originPolicy,sessionCookie,trustedRequest} from './origin-policy.ts';
+import {inviteIntent,inviteTransactions,type InviteIntent} from './invite-intent.ts';
 import {mobilePairing} from './mobile-pairing.ts';
 import {RecipeError} from './recipe-service.ts';
 import type {VerifiedIdentity} from './sessions.ts';
@@ -21,6 +22,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
   health?():{status:string};
   mobilePilot?:boolean;
@@ -68,6 +70,8 @@ async function body(req:IncomingMessage):Promise<unknown>{
  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw new RecipeError(400,'invalid_json');}
 }
 const uiAssets=new Map([
+ ['/join',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/join.html',import.meta.url))}],
+ ['/assets/join.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/join.js',import.meta.url))}],
  ['/app',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/index.html',import.meta.url))}],
  ['/assets/kitchen.css',{type:'text/css; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.css',import.meta.url))}],
  ['/assets/kitchen.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.js',import.meta.url))}],
@@ -80,6 +84,7 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
   const origin=policy.origin,SESSION=policy.session,TX=policy.transaction;
   const setCookie=(name:string,value:string,maxAge:number)=>sessionCookie(name,value,maxAge,policy.secure);
   const pairing=mobilePairing(deps.resolve);
+  const invitations=inviteTransactions();
   const handler=async(req:IncomingMessage,res:ServerResponse)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -132,14 +137,29 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
         res.writeHead(200,{'Content-Type':asset.type});return res.end(asset.body);
       }
       if(req.method==='GET'&&url.pathname==='/')return json(res,200,{service:'Vores Kok local staging',login:'/auth/start',app:'/app',households:'/api/households'});
+      if(req.method==='POST'&&url.pathname==='/auth/invite/start'){
+        if(!deps.onboard)return json(res,403,{error:'onboarding_disabled'});
+        if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+        const intent=inviteIntent(await body(req));
+        const tx=await deps.provider.start();invitations.put(tx.binding,intent);
+        res.setHeader('Set-Cookie',setCookie(TX,tx.binding,300));
+        return json(res,200,{data:{url:tx.url}});
+      }
       if(req.method==='GET'&&url.pathname==='/auth/start'){
         const tx=await deps.provider.start();return redirect(res,tx.url,[setCookie(TX,tx.binding,300)]);
       }
       if(req.method==='GET'&&url.pathname==='/auth/callback'){
         const binding=cookie(req,TX);res.setHeader('Set-Cookie',setCookie(TX,'',0));
         if(!binding)return json(res,401,{error:'login_failed'});
-        let identity:VerifiedIdentity;try{identity=await deps.provider.finish(binding,url);}catch{return json(res,401,{error:'login_failed'});}
-        const token=await deps.issue(identity);
+        const pending=invitations.take(binding);
+        // Never downgrade an expired invitation callback into ordinary login.
+        if(pending?.expired)return redirect(res,'/join?status=failed',[setCookie(TX,'',0)]);
+        let identity:VerifiedIdentity;try{identity=await deps.provider.finish(binding,url);}catch{return pending?redirect(res,'/join?status=failed',[setCookie(TX,'',0)]):json(res,401,{error:'login_failed'});}
+        let token:string|null;
+        if(pending){
+          if(!deps.onboard)return json(res,403,{error:'onboarding_disabled'});
+          try{token=await deps.onboard(identity,pending.intent);}catch{return redirect(res,'/join?status=failed',[setCookie(TX,'',0)]);}
+        }else token=await deps.issue(identity);
         if(!token)return json(res,403,{error:'identity_not_linked'});
         pairing.revokeParent(cookie(req,SESSION));await deps.revoke(cookie(req,SESSION));
         return redirect(res,'/app',[setCookie(TX,'',0),setCookie(SESSION,token,28800)]);

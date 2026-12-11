@@ -5,9 +5,10 @@ import {LOCAL_ORIGIN} from './oidc-local.ts';
 
 test('loopback HTTP: login binding, session-only actor, logout and forbidden origins',async()=>{
  const tx='T'.repeat(43),token='S'.repeat(43),actor='server-verified-actor';
- let consumed=false,revoked=false;
+ let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
    async account(actor,token,action,input){return {actor,action,input,valid:token==='S'.repeat(43)};},
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
@@ -114,5 +115,16 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);
    assert.equal((await call('/api/mobile/households',{headers:native})).status,401);
+   assert.equal((await call('/join')).status,200);
+   assert.equal((await call('/assets/join.js')).status,200);
+   consumed=false;
+   const inviteReq={method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:'I'.repeat(43),display_name:'Ny bruger'})};
+   assert.equal((await call('/auth/invite/start',inviteReq)).status,403);
+   const pending=await call('/auth/invite/start',{...inviteReq,headers:{...inviteReq.headers,origin:LOCAL_ORIGIN}});
+   assert.equal(pending.status,200);assert.match(pending.headers.get('set-cookie')??'',/vk_local_tx=/);
+   assert.equal(onboarded,0);
+   const joined=await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}});
+   assert.equal(joined.status,303);assert.equal(joined.headers.get('location'),'/app');assert.equal(onboarded,1);
+   assert.equal((await call('/auth/callback?code=x&state=y',{headers:{cookie:'vk_local_tx='+tx}})).status,401);assert.equal(onboarded,1);
  }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });

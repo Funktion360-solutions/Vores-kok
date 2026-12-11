@@ -27,6 +27,7 @@ try {
   const health=startHealth(db);
   const server=localServer({
     health:health.snapshot,
+    onboard:(identity,intent)=>households.onboardInvite(db,identity,issuer,intent),
     account:(actor,token,action,input)=>{
       switch(action){
         case 'profile':return account.getAccount(db,actor,token);
