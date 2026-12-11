@@ -9,6 +9,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  const server=localServer({
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
+   async commerce(actor,action,h,target,item,body){return {actor,action,h,target,item,body};},
    async pantry(actor,action,h,target,body){return {actor,action,h,target,body};},
    async shopping(actor,action,h,l,i,body){return {actor,action,h,l,i,body};},
    async meal(actor,action,h,target,body){return {actor,action,h,target,body};},
@@ -59,6 +60,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(pantryEndpoint,pantryReq)).status,403);
    const pantryRes=await call(pantryEndpoint,{...pantryReq,headers:{...pantryReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(pantryRes.status,201);assert.equal((await pantryRes.json()).data.action,'location-save');
+   const documentEndpoint='/api/households/00000000-0000-4000-8000-000000000010/documents';
+   const docReq={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'};
+   assert.equal((await call(documentEndpoint,docReq)).status,403);
+   const docRes=await call(documentEndpoint,{...docReq,headers:{...docReq.headers,origin:LOCAL_ORIGIN}});
+   assert.equal(docRes.status,201);assert.equal((await docRes.json()).data.action,'save-document');
    assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);

@@ -13,12 +13,14 @@ export type HeritageAction='people'|'person-save'|'person-delete'|'stories'|'sto
 export type MealAction='create'|'update'|'delete'|'copy-week';
 export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'|'edit-item'|'delete-item'|'check-item'|'preview-plan'|'generate-list';
 export type PantryAction='locations'|'location-save'|'location-delete'|'item-create'|'item-update'|'item-consume'|'item-delete'|'expiry';
+export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  commerce?(actor:string,action:CommerceAction,h:string,target:string|undefined,item:string|undefined,body:unknown):Promise<unknown>;
   pantry?(actor:string,action:PantryAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   shopping?(actor:string,action:ShoppingAction,h:string,l:string|undefined,i:string|undefined,body:unknown):Promise<unknown>;
   meal?(actor:string,action:MealAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
@@ -88,6 +90,27 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.commerce){
+        const m=/^\/api\/households\/([^/]+)\/(documents|spending|shopping-lists)(?:\/([^/]+)(?:\/prices(?:\/([^/]+))?)?)?$/.exec(url.pathname);
+        if(m){
+          const [,h,section,target,item]=m;let action:CommerceAction|undefined;
+          if(section==='documents'&&!target&&req.method==='POST')action='save-document';
+          if(section==='documents'&&target&&url.pathname.endsWith('/documents/'+target)&&req.method==='GET')action='get-document';
+          if(section==='spending'&&!target&&req.method==='GET')action='spending';
+          if(section==='shopping-lists'&&target&&url.pathname.includes('/prices')){
+            if(!item&&req.method==='GET')action='price-overview';
+            if(item&&req.method==='PUT')action='save-price';
+          }
+          if(action){
+            if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(!uuidPattern.test(h)||(target&&!uuidPattern.test(target))||(item&&!uuidPattern.test(item)))return json(res,400,{error:'invalid_request'});
+            let payload:unknown;
+            if(action==='spending'){try{payload={from:query(url,'from'),to:query(url,'to')};}catch{return json(res,400,{error:'invalid_request'});}}
+            else if(req.method!=='GET')payload=await body(req);
+            return json(res,action==='save-document'?201:200,{data:await deps.commerce(actor,action,h,target,item,payload)});
+          }
+        }
+      }
       if(deps.pantry){
         const m=/^\/api\/households\/([^/]+)\/pantry\/(locations|items|expiry)(?:\/([^/]+)(\/consume)?)?$/.exec(url.pathname);
         if(m){

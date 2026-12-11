@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as commerce from './commerce-service.ts';
 import * as pantry from './pantry-service.ts';
 import * as shopping from './shopping-service.ts';
 import * as meals from './meal-plan-service.ts';
@@ -18,6 +19,15 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    commerce:(actor,action,h,target,item,body)=>{
+      switch(action){
+        case 'save-document':return commerce.saveDocument(db,actor,h,body);
+        case 'get-document':return commerce.getDocument(db,actor,h,target!);
+        case 'spending':{const range=body as {from:string;to:string};return commerce.spendingSummary(db,actor,h,range.from,range.to);}
+        case 'price-overview':return commerce.priceOverview(db,actor,h,target!);
+        case 'save-price':return commerce.savePrice(db,actor,h,target!,item!,body);
+      }
+    },
     pantry:(actor,action,h,target,body)=>{
       switch(action){
         case 'locations':return pantry.listLocations(db,actor,h);
