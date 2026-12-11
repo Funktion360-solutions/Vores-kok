@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
 import { readFileSync } from 'node:fs';
-import { listHouseholds, listRecipes } from './repositories.ts';
+import { listHouseholds, listRecipes, listMealPlan, listShoppingLists, listShoppingItems, listPantryItems } from './repositories.ts';
 
 const a = '00000000-0000-4000-8000-000000000001';
 const b = '00000000-0000-4000-8000-000000000002';
@@ -34,7 +34,21 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     await assert.rejects(listRecipes(db,"' OR 1=1",h));
     await db.execute('UPDATE recipes SET archived_at=UTC_TIMESTAMP(6) WHERE id=?',[r]);
     assert.deepEqual(await listRecipes(db,a,h),[]);
+    const list = '00000000-0000-4000-8000-000000000083';
+    assert.equal((await listMealPlan(db,b,h,'2026-12-12','2026-12-12'))[0]?.title,'Testret');
+    assert.deepEqual(await listMealPlan(db,missing,h,'2026-12-12','2026-12-12'),[]);
+    await assert.rejects(listMealPlan(db,a,h,'2026-02-31','2026-03-01'));
+    await assert.rejects(listMealPlan(db,a,h,'2026-01-01','2026-12-31'));
+    assert.equal((await listShoppingLists(db,b,h))[0]?.name,'Ugens indkøb');
+    assert.equal((await listShoppingItems(db,b,h,list))[0]?.name,'Æbler');
+    assert.deepEqual(await listShoppingItems(db,b,other,list),[]);
+    assert.deepEqual(await listShoppingItems(db,missing,h,list),[]);
+    assert.equal((await listPantryItems(db,b,h))[0]?.name,'Mælk');
+    assert.deepEqual(await listPantryItems(db,missing,h),[]);
     await db.execute('DELETE FROM household_members WHERE household_id=? AND user_id=?',[h,b]);
     assert.deepEqual(await listHouseholds(db,b),[]);
+    assert.deepEqual(await listMealPlan(db,b,h,'2026-12-12','2026-12-12'),[]);
+    assert.deepEqual(await listShoppingLists(db,b,h),[]);
+    assert.deepEqual(await listPantryItems(db,b,h),[]);
   } finally { await db.end(); }
 });

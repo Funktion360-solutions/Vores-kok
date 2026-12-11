@@ -8,3 +8,5 @@ Composite foreign keys protect tenant boundaries; server identity checks still m
 
 Test uses disposable vk_test only, exercises tenant FKs, dates, duplicate location, invalid quantities/JSON, check metadata and recipe deletion. Does not verify complete migration or HTTP auth. CI must pass before applying 003 at Simply. Existing 18 staging tables stay untouched.
 Commerce prices/receipts/flyers/cache (20261010205102) remain a separate increment; Akselsmad, AI, publication and cookbooks still need individual migration analysis.
+
+Read repositories added for meal plan, shopping lists/items and pantry items. All queries join live membership; results capped (100/500) pending proper cursor pagination. Date range validated, maximum 32 days. SQL decimal values remain strings to avoid rounding loss. checked_by consistency enforced by future write service (not CHECK because of its SET NULL foreign key). No HTTP endpoints or UI integration yet.

@@ -34,3 +34,62 @@ export async function listRecipes(db: Pool, actorId: string, householdId: string
   );
   return rows;
 }
+
+interface MealRow extends RowDataPacket {
+  id:string; plan_date:string; slot:'breakfast'|'lunch'|'dinner'|'snack';
+  title:string; recipe_id:string|null; servings:number|null; notes:string|null;
+}
+interface ShoppingListRow extends RowDataPacket {
+  id:string; name:string; updated_at:string;
+}
+interface ShoppingItemRow extends RowDataPacket {
+  id:string; name:string; quantity:string|null; unit:string|null; unit_code:string|null;
+  category:string; checked:number; checked_at:string|null; note:string|null;
+}
+interface PantryRow extends RowDataPacket {
+  id:string; name:string; quantity:string|null; unit:string|null; unit_code:string|null;
+  location_id:string; location_name:string; best_before:string|null; opened_on:string|null; notes:string|null;
+}
+function dateValue(value:string):number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '2000-01-01' || value > '2100-12-31') throw new Error('Invalid plan date');
+  const ms = Date.parse(value + 'T00:00:00Z');
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10) !== value) throw new Error('Invalid plan date');
+  return ms;
+}
+/** Internal read methods: actor resolved exclusively by future verified session. */
+export async function listMealPlan(db:Pool,actorId:string,householdId:string,from:string,to:string):Promise<MealRow[]> {
+  const span = dateValue(to)-dateValue(from);
+  if (span < 0 || span > 31*86400000) throw new Error('Plan range must be at most 32 calendar days');
+  const [rows] = await db.execute<MealRow[]>(
+    `SELECT p.id,p.plan_date,p.slot,COALESCE(p.title,r.title) AS title,p.recipe_id,p.servings,p.notes
+     FROM meal_plan_entries p JOIN household_members m ON m.household_id=p.household_id AND m.user_id=?
+     LEFT JOIN recipes r ON r.id=p.recipe_id AND r.household_id=p.household_id
+     WHERE p.household_id=? AND p.plan_date BETWEEN ? AND ?
+     ORDER BY p.plan_date,p.slot,p.position,p.id LIMIT 500`,
+    [uuid(actorId),uuid(householdId),from,to]);
+  return rows;
+}
+export async function listShoppingLists(db:Pool,actorId:string,householdId:string):Promise<ShoppingListRow[]> {
+  const [rows] = await db.execute<ShoppingListRow[]>(
+    `SELECT l.id,l.name,l.updated_at FROM shopping_lists l JOIN household_members m
+     ON m.household_id=l.household_id AND m.user_id=? WHERE l.household_id=? AND l.archived_at IS NULL
+     ORDER BY l.updated_at DESC,l.id LIMIT 100`,[uuid(actorId),uuid(householdId)]);
+  return rows;
+}
+export async function listShoppingItems(db:Pool,actorId:string,householdId:string,listId:string):Promise<ShoppingItemRow[]> {
+  const [rows] = await db.execute<ShoppingItemRow[]>(
+    `SELECT i.id,i.name,i.quantity,i.unit,i.unit_code,i.category,i.checked,i.checked_at,i.note
+     FROM shopping_list_items i JOIN household_members m ON m.household_id=i.household_id AND m.user_id=?
+     JOIN shopping_lists l ON l.id=i.list_id AND l.household_id=i.household_id
+     WHERE i.household_id=? AND i.list_id=? AND l.archived_at IS NULL
+     ORDER BY i.checked,i.category,i.position,i.id LIMIT 500`,[uuid(actorId),uuid(householdId),uuid(listId)]);
+  return rows;
+}
+export async function listPantryItems(db:Pool,actorId:string,householdId:string):Promise<PantryRow[]> {
+  const [rows] = await db.execute<PantryRow[]>(
+    `SELECT i.id,i.name,i.quantity,i.unit,i.unit_code,i.location_id,l.name AS location_name,i.best_before,i.opened_on,i.notes
+     FROM pantry_items i JOIN household_members m ON m.household_id=i.household_id AND m.user_id=?
+     JOIN pantry_locations l ON l.id=i.location_id AND l.household_id=i.household_id
+     WHERE i.household_id=? ORDER BY i.best_before IS NULL,i.best_before,l.position,i.id LIMIT 500`,[uuid(actorId),uuid(householdId)]);
+  return rows;
+}

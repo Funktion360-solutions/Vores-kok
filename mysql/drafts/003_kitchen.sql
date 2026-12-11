@@ -18,7 +18,7 @@ CREATE TABLE meal_plan_entries (
   updated_at DATETIME(6) NOT NULL,
   INDEX idx_plan_date(household_id,plan_date,slot,position,id),
   FOREIGN KEY(household_id) REFERENCES households(id) ON DELETE CASCADE,
-  FOREIGN KEY(recipe_id,household_id) REFERENCES recipes(id,household_id) ON DELETE RESTRICT,
+  FOREIGN KEY(recipe_id,household_id) REFERENCES recipes(id,household_id),
   FOREIGN KEY(created_by) REFERENCES profiles(id) ON DELETE SET NULL,
   CHECK (recipe_id IS NOT NULL OR title IS NOT NULL),
   CHECK (title IS NULL OR CHAR_LENGTH(TRIM(title)) BETWEEN 1 AND 200),
@@ -72,7 +72,7 @@ CREATE TABLE shopping_list_items (
   CHECK (quantity IS NULL OR quantity > 0),
   CHECK (REGEXP_LIKE(category,'^[a-z_]{1,30}$','c')),
   CHECK (checked IN (0,1)),
-  CHECK ((checked = 1 AND checked_at IS NOT NULL) OR (checked = 0 AND checked_at IS NULL AND checked_by IS NULL)),
+  CHECK ((checked = 1 AND checked_at IS NOT NULL) OR (checked = 0 AND checked_at IS NULL)),
   CHECK (JSON_TYPE(source_recipe_ids) = 'ARRAY')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
