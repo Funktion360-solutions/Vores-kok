@@ -4,6 +4,8 @@ import mysql from 'mysql2/promise';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {captureBundle,validateBundle} from './backup-bundle.ts';
+import {encryptSnapshot,decryptSnapshot} from './backup.ts';
 import {reconcileImport} from './migration-reconciliation.ts';
 import {makeSourceArchive} from './migration-source-archive.ts';
 import {createMediaStore} from './media-service.ts';
@@ -65,6 +67,12 @@ test('existing staging rehearsal preserves complete backup-covered values',async
  const [history]=await db.query('SELECT COUNT(*) AS n FROM recipe_versions');assert.equal(history[0].n,0);
  const replay=await rehearseCore(db,schema,f.raw,f.mapping,permanent);assert.equal(replay.status,'blocked');assert.equal(replay.code,'backup_differs_from_current_data');
  const audit=await reconcileImport(db,schema,archive,fresh,store);assert.equal(audit.status,'verified',JSON.stringify(audit));assert.equal(audit.media_verified,1);assert.equal(audit.locations_reused,1);
+ const bundle=await captureBundle(db,schema,store),bundleReport=validateBundle(bundle);
+ assert.equal(bundleReport.media_files,1);assert.equal(bundleReport.media_bytes,bytes.length);
+ const encrypted=encryptSnapshot(bundle,'fixture-only long backup passphrase');
+ assert.deepEqual(validateBundle(decryptSnapshot(encrypted,'fixture-only long backup passphrase')),bundleReport);
+ const tampered=structuredClone(bundle);tampered.files[mediaId]=Buffer.from('%PDF-1.4\n%%EOF!').toString('base64');assert.throws(()=>validateBundle(tampered),/media_integrity_mismatch/);
+
  await db.execute("UPDATE recipes SET title='Changed after import' WHERE id=?",[recipeId]);
  const changed=await reconcileImport(db,schema,archive,fresh,store);assert.equal(changed.status,'differences_found');assert.ok(changed.issues.some(x=>x.table==='recipes'&&x.code==='imported_row_changed_or_missing'));
 
