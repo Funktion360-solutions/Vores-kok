@@ -138,6 +138,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const native={Authorization:'Bearer '+(await exchanged.json()).data.token};
    assert.equal((await call('/api/mobile/exchange',ex)).status,401);
    assert.equal((await call('/api/mobile/households',{headers:native})).status,200);
+   const detailPath='/api/mobile/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000091';
+   const scaled=await call(detailPath+'?servings=6',{headers:native});assert.equal(scaled.status,200);assert.equal((await scaled.json()).data.body,6);
+   assert.equal((await call(detailPath+'?servings=0',{headers:native})).status,400);
+   assert.equal((await call(detailPath+'?servings=2&servings=3',{headers:native})).status,400);
    assert.equal((await call('/api/mobile/households',{headers})).status,403);
    assert.equal((await call('/api/households',{headers:native})).status,401);
    assert.equal((await call('/api/mobile/households/00000000-0000-4000-8000-000000000010/recipes',{method:'POST',headers:native})).status,405);

@@ -139,7 +139,9 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
         const detail=/^\/api\/mobile\/households\/([^/]+)\/recipes\/([^/]+)$/.exec(url.pathname);
         if(detail&&deps.recipe){
           if(!uuidPattern.test(detail[1])||!uuidPattern.test(detail[2]))return json(res,400,{error:'invalid_request'});
-          return json(res,200,{data:await deps.recipe(actor,'GET',detail[1],detail[2],undefined)});
+          const values=url.searchParams.getAll('servings');
+          if([...url.searchParams.keys()].some(k=>k!=='servings')||values.length>1||values.length===1&&(!/^[1-9]\d{0,3}$/.test(values[0])||Number(values[0])>1000))return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.recipe(actor,'GET',detail[1],detail[2],values.length?Number(values[0]):undefined)});
         }
         const mapped=new URL('/api/'+url.pathname.slice('/api/mobile/'.length)+url.search,origin);
         let route;try{route=routeFor(mapped);}catch{return json(res,400,{error:'invalid_request'});}

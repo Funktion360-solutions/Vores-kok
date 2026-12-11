@@ -5,7 +5,7 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 function id(value: string) { if (!UUID.test(value)) throw new Error('invalid_id'); return value; }
 export type PilotHousehold = { id: string; name: string; role: 'owner'|'admin'|'member'|'viewer' };
 export type PilotRecipe = { id:string; title:string; servings:number|null; total_minutes:number|null; source_name?:string|null };
-export type PilotDetail = PilotRecipe & { description:string|null; ingredients:{id:string;name:string;quantity:string|null;quantity_max:string|null;unit:string|null;unit_code:string|null}[];steps:{id:string;body:string;timer_seconds:number|null}[] };
+export type PilotDetail = PilotRecipe & { description:string|null; version:number; scaled_servings?:number; ingredients:{id:string;name:string;quantity:string|null;quantity_max:string|null;unit:string|null;unit_code:string|null}[];steps:{id:string;body:string;timer_seconds:number|null}[] };
 export type PilotMeal = {id:string;title:string;plan_date:string;slot:string;servings:number|null};
 export type PilotStock = {id:string;name:string;quantity:string|null;unit:string|null;unit_code:string|null;location_name:string;best_before:string|null};
 export type PilotList = {id:string;name:string};
@@ -41,7 +41,7 @@ export class PilotClient {
  async logout(){const generation=this.generation;try{if(this.connected)await this.call('logout','POST');}finally{if(generation===this.generation)this.clear();}}
  households(){return this.call<PilotHousehold[]>('households');}
  recipes(h:string){return this.call<PilotRecipe[]>('households/'+id(h)+'/recipes');}
- recipe(h:string,r:string){return this.call<PilotDetail>('households/'+id(h)+'/recipes/'+id(r));}
+ recipe(h:string,r:string,servings?:number){if(servings!==undefined&&(!Number.isInteger(servings)||servings<1||servings>1000))throw new Error('invalid_servings');return this.call<PilotDetail>('households/'+id(h)+'/recipes/'+id(r)+(servings===undefined?'':'?servings='+servings));}
  plan(h:string,from:string,to:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to))throw new Error('invalid_date');return this.call<PilotMeal[]>('households/'+id(h)+'/meal-plan?from='+from+'&to='+to);}
  pantry(h:string){return this.call<PilotStock[]>('households/'+id(h)+'/pantry');}
  lists(h:string){return this.call<PilotList[]>('households/'+id(h)+'/shopping-lists');}
