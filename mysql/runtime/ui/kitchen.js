@@ -113,7 +113,8 @@ async function go(next,detail){
   const rows=await call('/recipes'),search=field('Søg i de seneste opskrifter','search',''),grid=el('div','grid');
   function draw(){const found=rows.filter(r=>r.title.toLocaleLowerCase('da').includes(search.input.value.toLocaleLowerCase('da')));grid.replaceChildren(...found.map(r=>{const b=button('',()=>go('recipes',r.id),'recipe-card');append(b,el('span','tag',r.source_name||'Opskrift'),el('h2','',r.title),el('p','subtle',[r.servings?r.servings+' portioner':'',r.total_minutes!=null?r.total_minutes+' min.':''].filter(Boolean).join(' · ')));return b;}));if(!found.length)grid.append(empty('Ingen opskrifter matcher.'));}
   search.input.addEventListener('input',draw);draw();
-  nodes=[heading('Opskriftsbibliotek','De 30 senest opdaterede opskrifter.',canWrite(h)?button('Ny opskrift',()=>go('recipes','new'),'primary'):null),search.node,grid];
+  const official=el('a','secondary','Åbn Mambeno');official.href='https://mambeno.dk/';official.target='_blank';official.rel='noopener noreferrer';
+  nodes=[heading('Opskriftsbibliotek','De 30 senest opdaterede opskrifter.',canWrite(h)?button('Ny opskrift',()=>go('recipes','new'),'primary'):null),search.node,grid,card('Opskriftskilder',item('AkselsMad','Offentlige opskrifter og inspiration',button('Åbn AkselsMad',()=>go('akselsmad'))),item('Mambeno','API ikke aktiveret · privat medlemskab og brugsrettigheder skal afklares',official),el('p','subtle','Mambeno-opskrifter er ikke importeret eller delt i husstanden. Linket åbner den officielle tjeneste.'))];
  }else if(next==='planner'){
   const d=dates(week),portion=field('Portioner pr. ret','number','4',{min:1,max:1000,required:true}),minutes=field('Maks. samlet tid · minutter (valgfri)','number','',{min:1,max:40320}),cuisine=field('Køkken (præcist navn, valgfri)','text','',{maxLength:80}),pantry=el('input'),ai=el('input'),results=el('div','stack');
   pantry.type='checkbox';pantry.checked=true;ai.type='checkbox';
