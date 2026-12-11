@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
+import { readFileSync } from 'node:fs';
 import { listHouseholds, listRecipes } from './repositories.ts';
 
 const a = '00000000-0000-4000-8000-000000000001';
@@ -15,7 +16,11 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
   assert.equal(process.env.CI,'true');
   const port = Number(process.env.VK_TEST_PORT);
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
-  const db = mysql.createPool({host:'127.0.0.1',port,user:'root',password:'fixture-only',database:'vk_test',dateStrings:true,connectionLimit:2});
+  assert.ok(process.env.VK_TEST_CA, 'Disposable container CA required');
+  // The local Docker fixture has a generated certificate without a loopback SAN.
+  // Trust only its CA copied via docker exec, not an arbitrary network key.
+  // This exception is isolated to CI; the real staging adapter verifies identity.
+  const db = mysql.createPool({host:'127.0.0.1',port,user:'root',password:'fixture-only',database:'vk_test',dateStrings:true,connectionLimit:2,ssl:{ca:readFileSync(process.env.VK_TEST_CA),rejectUnauthorized:true,verifyIdentity:false,minVersion:'TLSv1.2'}});
   try {
     assert.equal((await listHouseholds(db,a)).length,1);
     assert.equal((await listHouseholds(db,b))[0]?.role,'viewer');

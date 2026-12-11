@@ -40,7 +40,10 @@ jobs:
         working-directory: mysql/runtime
         env:
           VK_TEST_PORT: ${{ job.services.mysql.ports[3306] }}
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          VK_TEST_CA: ${{ runner.temp }}/vk-fixture-ca.pem
         run: |
+          docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/ca.pem > "$VK_TEST_CA"
           npm install --ignore-scripts --no-audit --no-fund
           npm test
           npm run test:integration

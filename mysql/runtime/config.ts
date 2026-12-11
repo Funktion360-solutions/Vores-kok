@@ -1,19 +1,21 @@
 import type { PoolOptions } from 'mysql2/promise';
 import { readFileSync } from 'node:fs';
 
+export class StagingConfigError extends Error {}
+
 /** Staging only. No fallback to a production schema or insecure TLS. */
 export function stagingOptions(env: NodeJS.ProcessEnv = process.env): PoolOptions {
   function required(key: string): string {
     const value = env[key];
-    if (!value || !value.trim()) throw new Error('Missing ' + key);
+    if (!value || !value.trim()) throw new StagingConfigError('Missing ' + key);
     return value;
   }
   const database = required('MYSQL_DATABASE');
   if (!/^[a-zA-Z0-9_]+_voreskok_staging$/.test(database)) {
-    throw new Error('Refusing non-Vores-Kok staging database');
+    throw new StagingConfigError('Refusing non-Vores-Kok staging database');
   }
   const port = Number(env.MYSQL_PORT ?? '3306');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid MYSQL_PORT');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new StagingConfigError('Invalid MYSQL_PORT');
   return {
     host: required('MYSQL_HOST'), port,
     user: required('MYSQL_USER'), password: required('MYSQL_PASSWORD'), database,
