@@ -93,3 +93,31 @@ export async function listPantryItems(db:Pool,actorId:string,householdId:string)
      WHERE i.household_id=? ORDER BY i.best_before IS NULL,i.best_before,l.position,i.id LIMIT 500`,[uuid(actorId),uuid(householdId)]);
   return rows;
 }
+
+interface ShoppingPriceRow extends RowDataPacket {
+  item_id:string; item_signature:string; store:string; total_ore:number|null; updated_at:string;
+}
+interface CommerceDocumentSummary extends RowDataPacket {
+  id:string; kind:'receipt'|'flyer'; created_at:string;
+}
+/** Price records scoped both to list and membership. Integer øre, never floating-point kroner. */
+export async function listShoppingPrices(db:Pool,actorId:string,householdId:string,listId:string):Promise<ShoppingPriceRow[]> {
+  const [rows] = await db.execute<ShoppingPriceRow[]>(
+    `SELECT p.item_id,p.item_signature,p.store,p.total_ore,p.updated_at
+     FROM vk_shopping_prices p JOIN household_members m ON m.household_id=p.household_id AND m.user_id=?
+     JOIN shopping_list_items i ON i.id=p.item_id AND i.household_id=p.household_id
+     JOIN shopping_lists l ON l.id=i.list_id AND l.household_id=i.household_id
+     WHERE p.household_id=? AND i.list_id=? AND l.archived_at IS NULL
+     ORDER BY p.item_id LIMIT 500`,[uuid(actorId),uuid(householdId),uuid(listId)]);
+  return rows;
+}
+/** List metadata only, not full receipt payload; no shared provider cache access. */
+export async function listCommerceDocuments(db:Pool,actorId:string,householdId:string,kind:'receipt'|'flyer'):Promise<CommerceDocumentSummary[]> {
+  if (kind !== 'receipt' && kind !== 'flyer') throw new Error('Invalid document kind');
+  const [rows] = await db.execute<CommerceDocumentSummary[]>(
+    `SELECT d.id,d.kind,d.created_at FROM vk_commerce_documents d JOIN household_members m
+     ON m.household_id=d.household_id AND m.user_id=?
+     WHERE d.household_id=? AND d.kind=? ORDER BY d.created_at DESC,d.id DESC LIMIT 100`,
+    [uuid(actorId),uuid(householdId),kind]);
+  return rows;
+}
