@@ -9,6 +9,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  const server=localServer({
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
+   async household(actor,action,h,target,body){return {actor,action,h,target,body};},
    async recipe(actor,method,h,r,body){return {actor,method,h,r,body};},
    async read(id,route,args){return {id,route,args};}
  });
@@ -30,6 +31,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(endpoint,request)).status,403);
    const write=await call(endpoint,{...request,headers:{...request.headers,origin:LOCAL_ORIGIN}});
    assert.equal(write.status,201);assert.equal((await write.json()).data.actor,actor);
+   const inviteEndpoint='/api/households/00000000-0000-4000-8000-000000000010/invites';
+   assert.equal((await call(inviteEndpoint,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"role":"viewer"}'})).status,403);
+   const inviteResponse=await call(inviteEndpoint,{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN,'content-type':'application/json'},body:'{"role":"viewer"}'});
+   assert.equal(inviteResponse.status,201);assert.equal((await inviteResponse.json()).data.action,'invite-create');
    assert.equal((await call('/auth/logout',{method:'POST',headers})).status,403);
    assert.equal((await call('/auth/logout',{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,200);
    assert.equal((await call('/api/households',{headers})).status,401);

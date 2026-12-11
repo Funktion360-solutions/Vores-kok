@@ -7,12 +7,14 @@ const SESSION='vk_local_session', TX='vk_local_tx';
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 const uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 type Route='households'|'recipes'|'meal-plan'|'shopping-lists'|'shopping-items'|'pantry'|'shopping-prices'|'documents';
+export type HouseholdAction='members'|'rename'|'invites'|'invite-create'|'invite-revoke'|'invite-accept'|'member-role'|'member-remove'|'transfer';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  household?(actor:string,action:HouseholdAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   recipe?(actor:string,method:'GET'|'POST'|'PUT'|'ARCHIVE',household:string,recipe:string|undefined,body:unknown):Promise<unknown>;
 }
 function cookie(req:IncomingMessage,name:string):string|undefined {
@@ -76,6 +78,28 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.household){
+        let action:HouseholdAction|undefined,h='',target:string|undefined;
+        const match=/^\/api\/households\/([^/]+)(?:\/(members|invites|transfer)(?:\/([^/]+))?)?$/.exec(url.pathname);
+        if(url.pathname==='/api/invites/accept'&&req.method==='POST')action='invite-accept';
+        else if(match){
+          h=match[1];const section=match[2];target=match[3];
+          if(!section&&req.method==='PATCH')action='rename';
+          if(section==='members'&&!target&&req.method==='GET')action='members';
+          if(section==='members'&&target&&req.method==='PATCH')action='member-role';
+          if(section==='members'&&target&&req.method==='DELETE')action='member-remove';
+          if(section==='invites'&&!target&&req.method==='GET')action='invites';
+          if(section==='invites'&&!target&&req.method==='POST')action='invite-create';
+          if(section==='invites'&&target&&req.method==='DELETE')action='invite-revoke';
+          if(section==='transfer'&&!target&&req.method==='POST')action='transfer';
+        }
+        if(action){
+          if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if((action!=='invite-accept'&&!uuidPattern.test(h))||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
+          const payload=req.method==='POST'||req.method==='PATCH'?await body(req):undefined;
+          return json(res,action==='invite-create'?201:200,{data:await deps.household(actor,action,h,target,payload)});
+        }
+      }
       const recipeMatch=/^\/api\/households\/([^/]+)\/recipes(?:\/([^/]+)(\/archive)?)?$/.exec(url.pathname);
       if(deps.recipe&&recipeMatch){
         const [,h,r,archive]=recipeMatch;

@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as households from './household-service.ts';
 import * as recipes from './recipe-service.ts';
 import * as repo from './repositories.ts';
 
@@ -12,6 +13,19 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    household:(actor,action,h,target,body)=>{
+      switch(action){
+        case 'members':return households.listMembers(db,actor,h);
+        case 'rename':return households.renameHousehold(db,actor,h,body);
+        case 'invites':return households.listInvites(db,actor,h);
+        case 'invite-create':return households.createInvite(db,actor,h,body);
+        case 'invite-revoke':return households.revokeInvite(db,actor,h,target!);
+        case 'invite-accept':return households.acceptInvite(db,actor,body);
+        case 'member-role':return households.changeMember(db,actor,h,target!,body);
+        case 'member-remove':return households.removeMember(db,actor,h,target!);
+        case 'transfer':return households.transferOwnership(db,actor,h,body);
+      }
+    },
     recipe:(actor,method,h,r,body)=>{
       switch(method){
         case 'GET':return recipes.getRecipe(db,actor,h,r!,typeof body==='number'?body:undefined);
