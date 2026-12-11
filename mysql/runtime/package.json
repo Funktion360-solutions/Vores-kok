@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts",
+    "test": "node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts heritage-service.test.ts",
     "probe": "node probe.ts",
     "test:integration": "node --test repositories.integration.test.ts",
     "start:local": "node local-server.ts",

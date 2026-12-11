@@ -9,12 +9,14 @@ const uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 type Route='households'|'recipes'|'meal-plan'|'shopping-lists'|'shopping-items'|'pantry'|'shopping-prices'|'documents';
 export type HouseholdAction='members'|'rename'|'invites'|'invite-create'|'invite-revoke'|'invite-accept'|'member-role'|'member-remove'|'transfer';
 export type CookbookAction='list'|'create'|'update'|'delete'|'items'|'item-add'|'item-remove'|'favorites'|'favorite-add'|'favorite-remove';
+export type HeritageAction='people'|'person-save'|'person-delete'|'stories'|'story-save'|'story-delete'|'notes'|'note-save'|'note-delete';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  heritage?(actor:string,action:HeritageAction,h:string,r:string|undefined,target:string|undefined,body:unknown):Promise<unknown>;
   cookbook?(actor:string,action:CookbookAction,h:string,c:string|undefined,r:string|undefined,body:unknown):Promise<unknown>;
   household?(actor:string,action:HouseholdAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   recipe?(actor:string,method:'GET'|'POST'|'PUT'|'ARCHIVE',household:string,recipe:string|undefined,body:unknown):Promise<unknown>;
@@ -80,6 +82,26 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.heritage){
+        const person=/^\/api\/households\/([^/]+)\/people(?:\/([^/]+))?$/.exec(url.pathname);
+        const child=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/(stories|notes)(?:\/([^/]+))?$/.exec(url.pathname);
+        let action:HeritageAction|undefined,h='',r:string|undefined,target:string|undefined;
+        if(person){h=person[1];target=person[2];
+          if(!target&&req.method==='GET')action='people';
+          if((!target&&req.method==='POST')||(target&&req.method==='PUT'))action='person-save';
+          if(target&&req.method==='DELETE')action='person-delete';
+        }else if(child){h=child[1];r=child[2];target=child[4];const story=child[3]==='stories';
+          if(!target&&req.method==='GET')action=story?'stories':'notes';
+          if((!target&&req.method==='POST')||(target&&req.method==='PUT'))action=story?'story-save':'note-save';
+          if(target&&req.method==='DELETE')action=story?'story-delete':'note-delete';
+        }
+        if(action){
+          if(req.method!=='GET'&&req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+          if(!uuidPattern.test(h)||(r&&!uuidPattern.test(r))||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
+          const payload=req.method==='POST'||req.method==='PUT'?await body(req):undefined;
+          return json(res,req.method==='POST'?201:200,{data:await deps.heritage(actor,action,h,r,target,payload)});
+        }
+      }
       if(deps.cookbook){
         const m=/^\/api\/households\/([^/]+)\/(collections|favorites)(?:\/([^/]+)(?:\/items(?:\/([^/]+))?)?)?$/.exec(url.pathname);
         if(m){

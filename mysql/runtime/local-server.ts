@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as heritage from './heritage-service.ts';
 import * as cookbook from './cookbook-service.ts';
 import * as households from './household-service.ts';
 import * as recipes from './recipe-service.ts';
@@ -14,6 +15,19 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    heritage:(actor,action,h,r,target,body)=>{
+      switch(action){
+        case 'people':return heritage.listPeople(db,actor,h);
+        case 'person-save':return heritage.savePerson(db,actor,h,target,body);
+        case 'person-delete':return heritage.deletePerson(db,actor,h,target!);
+        case 'stories':return heritage.listStories(db,actor,h,r!);
+        case 'story-save':return heritage.saveStory(db,actor,h,r!,target,body);
+        case 'story-delete':return heritage.deleteStory(db,actor,h,r!,target!);
+        case 'notes':return heritage.listNotes(db,actor,h,r!);
+        case 'note-save':return heritage.saveNote(db,actor,h,r!,target,body);
+        case 'note-delete':return heritage.deleteNote(db,actor,h,r!,target!);
+      }
+    },
     cookbook:(actor,action,h,c,r,body)=>{
       if(!status.collectionsReady&&!['favorites','favorite-add','favorite-remove'].includes(action))throw new recipes.RecipeError(503,'collections_schema_pending');
       switch(action){

@@ -45,16 +45,18 @@ export function stepFields(input:unknown){
  return {body:text(v.body,5000,true)!,section:text(v.section,120),timer_seconds:integer(v.timer_seconds,1,172800)};
 }
 export function recipeFields(input:unknown,editing=false){
- const v=object(input,['title','description','cuisine','servings','yield_unit','prep_minutes','cook_minutes','difficulty','notes','ingredients','steps',...(editing?['version']:[])]);
+ const v=object(input,['title','description','cuisine','servings','yield_unit','prep_minutes','cook_minutes','difficulty','notes','ingredients','steps','origin',...(editing?['version']:[])]);
  const prep=integer(v.prep_minutes,0,20160),cook=integer(v.cook_minutes,0,20160);
  const difficulty=v.difficulty??null;
  if(difficulty!==null&&difficulty!=='easy'&&difficulty!=='medium'&&difficulty!=='hard')throw invalid();
  const version=editing?integer(v.version,1,2147483646):null;
  if(editing&&version===null)throw invalid();
- return {title:text(v.title,200,true)!,description:text(v.description,12000),cuisine:text(v.cuisine,80),servings:integer(v.servings,1,1000),yield_unit:text(v.yield_unit,40),prep_minutes:prep,cook_minutes:cook,total_minutes:prep===null&&cook===null?null:(prep??0)+(cook??0),difficulty,notes:text(v.notes,20000),version,ingredients:v.ingredients===undefined?undefined:array(v.ingredients,200).map(ingredientFields),steps:v.steps===undefined?undefined:array(v.steps,100).map(stepFields)};
+ const o=v.origin===undefined?undefined:object(v.origin,['person_id','text','year','approximate']);
+ const origin=o===undefined?undefined:{person_id:o.person_id==null?null:id(o.person_id as string),text:text(o.text,300),year:integer(o.year,1500,2200),approximate:flag(o.approximate,true)};
+ return {origin,title:text(v.title,200,true)!,description:text(v.description,12000),cuisine:text(v.cuisine,80),servings:integer(v.servings,1,1000),yield_unit:text(v.yield_unit,40),prep_minutes:prep,cook_minutes:cook,total_minutes:prep===null&&cook===null?null:(prep??0)+(cook??0),difficulty,notes:text(v.notes,20000),version,ingredients:v.ingredients===undefined?undefined:array(v.ingredients,200).map(ingredientFields),steps:v.steps===undefined?undefined:array(v.steps,100).map(stepFields)};
 }
 interface RecipeRow extends RowDataPacket {id:string;title:string;version:number;archived_at:string|null}
-const fields='id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,version,archived_at,created_at,updated_at';
+const fields='id,title,description,cuisine,servings,yield_unit,prep_minutes,cook_minutes,total_minutes,difficulty,notes,origin_person_id,origin_text,origin_year,origin_year_approx,version,archived_at,created_at,updated_at';
 async function transaction<T>(db:Pool,actor:string,household:string,fn:(conn:PoolConnection)=>Promise<T>):Promise<T>{
  id(actor);id(household);const conn=await db.getConnection();
  try{
@@ -81,6 +83,14 @@ async function children(conn:PoolConnection,h:string,r:string){
  return {ingredients,steps};
 }
 async function replaceChildren(conn:PoolConnection,h:string,r:string,v:ReturnType<typeof recipeFields>){
+ if(v.origin!==undefined){
+  const o=v.origin;
+  if(o.person_id!==null){
+   const [rows]=await conn.execute<RowDataPacket[]>('SELECT id FROM people WHERE id=? AND household_id=? FOR UPDATE',[o.person_id,h]);
+   if(!rows.length)throw invalid();
+  }
+  await conn.execute('UPDATE recipes SET origin_person_id=?,origin_text=?,origin_year=?,origin_year_approx=? WHERE id=? AND household_id=?',[o.person_id,o.text,o.year,o.approximate?1:0,r,h]);
+ }
  if(v.ingredients!==undefined){
   const codes=[...new Set(v.ingredients.map(i=>i.unit_code).filter((c):c is string=>c!==null))];
   if(codes.length){
