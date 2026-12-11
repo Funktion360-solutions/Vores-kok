@@ -10,12 +10,14 @@ type Route='households'|'recipes'|'meal-plan'|'shopping-lists'|'shopping-items'|
 export type HouseholdAction='members'|'rename'|'invites'|'invite-create'|'invite-revoke'|'invite-accept'|'member-role'|'member-remove'|'transfer';
 export type CookbookAction='list'|'create'|'update'|'delete'|'items'|'item-add'|'item-remove'|'favorites'|'favorite-add'|'favorite-remove';
 export type HeritageAction='people'|'person-save'|'person-delete'|'stories'|'story-save'|'story-delete'|'notes'|'note-save'|'note-delete';
+export type MealAction='create'|'update'|'delete'|'copy-week';
 export interface LocalDependencies {
   provider:LoginProvider;
   issue(identity:VerifiedIdentity):Promise<string|null>;
   resolve(token:string|undefined):Promise<string|null>;
   revoke(token:string|undefined):Promise<void>;
   read(actor:string,route:Route,args:string[]):Promise<unknown>;
+  meal?(actor:string,action:MealAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
   heritage?(actor:string,action:HeritageAction,h:string,r:string|undefined,target:string|undefined,body:unknown):Promise<unknown>;
   cookbook?(actor:string,action:CookbookAction,h:string,c:string|undefined,r:string|undefined,body:unknown):Promise<unknown>;
   household?(actor:string,action:HouseholdAction,h:string,target:string|undefined,body:unknown):Promise<unknown>;
@@ -82,6 +84,22 @@ export function localServer(deps:LocalDependencies) {
       }
       const actor=await deps.resolve(cookie(req,SESSION));
       if(!actor)return json(res,401,{error:'authentication_required'});
+      if(deps.meal){
+        const m=/^\/api\/households\/([^/]+)\/meal-plan(?:\/([^/]+))?$/.exec(url.pathname);
+        if(m){
+          const [,h,target]=m;
+          let action:MealAction|undefined;
+          if(!target&&req.method==='POST')action='create';
+          if(target==='copy-week'&&req.method==='POST')action='copy-week';
+          if(target&&target!=='copy-week'&&req.method==='PUT')action='update';
+          if(target&&target!=='copy-week'&&req.method==='DELETE')action='delete';
+          if(action){
+            if(req.headers.origin!==LOCAL_ORIGIN)return json(res,403,{error:'forbidden'});
+            if(!uuidPattern.test(h)||(target&&target!=='copy-week'&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
+            return json(res,action==='create'||action==='copy-week'?201:200,{data:await deps.meal(actor,action,h,target,await body(req))});
+          }
+        }
+      }
       if(deps.heritage){
         const person=/^\/api\/households\/([^/]+)\/people(?:\/([^/]+))?$/.exec(url.pathname);
         const child=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/(stories|notes)(?:\/([^/]+))?$/.exec(url.pathname);

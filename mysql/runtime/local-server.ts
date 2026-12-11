@@ -2,6 +2,7 @@ import {connectIdentityProvider,LOCAL_ORIGIN} from './oidc-local.ts';
 import {localServer} from './local-http.ts';
 import {getStagingPool,closeStagingPool,checkFoundation} from './database.ts';
 import {createSession,resolveSession,revokeSession} from './sessions.ts';
+import * as meals from './meal-plan-service.ts';
 import * as heritage from './heritage-service.ts';
 import * as cookbook from './cookbook-service.ts';
 import * as households from './household-service.ts';
@@ -15,6 +16,14 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const server=localServer({
     provider,issue:identity=>createSession(db,identity,issuer),resolve:token=>resolveSession(db,token),revoke:token=>revokeSession(db,token),
+    meal:(actor,action,h,target,body)=>{
+      switch(action){
+        case 'create':return meals.createMeal(db,actor,h,body);
+        case 'update':return meals.updateMeal(db,actor,h,target!,body);
+        case 'delete':return meals.deleteMeal(db,actor,h,target!,body);
+        case 'copy-week':return meals.copyWeek(db,actor,h,body);
+      }
+    },
     heritage:(actor,action,h,r,target,body)=>{
       switch(action){
         case 'people':return heritage.listPeople(db,actor,h);

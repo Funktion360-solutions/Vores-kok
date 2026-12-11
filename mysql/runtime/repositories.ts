@@ -37,7 +37,7 @@ export async function listRecipes(db: Pool, actorId: string, householdId: string
 
 interface MealRow extends RowDataPacket {
   id:string; plan_date:string; slot:'breakfast'|'lunch'|'dinner'|'snack';
-  title:string; recipe_id:string|null; servings:number|null; notes:string|null;
+  title:string; custom_title:string|null; position:number; updated_at:string; recipe_id:string|null; servings:number|null; notes:string|null;
 }
 interface ShoppingListRow extends RowDataPacket {
   id:string; name:string; updated_at:string;
@@ -61,11 +61,11 @@ export async function listMealPlan(db:Pool,actorId:string,householdId:string,fro
   const span = dateValue(to)-dateValue(from);
   if (span < 0 || span > 31*86400000) throw new Error('Plan range must be at most 32 calendar days');
   const [rows] = await db.execute<MealRow[]>(
-    `SELECT p.id,p.plan_date,p.slot,COALESCE(p.title,r.title) AS title,p.recipe_id,p.servings,p.notes
+    `SELECT p.id,DATE_FORMAT(p.plan_date,'%Y-%m-%d') AS plan_date,p.slot,p.position,p.title AS custom_title,COALESCE(p.title,r.title) AS title,p.recipe_id,p.servings,p.notes,DATE_FORMAT(p.updated_at,'%Y-%m-%d %H:%i:%s.%f') AS updated_at
      FROM meal_plan_entries p JOIN household_members m ON m.household_id=p.household_id AND m.user_id=?
      LEFT JOIN recipes r ON r.id=p.recipe_id AND r.household_id=p.household_id
      WHERE p.household_id=? AND p.plan_date BETWEEN ? AND ?
-     ORDER BY p.plan_date,p.slot,p.position,p.id LIMIT 500`,
+     ORDER BY p.plan_date,p.slot,p.position,p.id LIMIT 1536`,
     [uuid(actorId),uuid(householdId),from,to]);
   return rows;
 }
