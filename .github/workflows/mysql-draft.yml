@@ -62,7 +62,4 @@ jobs:
           done
           node --test backup.integration.test.ts
           docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_voreskok_rehearsal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
-          for draft in ../drafts/00*.sql; do
-            docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_voreskok_rehearsal < "$draft"
-          done
           node --test migration-rehearsal.integration.test.ts
