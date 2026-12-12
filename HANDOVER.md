@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. 0.4.4 C local acceptance pending. Product owner selected central companion API with individual keys. D.1 local operator register implemented; verify Mac tests and proceed to session-scoped request/status and distinct admin review. Permission scope still required before central actual catalog access. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. 0.4.4 C local acceptance pending. Product owner selected central companion API with individual keys. D.1 local operator register implemented; Mac tests 6/6 passed; initialize register with explicit npm prefix, then proceed to session-scoped request/status and distinct admin review. Permission scope still required before central actual catalog access. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -15,6 +15,8 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
 ## Latest checkpoint
+
+2026-12-12: operator verified detached checkout e693ce77e698d3515eb2d7ea9f9bb2e63e7d3f7d on Mac: membership tests 6/6 passed and CLI syntax check passed. Subsequent init invocation from home directory failed with npm ENOENT (package.json absent); CLI did not run. Retry with `npm --prefix "$HOME/Funktion360/vores-kok-migration/mysql/runtime" run membership -- init`. Register initialization not yet verified. No runtime or schema changes in this documentation update.
 
 2026-12-12: owner clarified target is one centrally operated companion API with individual API keys for separately entitled Funktion360 ID users, not per-user installations. Central catalog distribution remains conditional on permission scope, including companion license restrictions. Existing KeysController is master-only and has no membership check. Implemented operator-only local SQLite membership review register and CLI; individual actor UUID, pending/approved/rejected/revoked/expired state, optimistic revision, transactional audit, 30-day maximum manual review, opaque evidence reference. Local approval does not prove upstream subscription or enable API access. No key issuance, HTTP route, profile lookup, catalog activation or MySQL migration; no actual records created. 6/6 real disposable SQLite tests passed on Linux Node 22.16.0 as nonroot after initial root run was correctly refused; CLI syntax check passed, exact Git blob hashes checked. Separate test:membership command (nonroot); Mac Node 24/CLI acceptance pending. Prior 0.4.4 C installation not confirmed.
 

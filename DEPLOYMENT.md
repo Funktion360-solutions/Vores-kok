@@ -63,7 +63,7 @@ Run `node --test provider-history.test.mjs provider-admin.test.mjs catalog-sync-
 
 ## 0.4.4 D.1 membership register
 
-Detached test checkout: `npm run test:membership` (nonroot, disposable SQLite only); `node --check provider-membership-cli.mjs`. No server restart or MySQL migration. Operator-only optional `npm run membership -- init` creates a private empty register outside Git on Mac; no actual membership approval or API key. Real profile identifiers and opaque evidence references must be independently reviewed privately before recording; never send them in chat. See [register runbook](docs/v2/f4-provider-membership.md). No automatic backup/purge yet.
+Detached test checkout: `npm run test:membership` (nonroot, disposable SQLite only); `node --check provider-membership-cli.mjs`. No server restart or MySQL migration. Operator-only optional `npm --prefix "$HOME/Funktion360/vores-kok-migration/mysql/runtime" run membership -- init` creates a private empty register outside Git on Mac; no actual membership approval or API key. Real profile identifiers and opaque evidence references must be independently reviewed privately before recording; never send them in chat. See [register runbook](docs/v2/f4-provider-membership.md). No automatic backup/purge yet.
 
 ## Mambeno operations (0.4.1)
 

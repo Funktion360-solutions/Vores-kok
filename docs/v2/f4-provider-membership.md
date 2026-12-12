@@ -14,3 +14,6 @@ Operator commands (only after independently identifying the correct existing loc
 - npm run membership -- audit ACTOR_UUID
 
 Use revision from status, zero for absent. Approve only pending requests, canonical UTC timestamp with milliseconds, at most 30 days and not beyond known subscription end. Evidence UUID references privately reviewed evidence; the CLI does not verify it or confirm profile existence. No membership credentials in arguments. All operations are local; no API access is granted, provider_live_verified and api_access_enabled remain false. Revocation affects this register only; existing companion keys are not changed. Before connecting runtime: session-bound actor lookup, distinct administrator authorization, tested expiry/revocation at companion, no raw keys in logs or Git, permission for central multiuser catalog, retention/backup controls.
+
+
+2026-12-12: operator verified detached checkout e693ce77e698d3515eb2d7ea9f9bb2e63e7d3f7d on Mac: membership tests 6/6 passed and CLI syntax check passed. Subsequent init invocation from home directory failed with npm ENOENT (package.json absent); CLI did not run. Retry with `npm --prefix "$HOME/Funktion360/vores-kok-migration/mysql/runtime" run membership -- init`. Register initialization not yet verified. No runtime or schema changes in this documentation update.
