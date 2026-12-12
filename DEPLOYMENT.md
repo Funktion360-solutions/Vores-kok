@@ -113,6 +113,10 @@ The existing pinned combined installer now uses the extended `catalog:verify-dep
 
 Existing combined installer includes catalog-portion-preview.test.mjs. After rollout verify Opskrifter → Åbn testkatalog → DEMO – Citronpasta: 4 to 6 portions should show 600 g pasta while original detail remains 400 g. Invalid and duplicate servings queries must be rejected; non-owner denied. No real Mambeno content is involved. Browser and integrated route test pending local acceptance.
 
+## D.7B synthetic Cooking Center
+
+Combined installer includes catalog-cooking-preview.test.mjs and syntax check. After rollout verify Opskrifter → Åbn testkatalog → DEMO – Citronpasta → Beregn 6 portioner → Start Cooking Center: 600 g pasta, unique ingredient checkboxes, step navigation, change to 2 portions (200 g pasta), reset ingredient checks, temporary timers and back navigation. Verify explicit test label, no Homey panel, nonowner denial, no saved recipe or household mutations. Return to detail restores original portions. Browser and integrated route test pending local acceptance. No new schema or initialization.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

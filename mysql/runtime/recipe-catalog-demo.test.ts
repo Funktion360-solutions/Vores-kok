@@ -42,3 +42,11 @@ test('owner-only detail portion preview does not mutate base recipe or allow liv
  assert.equal(result.recipe.ingredients[0].quantity,'400.0000');assert.equal(result.portion_preview.items[0].quantity,'600.0000');assert.equal(result.portion_preview.target_servings,6);assert.equal(result.live_integration_enabled,false);
  await assert.rejects(run(a,h,p('servings=6&servings=4'),'fixture:1'),{status:400});await assert.rejects(run(a,h,p('servings=6'),'mambeno:1'),{status:400});role='member';await assert.rejects(run(a,h,p('servings=6'),'fixture:1'),{status:403});
 });
+
+
+test('catalog cooking preview remains owner-scoped and preserves source identity on portion changes',async()=>{
+ let role='owner';const db={async execute(){return [[{role}]];}} as unknown as Pool;const run=createDemoCatalog(db);
+ const first=await run(a,h,p(),'fixture:1') as {cooking_preview:{id:string,version:string,ingredients:{id:string,quantity:string}[],servings:number,synthetic:boolean}};
+ const scaled=await run(a,h,p('servings=6'),'fixture:1') as typeof first;
+ assert.equal(first.cooking_preview.synthetic,true);assert.equal(first.cooking_preview.id,'fixture:1');assert.equal(scaled.cooking_preview.version,first.cooking_preview.version);assert.equal(scaled.cooking_preview.ingredients[0].id,first.cooking_preview.ingredients[0].id);assert.equal(scaled.cooking_preview.ingredients[0].quantity,'600.0000');assert.equal(scaled.cooking_preview.servings,6);role='viewer';await assert.rejects(run(a,h,p(),'fixture:1'),{status:403});
+});

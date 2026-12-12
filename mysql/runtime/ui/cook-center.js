@@ -2,8 +2,8 @@ import {newTimer,tickTimer,toggleTimer,formatClock,moveStep,timerSuggestions,MAX
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
 const append=(p,...children)=>{p.append(...children.filter(Boolean));return p;};
 const button=(text,fn,cls='secondary')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
-const amount=i=>{const format=x=>Number(x).toLocaleString('da-DK',{maximumFractionDigits:4});const q=i.quantity==null?'':format(i.quantity)+(i.quantity_max!=null?'–'+format(i.quantity_max):'');return [q,i.unit||i.unit_code||''].filter(Boolean).join(' ')||'Efter behov';};
-export function mountCooking(root,initial,{scale,exit,onError}){
+const amount=i=>{if(i.manual_review===true)return [i.original_amount,i.unit].filter(Boolean).join(' ')||'Ukendt mængde';const format=x=>Number(x).toLocaleString('da-DK',{maximumFractionDigits:4});const q=i.quantity==null?'':format(i.quantity)+(i.quantity_max!=null?'–'+format(i.quantity_max):'');return [q,i.unit||i.unit_code||''].filter(Boolean).join(' ')||'Efter behov';};
+export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}){
  let recipe=initial,index=0,checked=new Set(),timers=[],counter=0,disposed=false,scaling=false,wake=null,wakePending=false,wakeWanted=false,audio=null;
  const shell=el('section','cooking-shell'),header=el('div','cook-header'),main=el('div','cook-main'),sidebar=el('aside','cook-ingredients'),stage=el('section','cook-stage'),timersPanel=el('section','cook-timers'),timerRows=el('div','cook-timer-grid'),progress=el('progress','cook-progress'),stepTitle=el('h2','cook-step-title'),status=el('p','subtle'),announcer=el('p','cook-announcement'),wakeInfo=el('p','subtle');
  announcer.setAttribute('role','status');announcer.setAttribute('aria-live','polite');progress.setAttribute('aria-label','Tilberedningsfremskridt');stepTitle.tabIndex=-1;
@@ -12,7 +12,7 @@ export function mountCooking(root,initial,{scale,exit,onError}){
  const leave=()=>{if(timers.some(t=>!t.done)&&!window.confirm('Afslut Cooking Center? Aktive og pausede timere fjernes.'))return;exit();};
  const wakeButton=button('Hold skærmen tændt',async()=>{wakeWanted=!wakeWanted;if(!wakeWanted){const lock=wake;wake=null;if(lock)await lock.release().catch(()=>{});updateWake();}else await acquireWake();});
  const soundButton=button('Aktivér timerlyd',async()=>{try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error();audio??=new Audio();await audio.resume();if(disposed){await audio.close().catch(()=>{});return;}soundButton.textContent='Timerlyd aktiveret';soundButton.disabled=true;}catch{announcer.textContent='Timerlyd er ikke tilgængelig. Brug den visuelle timer.';}});
- append(header,button('Tilbage til opskrift',leave),append(el('div','cook-title'),el('p','eyebrow','COOKING CENTER'),el('h1','',recipe.title)),portionForm);
+ append(header,button('Tilbage til opskrift',leave),append(el('div','cook-title'),el('p','eyebrow',contextLabel||'COOKING CENTER'),el('h1','',recipe.title)),portionForm);
  append(main,sidebar,stage);append(timersPanel,append(el('div','row'),el('h2','','Mine timere'),soundButton),el('p','subtle','Timere virker i denne åbne køkkentilstand. Lyd i baggrunden er ikke garanteret.'),timerRows);
  const minutes=el('input');minutes.type='number';minutes.min='1';minutes.max=String(MAX_SECONDS/60);minutes.required=true;minutes.value='5';const label=el('input');label.maxLength=80;label.placeholder='Fx ovn';const custom=append(el('form','inline'),append(el('label','','Navn (valgfrit)'),label),append(el('label','','Minutter'),minutes));const customButton=el('button','primary','Start timer');customButton.type='submit';custom.append(customButton);timersPanel.append(custom);
  append(shell,header,progress,status,main,timersPanel,append(el('div','cook-tools'),wakeButton,wakeInfo),announcer,el('p','subtle','Afkrydsninger og timere er midlertidige. Lageret ændres ikke automatisk.'));root.replaceChildren(shell);
@@ -30,7 +30,7 @@ export function mountCooking(root,initial,{scale,exit,onError}){
   for(const i of recipe.ingredients){
    if(i.section&&i.section!==section){list.append(el('h3','cook-section',i.section));}section=i.section;
    const box=el('input');box.type='checkbox';box.checked=checked.has(i.id);
-   const name=el('span','',i.name+(i.preparation?', '+i.preparation:'')+(i.is_optional?' (valgfri)':''));
+   const name=el('span','',i.name+(i.preparation?', '+i.preparation:'')+(i.is_optional?' (valgfri)':'')+(i.manual_review===true?' · Original mængde – kontrollér manuelt':''));
    const row=append(el('label','cook-ingredient'+(box.checked?' done':'')),box,append(el('span','cook-ingredient-text'),el('strong','',amount(i)),name));
    box.addEventListener('change',()=>{if(box.checked)checked.add(i.id);else checked.delete(i.id);row.classList.toggle('done',box.checked);count.textContent=checked.size+' af '+recipe.ingredients.length+' gjort klar';});list.append(row);
   }

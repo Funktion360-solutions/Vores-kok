@@ -57,3 +57,6 @@ D.6.9: Management Center clears protected list/case and invalidates outstanding 
 
 
 D.7A: owner-scoped synthetic catalog detail can return a separate read-only portion_preview via a single bounded servings query. The canonical recipe remains untouched. Fixed/unknown/linked quantities are not blindly scaled; no writes, actual provider calls or access grants. No new route or permission.
+
+
+D.7B: existing owner-only fixture detail returns a separate cooking_preview projection, preserving namespaced IDs and stable source snapshot hash across portion changes. Existing single-recipe Cooking Center consumes it with explicit synthetic context and without Homey. Manual amounts flagged, no household storage or catalog access grant. Existing session and server permissions remain authoritative.

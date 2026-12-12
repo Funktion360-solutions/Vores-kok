@@ -21,7 +21,7 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 
 ## 0.4.4 D increments
 
-D.1 accepted on Mac; D.2 personal requests/status and CLI operator queue implemented, hotfix not installed; D.3 read-only key policy first increment (4/4 isolated tests, no issuance); D.4 personal withdrawal and audit history implemented, Mac/UI pending; D.5 operator aggregate membership overview and opt-in local read-only admin dashboard implemented (5/5 isolated tests); D.5.1–D.5.3 case detail/history and separately opt-in browser review implemented (6/6 isolated review tests), full UI/HTTP tests and reviewer attribution pending; actual key analytics pending; D.6.1 operator key inventory/audit implemented (8/8 mock tests); D.6.2 isolated durable binding metadata foundation (9/9 tests), actual trusted issuance/rotation and production storage initialization pending; D.6.3 isolated fail-closed decision and revocation hold implemented (7/7 new tests), live authorization/remote deactivation enforcement pending; D.6.4 local membership operational analytics implemented (5/5 SQLite fixture tests); actual provider traffic metrics and verification unavailable; D.6.5 dedicated four-view Management Center implemented (5/5 presentation model tests), browser acceptance and actual key controls pending; D.6.6 isolated encrypted credential vault foundation (8/8 disposable file tests); OS wrapping key, trusted installation identity and recovery pending; D.6.7 integrated synthetic issuance and rotation rehearsal (8/8 tests), actual trusted transport and crash recovery pending; D.6.8 local verification status and manual renewal implemented (6/6 new tests plus 5/5 analytics); actual upstream account verification blocked pending supported authorized interface; D.6.9 targeted combined QA and deployment verification hardening (41/41 targeted tests); full Mac acceptance pending; D.7A synthetic portion preview implemented (6/6 isolated tests); D.7B synthetic Cooking Center bridge planned; actual D.7 authorized catalog activation remains conditional. Later increments remain pending. No shared key or self-approved access.
+D.1 accepted on Mac; D.2 personal requests/status and CLI operator queue implemented, hotfix not installed; D.3 read-only key policy first increment (4/4 isolated tests, no issuance); D.4 personal withdrawal and audit history implemented, Mac/UI pending; D.5 operator aggregate membership overview and opt-in local read-only admin dashboard implemented (5/5 isolated tests); D.5.1–D.5.3 case detail/history and separately opt-in browser review implemented (6/6 isolated review tests), full UI/HTTP tests and reviewer attribution pending; actual key analytics pending; D.6.1 operator key inventory/audit implemented (8/8 mock tests); D.6.2 isolated durable binding metadata foundation (9/9 tests), actual trusted issuance/rotation and production storage initialization pending; D.6.3 isolated fail-closed decision and revocation hold implemented (7/7 new tests), live authorization/remote deactivation enforcement pending; D.6.4 local membership operational analytics implemented (5/5 SQLite fixture tests); actual provider traffic metrics and verification unavailable; D.6.5 dedicated four-view Management Center implemented (5/5 presentation model tests), browser acceptance and actual key controls pending; D.6.6 isolated encrypted credential vault foundation (8/8 disposable file tests); OS wrapping key, trusted installation identity and recovery pending; D.6.7 integrated synthetic issuance and rotation rehearsal (8/8 tests), actual trusted transport and crash recovery pending; D.6.8 local verification status and manual renewal implemented (6/6 new tests plus 5/5 analytics); actual upstream account verification blocked pending supported authorized interface; D.6.9 targeted combined QA and deployment verification hardening (41/41 targeted tests); full Mac acceptance pending; D.7A synthetic portion preview implemented (6/6 isolated tests); D.7B synthetic Cooking Center bridge implemented (5/5 isolated tests); actual D.7 authorized catalog activation remains conditional. Later increments remain pending. No shared key or self-approved access.
 
 ## 0.5.0 acceptance (all required)
 
@@ -41,3 +41,18 @@ D.1 accepted on Mac; D.2 personal requests/status and CLI operator queue impleme
 ## Change control
 
 Update this plan only with an explicit decision or a clearly documented dependency. Do not promise completion times based on external approvals. Version and scope changes must be reflected in status and handover.
+
+
+## Fixed D.7 product sequence (owner-approved 2026-12-13)
+
+| Package | Scope | State |
+|---|---|---|
+| D.7A | Portion preview | Implemented, isolated tests passed |
+| D.7B | Existing Cooking Center bridge | Implemented, isolated tests passed; UI/service acceptance pending |
+| D.7C | Preparation times and kitchen timers | Next |
+| D.7D | Expanded catalog experience | Planned |
+| D.7E | Meal planning integration | Planned |
+| D.7F | Shopping list integration | Planned |
+| 0.5.0 | Authorized Mambeno catalog | Conditional on documented entitlement/rights, live enforcement and full acceptance |
+
+Follow this order, reuse existing features, no additional work packages without owner decision. Continue using synthetic data until authorized. One combined installation remains pending.
