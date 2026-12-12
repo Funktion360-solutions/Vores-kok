@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.3 — synthetic catalog navigation and search implemented; 20/20 targeted Mac tests passed; controlled staging deployment and UI acceptance pending. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.4 — synthetic reconciliation rehearsal; actual ingestion blocked by authorization; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -12,7 +12,7 @@ This document is the current status register, not a release certificate. Version
 |---|---|---|
 | Vores Kok runtime | `65fb347`; 65/65 tests, successful local health and DB check | Last log-confirmed deployed runtime |
 | Shopping 2.2 | `3f7ff3f`; 15/15 targeted tests | Operator reported installation; exact deployed SHA not independently verified |
-| Shopping 2.3 | `9e61104`; 18/18 targeted tests and empty Mambeno probe | Tested; deployment not confirmed; feature expansion paused |
+| Shopping 2.3 | `9e61104`; 18/18 targeted tests and empty Mambeno probe | Tested; included in operator-reported 0.4.3 rollout; exact running SHA unverified; feature expansion paused |
 | 0.4.1 Vores Kok documentation | `50b0377` | GitHub implementation verified; documentation-only |
 | 0.4.1 Mambeno service | [Recorded local acceptance](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, managed loopback, stop/start and existing key probe verified | Accepted for logged-in staging; crash and full reboot/login untested |
 | 0.4.2 common recipe model | `61b5f21`; [first increment](docs/v2/f4-common-recipe.md): pure local/fixture projection and tests | 15/15 targeted local tests passed; empty probe and managed service verified; accepted as additive model |
@@ -24,6 +24,10 @@ This document is the current status register, not a release certificate. Version
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
 ## Current work package
+
+2026-12-12: operator replied completion ('done') after controlled 0.4.3 deployment instructions targeting `a918b199175225be6522d49943ac351acc4c59ce`. Deployment reported; exact full-suite counts, actual verifier output, authenticated browser/role results and running SHA not supplied. Earlier 20/20 targeted Mac tests remain verified. 0.4.4 first increment: metadata-only synthetic reconciliation rehearsal (added/updated/unchanged/conflicts/missing), duplicate rejection, strict counts and UTC timestamps, zero writes/deletions/imports; 7/7 tests passed in Linux Node 22.16.0, Git blobs match tested files. No live adapter, network, runtime route, scheduler or DB changes. Existing Mambeno worker already has schedule/retry logic; do not duplicate or enable it. Actual ingestion remains blocked until source rights, active paid membership, private scope, retention and access are verified; companion software license does not grant content rights. No push workflow run returned for a918b199. Mac rehearsal tests pending; no service restart needed.
+
+## Prior deployment work package
 
 2026-12-12: operator detached test checkout `7bc97d167509d38b125556f73bda6c72ac0cf206`: all 20 targeted tests passed on Mac Node runtime; kitchen.js syntax, empty Keychain probe (zero recipes/categories, no imports, live integration false), Mambeno LaunchAgent loaded and loopback verified. This is not a staging deployment. Added read-only catalog deployment verifier and six mocked-response unit tests, 6/6 passed in Linux Node 22.16.0 (exact Git blob hashes checked); no new runtime routes, schema or dependencies. The verifier checks application/database readiness, served kitchen.js hash versus checkout, and four anonymous GET denials. It does not independently prove server code SHA or authenticated role/UI behavior. Full npm test, actual staging restart, real local verifier and authenticated UI acceptance remain pending. No push CI run was returned for d1a7164 at this check. Mambeno main remains 88bcc412; no actual content authorization.
 

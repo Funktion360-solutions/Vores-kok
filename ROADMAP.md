@@ -7,8 +7,8 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.4.0 | Local staging, migration, library and recipe workspace | Foundation established; distinguish tested vs deployed |
 | 0.4.1 | Mambeno persistent local service and safe SQLite backup | Accepted for logged-in staging; crash recovery and full reboot/login pending |
 | 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | Accepted at `61b5f21`; 15/15 targeted tests, no real content |
-| 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; controlled deployment and browser acceptance pending; no implicit imports |
-| 0.4.4 | Authorized content ingestion/sync | Conditional: independently establish entitlement, permission, scope and permitted retention before actual access/copy; guarded sync, audit, deduplication and recovery |
+| 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; deployment operator-reported, authenticated browser and exact verifier evidence pending; no implicit imports |
+| 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation first increment tested (7/7); real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
 | 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional acceptance below |
 | 0.5.1 | Mambeno meal planning | Authorized references, portion rules and access checks |
 | 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |

@@ -1,0 +1,11 @@
+# 0.4.4 — authorization and synthetic reconciliation
+
+## Authorization gate (open, not approved)
+
+Before actual content access, privately document: active paid membership of the operator; provider-authorized access method and scope; evidence of permitted local copying, caching, updates and retention; private single-user visibility and revocation/deletion obligations; attribution and restrictions on commercial use or sharing. Do not commit membership/account details or correspondence. A public endpoint, local API key, or software license is not authorization for the content. Companion LICENSE.txt requires active paid membership even to run the software, restricts use to private noncommercial purposes and grants no content rights. If membership is not active, stop the companion service until it is active. If permission is unclear, obtain clarification from provider; do not activate sync. No license alteration.
+
+## Rehearsal
+
+`catalog-sync-rehearsal.mjs` only processes synthetic metadata manifests, up to 10,000 entries, with strict schema, namespaced fixture IDs, SHA-256 metadata digests and canonical UTC timestamps. Rejects duplicates and malformed data. Reports additions, revisions, unchanged items, conflicts and missing entries. Partial catalogs or missing entries require review, never deletion. No source requests, no persisted audit history, no database writes or actual content; the availability function cannot enable live access. It is not a content authorization implementation or a live sync engine. Existing .NET RecipeSyncWorker already has daily schedule/retry; retain its disabled state. Future authorized work must validate installation-bound identity, actual source counts, snapshot consistency, guarded storage, recovery, entitlement rechecks and revocation; no schedule duplication.
+
+Tests: `node --test catalog-sync-rehearsal.test.mjs` (7/7 Linux Node 22.16.0, exact tested Git blobs). Mac test pending. No runtime deployment required.

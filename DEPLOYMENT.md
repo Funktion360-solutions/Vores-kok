@@ -49,6 +49,10 @@ Use the controlled staging update above: test new catalog in detached worktree f
 
 Targeted Mac tests passed at `7bc97d1`. The additive `mysql/runtime/catalog-deployment-check.mjs` CLI checks real loopback application/database status, compares the exact served kitchen.js SHA-256 with the checked-out asset, and checks anonymous 401 for demo list/detail and real-provider list/status. Run `node catalog-deployment-check.mjs` in the active runtime after controlled restart. It does not use a session or prove the running backend SHA; record the checkout SHA separately and test the authenticated owner and nonowner browser flow. Its six mocked tests are in npm test. A failed check is not deployment acceptance. Do not start a second instance or reconfigure Mambeno.
 
+## 0.4.4 synthetic reconciliation
+
+No staging restart or schema update required. Fast-forward the detached test checkout to the approved commit and run `node --test catalog-sync-rehearsal.test.mjs` in mysql/runtime. The active 0.4.3 checkout can independently run `npm run catalog:verify-deployment` without credentials. Never turn on the .NET worker to satisfy a rehearsal. See [authorization and reconciliation](docs/v2/f4-sync-authorization.md).
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

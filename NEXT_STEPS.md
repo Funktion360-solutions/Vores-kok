@@ -1,15 +1,15 @@
 # Vores Kok 2.0 — Next steps
 
-Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner decision changes priority. 0.4.1 is accepted for logged-in staging; 0.4.2 accepted; 0.4.3 first increment implemented. Do not repeat installation.
+Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner decision changes priority. 0.4.1 is accepted for logged-in staging; 0.4.2 accepted; 0.4.3 deployment reported; 0.4.4 rehearsal implemented. Do not repeat installation.
 
 | ID | Priority | Task | State / acceptance |
 |---|---|---|---|
 | M-042-01 | P0 | Inspect actual provider DTOs and existing recipe model; define common contract | Implemented in `61b5f21`; see common model runbook |
 | M-042-02 | P0 | Implement synthetic provider-to-model adapter and tests | Accepted at `61b5f21`; no live fetch; 15/15 targeted tests |
 | M-042-03 | P0 | Verify adapter, access boundaries, no regression and update docs | Complete; 15/15 operator tests, empty probe and service status verified; no CI claim |
-| M-043-01 | P0 | Catalog navigation, search, filters and details | First increment implemented: owner-only demo route/UI, filters, pagination, details; 20/20 targeted Mac tests passed; new deployment verifier 6/6 mocked tests; full suite, staging restart and authenticated UI acceptance pending |
+| M-043-01 | P0 | Catalog navigation, search, filters and details | First increment implemented: owner-only demo route/UI, filters, pagination, details; 20/20 targeted Mac tests passed; new deployment verifier 6/6 mocked tests; operator reports deployment complete; full-suite output, verifier report, authenticated role/UI evidence pending |
 | M-044-01 | P0 | Establish documented authorized source/access and content rights | External dependency; no bulk sync or sharing until resolved |
-| M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Blocked for actual content by M-044-01; develop/test safely with fixtures |
+| M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Synthetic reconciliation implemented, 7/7 isolated tests; Mac tests pending; actual content blocked by M-044-01 |
 | M-050-01 | P0 | Complete 0.5.0 acceptance | Conditional on actual permitted catalog, verified nonzero results and operational/security tests |
 | OPS-01 | P0 | Record 0.4.1 actual Mac acceptance, restart/login and SQLite backup result | Logged-in acceptance and verified backup recorded; crash/reboot/login outstanding |
 | OPS-02 | P0 | Verify post-import encrypted bundle and isolated restore; SQLite restore | Pending evidence; no destructive test |
@@ -26,4 +26,4 @@ Code review, relevant tests, exact commit and CI evidence, local verification or
 
 ## Handover note
 
-Next run controlled staging update: full npm test with port 3100 free, restart, run catalog-deployment-check.mjs, verify browser search/filter/detail and owner/nonowner permissions. Targeted Mac tests already passed; do not repeat them separately. Then resolve M-044-01 before actual content; do not unlock live sync. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
+Next run new rehearsal tests without stopping services and capture read-only deployment verifier output. Resolve M-044-01 using the authorization checklist; continue safe synthetic work until verified. Do not repeat deployment or enable live sync. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
