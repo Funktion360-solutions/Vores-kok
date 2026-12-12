@@ -66,3 +66,6 @@ D.7C: fixture cooking projection preserves canonical timing object and source se
 
 
 D.7D: the owner-scoped fixture catalog delegates discovery to a pure fixture-only projection, with multiword AND search and category counts before category selection. Applied filters and page remain in transient navigation state, not persistent history. No additional permission, real provider transport or catalog storage.
+
+
+D.7E: separate browser-memory fixture meal-plan references integrated in existing weekly planner, refreshed through existing owner-scoped catalog reads and snapshot version checks. Never passed to saved household meal-plan or shopping mutation endpoints. Cleared on boot/session reset/household change. D.7F may consume these bounded references for a separate synthetic shopping calculation; no actual provider content.

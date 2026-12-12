@@ -147,3 +147,8 @@ Use the current companion runbook for install, build, tests, restart, backup and
 ## D.7D catalog acceptance
 
 The existing combined installer includes catalog-discovery.test.mjs. Test multiword search, ingredient terms, counted category shortcuts, time filters (15/30/60 minutes), reset, empty results and return from recipe detail/Cooking Center preserving applied search and page. Confirm fixture-only results and nonowner denial. UI/service acceptance remains pending; no new installation step or database change.
+
+
+## D.7E meal-plan draft acceptance
+
+The existing combined installer includes catalog-plan.test.mjs and catalog-plan.js syntax preflight. In catalog detail choose date, meal type and portions, add test meal, verify it appears only in the temporary draft card in the selected week. Verify duplicate rejection, removal, navigation to Cooking Center at selected portions, return to week, changed/unavailable source handling, no household meal or normal shopping-list changes. Reload, logout or household switch clears draft; nonowners cannot access source. Browser and HTTP asset acceptance pending, no new configuration or initialization.
