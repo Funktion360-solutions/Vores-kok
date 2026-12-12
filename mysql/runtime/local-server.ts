@@ -41,6 +41,7 @@ try {
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
     recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),
+    recipeShopping:(actor,h,r,action,input)=>action==='preview'?shopping.previewRecipeShopping(db,actor,h,r,input):shopping.generateRecipeShopping(db,actor,h,r,input),
     recipeCollectionState:(actor,h,r)=>{if(!status.collectionsReady)throw new RecipeError(503,'collections_schema_pending');return cookbook.recipeCollectionState(db,actor,h,r);},
     homey:createHomeyBridge(db,readHomeyConfig()),
     smartScan:createSmartScan(db),

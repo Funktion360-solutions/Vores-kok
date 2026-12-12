@@ -133,3 +133,55 @@ export async function generateList(db:Pool,a:string,h:string,input:unknown){
   return {id:l,name:v.name,...result};
  });
 }
+
+export function recipeShoppingFields(input:unknown,create=false){
+ const v=obj(input,['version','servings','as_of','include_optional','subtract_pantry',...(create?['id','name','expected_preview','allow_unknown']:[])]);
+ if(!Number.isInteger(v.version)||Number(v.version)<1||Number(v.version)>2147483647)throw invalid();
+ if(v.servings!==null&&(!Number.isInteger(v.servings)||Number(v.servings)<1||Number(v.servings)>1000))throw invalid();
+ dateValue(v.as_of);
+ if(create&&(typeof v.expected_preview!=='string'||!/^v1:[a-f0-9]{64}$/.test(v.expected_preview)))throw invalid();
+ return {version:Number(v.version),servings:v.servings as number|null,as_of:v.as_of as string,include_optional:flag(v.include_optional),subtract_pantry:flag(v.subtract_pantry),id:create?id(v.id):null,name:create?text(v.name,100,true):null,expected_preview:create?v.expected_preview:undefined,allow_unknown:create?flag(v.allow_unknown):false};
+}
+async function calculateRecipe(conn:PoolConnection,h:string,r:string,v:ReturnType<typeof recipeShoppingFields>){
+ const [recipes]=await conn.execute<RowDataPacket[]>('SELECT version,servings FROM recipes WHERE household_id=? AND id=? AND archived_at IS NULL FOR UPDATE',[h,id(r)]);
+ if(!recipes.length)throw missing();
+ const recipe=recipes[0];
+ if(Number(recipe.version)!==v.version)throw fail(409,'recipe_changed');
+ if(v.servings!==null&&recipe.servings===null)throw fail(409,'servings_unknown');
+ const [rows]=await conn.execute<RowDataPacket[]>('SELECT name,quantity,quantity_max,unit,unit_code,is_scalable,is_optional FROM recipe_ingredients WHERE household_id=? AND recipe_id=? ORDER BY position,id LIMIT 201',[h,r]);
+ if(rows.length>200)throw fail(409,'generation_limit');
+ let optional_skipped=0;
+ const demand:Parameters<typeof shoppingPreview>[0]=[];
+ for(const row of rows){
+  if(row.is_optional&&!v.include_optional){optional_skipped++;continue;}
+  demand.push({name:row.name,quantity:row.quantity,quantity_max:row.quantity_max,unit:row.unit,unit_code:row.unit_code,recipe_id:r,servings:v.servings,base_servings:recipe.servings,is_scalable:row.is_scalable});
+ }
+ let stock:Parameters<typeof shoppingPreview>[1]=[];
+ if(v.subtract_pantry){
+  const [p]=await conn.execute<RowDataPacket[]>('SELECT name,quantity,unit,unit_code FROM pantry_items WHERE household_id=? AND quantity IS NOT NULL AND (best_before IS NULL OR best_before>=?) ORDER BY id LIMIT 10001',[h,v.as_of]);
+  if(p.length>10000)throw fail(409,'generation_limit');
+  stock=p.map(x=>({name:x.name,quantity:x.quantity,unit:x.unit,unit_code:x.unit_code}));
+ }
+ const total=shoppingPreview(demand),net=shoppingPreview(demand,stock);
+ const unknown_count=net.items.filter(i=>i.quantity===null).length;
+ return {recipe_id:r,version:v.version,servings:v.servings??recipe.servings,as_of:v.as_of,required:total.items,items:net.items,covered:net.covered,optional_skipped,unknown_count,ingredient_count:demand.length,subtract_pantry:v.subtract_pantry};
+}
+function recipeSignature(h:string,r:string,v:ReturnType<typeof recipeShoppingFields>,result:Awaited<ReturnType<typeof calculateRecipe>>){
+ return 'v1:'+createHash('sha256').update(JSON.stringify(['recipe',h,r,v.version,v.servings,v.as_of,v.include_optional,v.subtract_pantry,result])).digest('hex');
+}
+export async function previewRecipeShopping(db:Pool,a:string,h:string,r:string,input:unknown){
+ const v=recipeShoppingFields(input);
+ return locked(db,a,h,false,async conn=>{const result=await calculateRecipe(conn,h,r,v);return {...result,signature:recipeSignature(h,r,v,result)};});
+}
+export async function generateRecipeShopping(db:Pool,a:string,h:string,r:string,input:unknown){
+ const v=recipeShoppingFields(input,true);
+ return locked(db,a,h,true,async conn=>{
+  const result=await calculateRecipe(conn,h,r,v);
+  if(v.expected_preview!==recipeSignature(h,r,v,result))throw fail(409,'shopping_preview_changed');
+  if(result.unknown_count&&!v.allow_unknown)throw fail(409,'unknown_quantity_requires_confirmation');
+  if(!result.items.length)throw fail(409,'empty_generated_list');
+  const l=v.id!;await createListRow(conn,a,h,l,v.name!);
+  for(const [position,item] of result.items.entries())await insertItem(conn,a,h,l,randomUUID(),item,position);
+  return {id:l,name:v.name,...result};
+ });
+}

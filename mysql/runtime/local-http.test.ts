@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async recipeShopping(actor,h,r,action,input){return {actor,h,r,action};},
    async recipeCollectionState(actor,h,r){return {actor,h,r,favorite:false,collections:[]};},
    async recipeLibrary(actor,h,params){return {actor,h,q:params.get('q')};},
    async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
@@ -127,6 +128,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(documentEndpoint,docReq)).status,403);
    const docRes=await call(documentEndpoint,{...docReq,headers:{...docReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(docRes.status,201);assert.equal((await docRes.json()).data.action,'save-document');
+   const shoppingRecipeEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000090/shopping';
+   const shoppingRequest={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'};
+   assert.equal((await call(shoppingRecipeEndpoint+'/preview',shoppingRequest)).status,403);
+   const previewRecipe=await call(shoppingRecipeEndpoint+'/preview',{...shoppingRequest,headers:{...shoppingRequest.headers,origin:LOCAL_ORIGIN}});assert.equal(previewRecipe.status,200);assert.equal((await previewRecipe.json()).data.action,'preview');
+   assert.equal((await call(shoppingRecipeEndpoint+'/generate',{...shoppingRequest,headers:{...shoppingRequest.headers,origin:LOCAL_ORIGIN}})).status,201);
    const personalEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000090/personal-state';
    assert.equal((await call(personalEndpoint)).status,401);
    const personal=await call(personalEndpoint,{headers});assert.equal(personal.status,200);assert.equal((await personal.json()).data.actor,actor);
