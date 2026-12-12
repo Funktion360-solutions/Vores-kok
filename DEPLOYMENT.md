@@ -81,6 +81,10 @@ Included in combined installer; no automatic role grant. Read-only endpoint `/ap
 
 The combined installer runs mocked inventory tests only, never real inventory. After rollout and explicit operator approval, a separate macOS Keychain generic password item `dk.funktion360.voreskok.operator.mambeno-master` under the local username can be configured privately through Keychain Access using the existing authorized master credential. Never put it in chat, arguments, env, Git, service settings or browser. Do not replace the existing standard service key. Optional `VK_KEY_INVENTORY_CONFIRM=READ_ONLY_LOCAL_KEYS npm --prefix "$HOME/Funktion360/vores-kok-server/mysql/runtime" run key:inspect ACTOR_UUID` reads current membership and companion Keys/GetAll only, outputs counts/issues, no secrets. Missing credential fails closed. Candidate labels are not ownership evidence; unknown-zone expiry is flagged. No actual issuance, revocation or changes. Mac live contract and master setup pending.
 
+## D.6.2 binding foundation (tests only)
+
+Combined installer runs `npm run test:membership`, including disposable key-binding SQLite tests. Do not initialize a production binding database or call the module against actual accounts yet. The separate schema is not installed by the bundle, and existing membership.sqlite is not changed. Before activation review private storage, backups, isolated restore and explicit operator approval, verify installation identity and trusted receipt/retirement inputs, and resolve interrupted issuance without retrying an unknown operation. No live key issuance or retirement occurs.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:
