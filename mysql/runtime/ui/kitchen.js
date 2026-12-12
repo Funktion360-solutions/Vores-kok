@@ -167,14 +167,24 @@ async function go(next,detail){
     shoppingResult.replaceChildren(el('p','subtle','Beregner behov…'));
     const options={version:r.version,servings:shoppingPortions.input.value?Number(shoppingPortions.input.value):null,as_of:shoppingDate.input.value,subtract_pantry:stockCheck.checked,include_optional:optionalCheck.checked};
     let p;try{p=await call(recipePath+'/shopping/preview','POST',options);}catch(e){if(current())shoppingResult.replaceChildren(el('p','subtle','Beregningen kunne ikke gennemføres.'));throw e;}if(!current())return;
-    const name=field('Indkøbslistens navn','text',r.title.slice(0,100),{required:true,maxLength:100}),unknown=el('input');unknown.type='checkbox';const listId=crypto.randomUUID();
+    const name=field('Indkøbslistens navn','text',r.title.slice(0,100),{required:true,maxLength:100}),unknown=el('input');unknown.type='checkbox';const listId=crypto.randomUUID(),operationId=crypto.randomUUID();
     const itemText=i=>item(i.name,qty(i.quantity,i.unit||i.unit_code));
-    const create=canWrite(h)&&p.items.length?form([name.node,p.unknown_count?append(el('label','editor-check'),unknown,el('span','','Accepter varer med ukendt mængde')):null],async()=>{
+    const destination=el('select'),newOption=el('option','','Opret ny indkøbsliste');newOption.value='';destination.append(newOption);
+    let listNote=null;
+    if(canWrite(h)&&p.items.length){
+      try{const lists=await call('/shopping-lists');if(!current())return;for(const l of lists){const o=el('option','',l.name);o.value=l.id;destination.append(o);}}
+      catch(e){if(!current())return;if(e.status===401)throw e;listNote=el('p','subtle','Eksisterende lister kunne ikke hentes. Du kan stadig oprette en ny liste.');}
+    }
+    destination.addEventListener('change',()=>{name.node.hidden=Boolean(destination.value);name.input.required=!destination.value;name.input.disabled=Boolean(destination.value);});
+    const create=canWrite(h)&&p.items.length?form([append(el('label','','Vælg indkøbsliste'),destination),name.node,listNote,p.unknown_count?append(el('label','editor-check'),unknown,el('span','','Accepter varer med ukendt mængde')):null,el('p','subtle','Ved tilføjelse bevares eksisterende varer og afkrydsninger. Nye varer oprettes som særskilte linjer. Lagerfradrag gælder kun denne opskrift, ikke andre måltider på listen.')],async()=>{
       if(p.unknown_count&&!unknown.checked){notify('Godkend ukendte mængder først.');return;}
-      if(!confirm('Opret en ny indkøbsliste ud fra denne beregning?'))return;
-      try{const result=await call(recipePath+'/shopping/generate','POST',{...options,id:listId,name:name.input.value,expected_preview:p.signature,allow_unknown:unknown.checked});if(current()){notify('Indkøbsliste oprettet');go('shopping',result.id);}}
-      catch(e){if(e.status===409&&current())notify('Beregningen er ændret eller listen er allerede oprettet. Beregn igen eller kontrollér indkøbslisten.');throw e;}
-     },'Opret ny indkøbsliste'):null;
+      const target=destination.value,common={...options,expected_preview:p.signature,allow_unknown:unknown.checked};
+      if(!confirm(target?'Tilføj '+p.items.length+' varelinjer til '+destination.selectedOptions[0].textContent+'?':'Opret en ny indkøbsliste ud fra denne beregning?'))return;
+      try{
+       const result=await call(recipePath+'/shopping/'+(target?'append':'generate'),'POST',target?{...common,list_id:target,operation_id:operationId}:{...common,id:listId,name:name.input.value});
+       if(current()){notify(target?'Varer tilføjet til indkøbslisten':'Indkøbsliste oprettet');go('shopping',result.id);}
+      }catch(e){if(e.status===409&&current())notify('Beregningen er ændret, eller handlingen er allerede gennemført. Kontrollér listen inden et nyt forsøg.');throw e;}
+     },'Gem på indkøbsliste'):null;
     shoppingResult.replaceChildren(card('Samlet behov',el('p','subtle',(p.servings??'Ukendt antal')+' portioner · '+p.optional_skipped+' valgfrie linjer fravalgt'),list(p.required,itemText,'Ingen ingredienser')),card('Mangler ifølge lageret',list(p.items,itemText,'Ingen beregnede mangler'),p.covered.length?el('p','subtle','Dækket: '+p.covered.join(', ')):el('p','subtle','Ingen fuldt dækkede råvaregrupper.'),p.unknown_count?el('p','subtle',p.unknown_count+' råvaregrupper med ukendt mængde. Kontrollér manuelt.'):null,...(create?[create]:[])),el('p','subtle','Gemning kontrollerer beregningen igen. Lageret reserveres eller ændres ikke.'));
    },'Beregn lager og indkøb'),shoppingResult);
   const sourceNames={manual:'Manuel opskrift',legacy_import:'Migreret opskrift',url:'Importeret fra link',text:'Importeret tekst',image:'Importeret billede',pdf:'Importeret PDF',scan:'Scannet opskrift',other:'Anden kilde'};

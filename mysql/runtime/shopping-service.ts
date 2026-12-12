@@ -185,3 +185,37 @@ export async function generateRecipeShopping(db:Pool,a:string,h:string,r:string,
   return {id:l,name:v.name,...result};
  });
 }
+
+export function recipeAppendFields(input:unknown){
+ const v=obj(input,['version','servings','as_of','include_optional','subtract_pantry','list_id','operation_id','expected_preview','allow_unknown']);
+ const {list_id,operation_id,...options}=v;
+ const validated=recipeShoppingFields({...options,id:operation_id,name:'Append'},true);
+ return {...validated,list_id:id(list_id),operation_id:id(operation_id)};
+}
+/** Deterministic row identifiers make a retry of the same append reject existing rows. */
+export function recipeAppendItemId(h:string,l:string,op:string,position:number){
+ id(h);id(l);id(op);
+ if(!Number.isInteger(position)||position<0||position>=500)throw invalid();
+ const s=createHash('sha256').update(JSON.stringify(['recipe-append-v1',h,l,op,position])).digest('hex').slice(0,32);
+ return s.slice(0,8)+'-'+s.slice(8,12)+'-5'+s.slice(13,16)+'-8'+s.slice(17,20)+'-'+s.slice(20);
+}
+export async function appendRecipeShopping(db:Pool,a:string,h:string,r:string,input:unknown){
+ const v=recipeAppendFields(input);
+ return locked(db,a,h,true,async conn=>{
+  const l=v.list_id;await listExists(conn,h,l);
+  const result=await calculateRecipe(conn,h,r,v);
+  if(v.expected_preview!==recipeSignature(h,r,v,result))throw fail(409,'shopping_preview_changed');
+  if(result.unknown_count&&!v.allow_unknown)throw fail(409,'unknown_quantity_requires_confirmation');
+  if(!result.items.length)throw fail(409,'empty_generated_list');
+  const ids=result.items.map((_,i)=>recipeAppendItemId(h,l,v.operation_id,i));
+  const [existing]=await conn.execute<RowDataPacket[]>('SELECT id FROM shopping_list_items WHERE id IN ('+ids.map(()=>'?').join(',')+') LIMIT 1',ids);
+  if(existing.length)throw fail(409,'append_operation_exists');
+  const [counts]=await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n,COALESCE(MAX(position),-1) AS last_position FROM shopping_list_items WHERE list_id=? AND household_id=?',[l,h]);
+  if(Number(counts[0].n)+result.items.length>500)throw fail(409,'item_limit');
+  const start=Number(counts[0].last_position)+1;
+  if(!Number.isSafeInteger(start)||start<0||start+result.items.length>2147483647)throw fail(409,'item_limit');
+  for(const [index,item] of result.items.entries())await insertItem(conn,a,h,l,ids[index],item,start+index);
+  await touch(conn,h,l);
+  return {id:l,added:result.items.length,operation_id:v.operation_id,items:result.items};
+ });
+}

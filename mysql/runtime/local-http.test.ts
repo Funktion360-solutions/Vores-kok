@@ -133,6 +133,9 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(shoppingRecipeEndpoint+'/preview',shoppingRequest)).status,403);
    const previewRecipe=await call(shoppingRecipeEndpoint+'/preview',{...shoppingRequest,headers:{...shoppingRequest.headers,origin:LOCAL_ORIGIN}});assert.equal(previewRecipe.status,200);assert.equal((await previewRecipe.json()).data.action,'preview');
    assert.equal((await call(shoppingRecipeEndpoint+'/generate',{...shoppingRequest,headers:{...shoppingRequest.headers,origin:LOCAL_ORIGIN}})).status,201);
+   assert.equal((await call(shoppingRecipeEndpoint+'/append',shoppingRequest)).status,403);
+   const appendRecipe=await call(shoppingRecipeEndpoint+'/append',{...shoppingRequest,headers:{...shoppingRequest.headers,origin:LOCAL_ORIGIN}});
+   assert.equal(appendRecipe.status,201);assert.equal((await appendRecipe.json()).data.action,'append');
    const personalEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000090/personal-state';
    assert.equal((await call(personalEndpoint)).status,401);
    const personal=await call(personalEndpoint,{headers});assert.equal(personal.status,200);assert.equal((await personal.json()).data.actor,actor);

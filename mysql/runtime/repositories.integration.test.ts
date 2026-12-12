@@ -297,6 +297,22 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     assert.equal(createdList.items.length,2);
     await assert.rejects(shopping.generateRecipeShopping(db,a,h,shoppingRecipe.id,newList),{status:409});
     assert.equal((await listShoppingItems(db,a,h,newList.id)).find(i=>i.name==='Pasta')?.quantity,'350.0000');
+
+    const originalItems=await listShoppingItems(db,a,h,newList.id);
+    await shopping.checkItem(db,a,h,newList.id,originalItems[0].id,{checked:true});
+    const appendOptions={...recipeOptions,list_id:newList.id,operation_id:'00000000-0000-4000-8000-000000000096',expected_preview:single.signature};
+    await assert.rejects(shopping.appendRecipeShopping(db,b,h,shoppingRecipe.id,appendOptions),{status:403});
+    await assert.rejects(shopping.appendRecipeShopping(db,a,other,shoppingRecipe.id,appendOptions),{status:404});
+    await assert.rejects(shopping.appendRecipeShopping(db,a,h,shoppingRecipe.id,{...appendOptions,expected_preview:'v1:'+'0'.repeat(64)}),{status:409});
+    assert.equal((await listShoppingItems(db,a,h,newList.id)).length,2);
+    const added=await shopping.appendRecipeShopping(db,a,h,shoppingRecipe.id,appendOptions);
+    assert.equal(added.added,2);
+    const appended=await listShoppingItems(db,a,h,newList.id);
+    assert.equal(appended.length,4);
+    assert.equal(Boolean(appended.find(x=>x.id===originalItems[0].id)?.checked),true);
+    assert.equal(appended.filter(x=>x.name==='Pasta').length,2);
+    await assert.rejects(shopping.appendRecipeShopping(db,a,h,shoppingRecipe.id,appendOptions),{status:409});
+    assert.equal((await listShoppingItems(db,a,h,newList.id)).length,4);
     await shopping.archiveList(db,a,h,newList.id);
     const net=await shopping.previewPlan(db,b,h,{from:'2026-12-28',to:'2027-01-03',subtract_pantry:true});
     assert.equal(net.items.find(x=>x.name==='Pasta')?.quantity,'550.0000');
