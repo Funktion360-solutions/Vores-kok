@@ -21,7 +21,7 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 
 ## 0.4.4 D increments
 
-D.1 accepted on Mac; D.2 personal requests/status and CLI operator queue implemented, local staging acceptance and web admin pending; D.3 guarded key provisioning; D.4 personal integration UI; D.5 key administration and analytics; D.6 authorization/revocation enforcement; D.7 authorized catalog activation. Later increments remain pending. No shared key or self-approved access.
+D.1 accepted on Mac; D.2 personal requests/status and CLI operator queue implemented, hotfix rollout operator-reported working, exact UI evidence and web admin pending; D.3 guarded key provisioning; D.4 personal integration UI; D.5 key administration and analytics; D.6 authorization/revocation enforcement; D.7 authorized catalog activation. Later increments remain pending. No shared key or self-approved access.
 
 ## 0.5.0 acceptance (all required)
 

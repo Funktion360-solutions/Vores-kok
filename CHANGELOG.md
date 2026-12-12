@@ -2,6 +2,10 @@
 
 This is a release-oriented summary plus a historical commit index. A commit describes code or documentation, not proof of installation. Dates and milestone labels describe the project record; the Git history is authoritative for exact author dates and diffs.
 
+## Development Preview 0.4.4 D.2 — operator acceptance checkpoint, 2026-12-12
+
+- 2026-12-12: operator replied that the D.2 hotfix works after the controlled retry instructions targeting a116c370961fb746e17bf165d07aa3dd7fec43e3. Record rollout/working behavior as operator-reported, not independently verified; corrected full-suite count, health/verifier output, precise running SHA, actual request/queue and cross-user browser results were not supplied. Earlier 13/13 targeted Mac tests and D.1 init remain verified. C included in the reported rollout. Do not repeat deployment or initialize the register. Next work is D.3 guarded individual key provisioning and revocation, with distinct operator approval, membership expiry, least privilege and central distribution permission scope. No new runtime code, keys, data changes or tests in this checkpoint.
+
 ## Development Preview 0.4.4 D.2 — HTTP test hotfix, 2026-12-12
 
 - 2026-12-12: Mac operator log at 8ac88f46: 7/7 SQLite membership tests and 6/6 account tests passed, full npm test 111 passed / 1 failed (112 total). local-http.test.ts failed to parse because the C journal assertions redeclared const history within the existing recipe history test scope. Deployment aborted before fast-forward; previous active checkout 82a69b3 restarted (Loaded message; health not independently checked). Missing membership npm script is expected on that prior checkout. Fixed only test identifier (providerHistoryPath), preserved all assertions and URL, added early syntax preflight to npm test. No production runtime, dependency, SQLite or MySQL schema change. Review of exact diff completed; full corrected HTTP test and Mac full suite not executed here, must pass before deployment. No Mambeno restart or register reinit. D.2 and C not deployed yet.

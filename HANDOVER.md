@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. 0.4.4 C local acceptance pending. Product owner selected central companion API with individual keys. D.1 register initialized and verified on Mac; D.2 personal request/status and operator queue implemented; test and deploy before guarded key provisioning. Permission scope still required before central actual catalog access. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. 0.4.4 C included in D.2 operator-reported rollout; specific journal UI evidence pending. Product owner selected central companion API with individual keys. D.1 register initialized and verified on Mac; D.2 hotfix reported working; proceed to guarded key provisioning, no repeat deployment. Permission scope still required before central actual catalog access. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -15,6 +15,10 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
 ## Latest checkpoint
+
+2026-12-12: operator replied that the D.2 hotfix works after the controlled retry instructions targeting a116c370961fb746e17bf165d07aa3dd7fec43e3. Record rollout/working behavior as operator-reported, not independently verified; corrected full-suite count, health/verifier output, precise running SHA, actual request/queue and cross-user browser results were not supplied. Earlier 13/13 targeted Mac tests and D.1 init remain verified. C included in the reported rollout. Do not repeat deployment or initialize the register. Next work is D.3 guarded individual key provisioning and revocation, with distinct operator approval, membership expiry, least privilege and central distribution permission scope. No new runtime code, keys, data changes or tests in this checkpoint.
+
+## Prior hotfix checkpoint
 
 2026-12-12: Mac operator log at 8ac88f46: 7/7 SQLite membership tests and 6/6 account tests passed, full npm test 111 passed / 1 failed (112 total). local-http.test.ts failed to parse because the C journal assertions redeclared const history within the existing recipe history test scope. Deployment aborted before fast-forward; previous active checkout 82a69b3 restarted (Loaded message; health not independently checked). Missing membership npm script is expected on that prior checkout. Fixed only test identifier (providerHistoryPath), preserved all assertions and URL, added early syntax preflight to npm test. No production runtime, dependency, SQLite or MySQL schema change. Review of exact diff completed; full corrected HTTP test and Mac full suite not executed here, must pass before deployment. No Mambeno restart or register reinit. D.2 and C not deployed yet.
 
