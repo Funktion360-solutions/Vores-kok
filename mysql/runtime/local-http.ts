@@ -100,6 +100,7 @@ const uiAssets=new Map([
  ['/assets/join.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/join.js',import.meta.url))}],
  ['/app',{type:'text/html; charset=utf-8',body:readFileSync(new URL('./ui/index.html',import.meta.url))}],
  ['/assets/kitchen.css',{type:'text/css; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.css',import.meta.url))}],
+ ['/assets/management-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/management-state.js',import.meta.url))}],
  ['/assets/kitchen.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.js',import.meta.url))}],
  ['/assets/cook-center.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-center.js',import.meta.url))}],
  ['/assets/cook-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/cook-state.js',import.meta.url))}],

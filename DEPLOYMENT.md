@@ -89,6 +89,10 @@ Combined installer runs `npm run test:membership`, including disposable key-bind
 
 Included in combined installer and `npm run test:membership`; optional `npm --prefix "$HOME/Funktion360/vores-kok-server/mysql/runtime" run membership -- analytics` reads existing local register and prints aggregate counts only. Administrator panel shows 14 UTC calendar dates including current partial date, and approval expiry/pending aging indicators. No live subscription verification or API traffic measurements. Verify role denial, aggregate totals and missing provider metrics in browser after rollout. No additional configuration, schema change or external access.
 
+## D.6.5 Management Center acceptance
+
+The combined installer includes management-state.test.mjs and management-state.js syntax preflight. After rollout, use Min konto → Management Center with the explicitly configured local operator profile. Verify four destinations, responsive layout, statistics and attention counts, status filter/pagination, case open/close and optional review with separate reviewer role. Ordinary household users must not see the link and direct admin requests remain denied. Verify session/role denial on refresh and tab navigation. No new role grant, secret, live key controls or external subscription connection is created. Integration metrics remain unavailable rather than zero. Browser and full local suite acceptance pending.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {managementTab,managementTabs,managementSummary} from './ui/management-state.js';
+const report={format:'vk-membership-admin-v1',api_access_enabled:false,total:3,counts:{pending:1,approved:2,rejected:0,revoked:0,expired:0},analytics:{format:'vk-membership-analytics-v1',attention:{approvals_expiring_within_7_days:1,pending_at_least_7_days:1}}};
+test('only known navigation destinations are accepted',()=>{for(const t of managementTabs)assert.equal(managementTab(t),t);for(const t of [null,undefined,'keys','__proto__',{}])assert.equal(managementTab(t),'overview');});
+test('summary shows local totals and explicitly unavailable provider metrics',()=>{const r=managementSummary(report);assert.equal(r.total,3);assert.equal(r.counts.approved,2);assert.deepEqual(r.attention,{expiring:1,waiting:1});assert.equal(r.request_count,null);assert.equal(r.verified_subscriptions,null);assert.equal(r.key_issuance,'disabled');});
+test('missing analytics does not become zero',()=>{assert.equal(managementSummary({...report,analytics:null}).attention,null);});
+test('malformed report, inconsistent counts and access-enabled flag fail closed',()=>{for(const r of [null,{...report,total:4},{...report,api_access_enabled:true},{...report,counts:{...report.counts,pending:-1}},{...report,counts:{...report.counts,approved:'2'}}])assert.throws(()=>managementSummary(r),/invalid_management_report/);});
+test('projection strips actor, evidence and forged provider metrics',()=>{const r=managementSummary({...report,actor:'private',items:[{evidence_ref:'private'}],request_count:99,verified_subscriptions:10});assert.equal(JSON.stringify(r).includes('private'),false);assert.equal(r.request_count,null);assert.equal(r.verified_subscriptions,null);});
