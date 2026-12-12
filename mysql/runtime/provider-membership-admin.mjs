@@ -44,7 +44,7 @@ export function createMembershipAdmin(resolveSession,readAdmin,openRegister,erro
   let register;
   try{
    register=openRegister();const r=register.adminPage(state,Number(raw));
-   return {format:'vk-membership-admin-v1',as_of:r.as_of,counts:r.counts,total:r.total,state,page:Number(raw),page_size:20,has_more:r.has_more,items:r.items.map(e=>({actor:e.actor,state:e.state,revision:e.revision,changed_at:e.changed_at,valid_until:e.valid_until})),review_mode:'operator_cli',api_access_enabled:false};
+   return {format:'vk-membership-admin-v1',as_of:r.as_of,counts:r.counts,total:r.total,analytics:r.analytics??null,state,page:Number(raw),page_size:20,has_more:r.has_more,items:r.items.map(e=>({actor:e.actor,state:e.state,revision:e.revision,changed_at:e.changed_at,valid_until:e.valid_until})),review_mode:'operator_cli',api_access_enabled:false};
   }catch{throw error(503,'membership_admin_unavailable');}
   finally{register?.close();}
  };

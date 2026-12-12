@@ -1,5 +1,6 @@
 // Operator-only membership review register. No provider calls, credentials or grants.
 import {DatabaseSync} from 'node:sqlite';
+import {membershipAnalytics} from './provider-membership-analytics.mjs';
 import {mkdirSync,lstatSync,openSync,closeSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
@@ -68,9 +69,10 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
   db.exec('BEGIN');try{
    const at=time(),summary=overview(at);
    const rows=db.prepare("SELECT actor,revision,changed_at,valid_until,state FROM (SELECT actor,revision,changed_at,valid_until,CASE WHEN state='approved' AND valid_until<=? THEN 'expired' ELSE state END AS state FROM membership) WHERE (?='all' OR state=?) ORDER BY changed_at DESC,actor LIMIT 21 OFFSET ?").all(at,state,state,(page-1)*20);
-   const result={...summary,items:rows.slice(0,20).map(r=>({...r})),has_more:rows.length>20};
+   const result={...summary,analytics:membershipAnalytics(db,at),items:rows.slice(0,20).map(r=>({...r})),has_more:rows.length>20};
    db.exec('COMMIT');return result;
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {status,transition,audit,pending,snapshot,overview,adminPage,close:()=>db.close()};
+ function analytics(){db.exec('BEGIN');try{const result=membershipAnalytics(db,time());db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
+ return {status,transition,audit,pending,snapshot,overview,adminPage,analytics,close:()=>db.close()};
 }
