@@ -58,11 +58,19 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
  function snapshot(actor){
   id(actor);db.exec('BEGIN');try{const result={...status(actor),history:audit(actor)};db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}
  }
- function overview(){
-  const at=time();const rows=db.prepare("SELECT CASE WHEN state='approved' AND valid_until<=? THEN 'expired' ELSE state END AS effective_state, COUNT(*) AS n FROM membership GROUP BY effective_state").all(at);
+ function overview(at=time()){const rows=db.prepare("SELECT CASE WHEN state='approved' AND valid_until<=? THEN 'expired' ELSE state END AS effective_state, COUNT(*) AS n FROM membership GROUP BY effective_state").all(at);
   const counts={pending:0,approved:0,rejected:0,revoked:0,expired:0};
   for(const r of rows){if(!Object.hasOwn(counts,r.effective_state))fail('invalid_state');counts[r.effective_state]=Number(r.n);}
   return {format:'vk-membership-overview-v1',as_of:at,counts,total:Object.values(counts).reduce((a,b)=>a+b,0),api_access_enabled:false};
  }
- return {status,transition,audit,pending,snapshot,overview,close:()=>db.close()};
+ function adminPage(state='pending',page=1){
+  if(!['all','pending','approved','rejected','revoked','expired'].includes(state)||!Number.isInteger(page)||page<1||page>1000)fail('invalid_admin_filter');
+  db.exec('BEGIN');try{
+   const at=time(),summary=overview(at);
+   const rows=db.prepare("SELECT actor,revision,changed_at,valid_until,state FROM (SELECT actor,revision,changed_at,valid_until,CASE WHEN state='approved' AND valid_until<=? THEN 'expired' ELSE state END AS state FROM membership) WHERE (?='all' OR state=?) ORDER BY changed_at DESC,actor LIMIT 21 OFFSET ?").all(at,state,state,(page-1)*20);
+   const result={...summary,items:rows.slice(0,20).map(r=>({...r})),has_more:rows.length>20};
+   db.exec('COMMIT');return result;
+  }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ return {status,transition,audit,pending,snapshot,overview,adminPage,close:()=>db.close()};
 }

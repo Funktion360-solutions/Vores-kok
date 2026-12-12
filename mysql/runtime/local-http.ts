@@ -41,6 +41,7 @@ export interface LocalDependencies {
   onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
   membershipAccount?(actor:string,token:string,method:'GET'|'POST'|'DELETE',input?:unknown):Promise<unknown>;
+  membershipAdmin?(actor:string,token:string,params:URLSearchParams):Promise<unknown>;
   health?():{status:string};
   mobilePilot?:boolean;
   provider:LoginProvider;
@@ -259,6 +260,12 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           }
           return json(res,405,{error:'method_not_allowed'});
         }
+      }
+      if(url.pathname==='/api/account/integrations/mambeno/admin'){
+        if(policy.secure||!deps.membershipAdmin)return json(res,404,{error:'not_found'});
+        if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+        const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+        return json(res,200,{data:await deps.membershipAdmin(actor,token,url.searchParams)});
       }
       if(url.pathname==='/api/account/integrations/mambeno'){
         if(policy.secure||!deps.membershipAccount)return json(res,404,{error:'not_found'});

@@ -1,3 +1,4 @@
+import {createMembershipAdmin,readOperator} from './provider-membership-admin.mjs';
 import {createMembershipAccount} from './provider-membership-account.mjs';
 import {openMembershipRegister,registerPath} from './provider-membership.mjs';
 import {createProviderHistory} from './provider-history.mjs';
@@ -48,6 +49,7 @@ try {
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
     providerAdmin,
+    membershipAdmin:createMembershipAdmin((token:string)=>resolveSession(db,token),()=>readOperator(registerPath()),()=>openMembershipRegister(registerPath()),providerError),
     membershipAccount:createMembershipAccount((token:string)=>resolveSession(db,token),()=>openMembershipRegister(registerPath()),providerError),
     providerHistory:createProviderHistory(providerAdmin,providerError),
     demoCatalog:createDemoCatalog(db),
