@@ -1,0 +1,57 @@
+// Operator-only membership review register. No provider calls, credentials or grants.
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync,lstatSync,openSync,closeSync} from 'node:fs';
+import {join} from 'node:path';
+import {homedir} from 'node:os';
+const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const maxAge=30*24*60*60*1000;
+const fail=code=>{throw Error(code);};
+function id(value){if(typeof value!=='string'||!uuid.test(value))fail('invalid_id');return value;}
+function stamp(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value))fail('invalid_time');const d=new Date(value);if(!Number.isFinite(d.getTime())||d.toISOString()!==value)fail('invalid_time');return value;}
+function privatePath(path,dir){const s=lstatSync(path);if((dir?!s.isDirectory():!s.isFile()||s.nlink!==1)||s.isSymbolicLink()||s.uid!==process.getuid()||(s.mode&0o077)!==0)fail('unsafe_register_path');}
+export function registerPath(){return join(homedir(),'Library','Application Support','dk.funktion360.voreskok.memberships');}
+export function openMembershipRegister(directory,{initialize=false,now=Date.now}={}){
+ if(typeof process.getuid!=='function'||process.getuid()===0)fail('requires_nonroot_operator');
+ if(initialize){try{mkdirSync(directory,{mode:0o700});}catch(e){if(e.code!=='EEXIST')throw e;}}
+ privatePath(directory,true);const path=join(directory,'membership.sqlite');
+ if(initialize){try{closeSync(openSync(path,'wx',0o600));}catch(e){if(e.code!=='EEXIST')throw e;}}
+ privatePath(path,false);
+ // Refuse unexpected journal modes; private directory protects SQLite sidecars.
+ const db=new DatabaseSync(path);
+ try{
+  db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;');
+  if(db.prepare('PRAGMA journal_mode').get().journal_mode!=='delete')fail('unexpected_journal_mode');
+  if(initialize)db.exec(`BEGIN IMMEDIATE;
+   CREATE TABLE IF NOT EXISTS membership(actor TEXT PRIMARY KEY, state TEXT NOT NULL CHECK(state IN ('pending','approved','rejected','revoked')), revision INTEGER NOT NULL CHECK(revision>0), changed_at TEXT NOT NULL, valid_until TEXT, evidence_ref TEXT, CHECK((state='approved' AND valid_until IS NOT NULL AND evidence_ref IS NOT NULL) OR (state<>'approved' AND valid_until IS NULL AND evidence_ref IS NULL))) STRICT;
+   CREATE TABLE IF NOT EXISTS review_event(seq INTEGER PRIMARY KEY,actor TEXT NOT NULL REFERENCES membership(actor),revision INTEGER NOT NULL,action TEXT NOT NULL,at TEXT NOT NULL,UNIQUE(actor,revision)) STRICT;
+   COMMIT;`);
+  db.prepare('SELECT actor,state,revision,changed_at,valid_until,evidence_ref FROM membership LIMIT 0').all();
+  db.prepare('SELECT seq,actor,revision,action,at FROM review_event LIMIT 0').all();
+ }catch(e){db.close();throw e;}
+ const row=actor=>db.prepare('SELECT * FROM membership WHERE actor=?').get(actor);
+ const time=()=>stamp(new Date(now()).toISOString());
+ const effective=(r,at)=>!r?'not_requested':r.state==='approved'&&r.valid_until<=at?'expired':r.state;
+ function status(actor){id(actor);const r=row(actor),state=effective(r,time());return {state,revision:r?.revision??0,changed_at:r?.changed_at??null,valid_until:r?.valid_until??null,membership_review:state==='approved'?'manually_approved':'not_currently_approved',provider_live_verified:false,api_access_enabled:false};}
+ function transition(actor,action,revision,review={}){
+  id(actor);if(!Number.isSafeInteger(revision)||revision<0)fail('invalid_revision');
+  if(!['request','approve','reject','revoke'].includes(action))fail('invalid_action');
+  const keys=Object.keys(review);if(action==='approve'?(keys.length!==2||!keys.includes('valid_until')||!keys.includes('evidence_ref')):keys.length!==0)fail('invalid_review');
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   const at=time(),r=row(actor),state=effective(r,at);if((r?.revision??0)!==revision)fail('stale_revision');
+   let next,until=null,evidence=null;
+   if(action==='request'&&['not_requested','expired','rejected','revoked'].includes(state))next='pending';
+   else if(action==='approve'&&state==='pending'){until=stamp(review.valid_until);evidence=id(review.evidence_ref);if(until<=at||Date.parse(until)-Date.parse(at)>maxAge)fail('invalid_review_expiry');next='approved';}
+   else if(action==='reject'&&state==='pending')next='rejected';
+   else if(action==='revoke'&&['pending','approved','expired'].includes(state))next='revoked';
+   else fail('invalid_transition');
+   const rev=revision+1;
+   db.prepare('INSERT INTO membership(actor,state,revision,changed_at,valid_until,evidence_ref) VALUES(?,?,?,?,?,?) ON CONFLICT(actor) DO UPDATE SET state=excluded.state,revision=excluded.revision,changed_at=excluded.changed_at,valid_until=excluded.valid_until,evidence_ref=excluded.evidence_ref').run(actor,next,rev,at,until,evidence);
+   db.prepare('INSERT INTO review_event(actor,revision,action,at) VALUES(?,?,?,?)').run(actor,rev,action,at);
+   db.exec('COMMIT');
+  }catch(e){db.exec('ROLLBACK');throw e;}
+  return status(actor);
+ }
+ function audit(actor){id(actor);return db.prepare('SELECT revision,action,at FROM review_event WHERE actor=? ORDER BY seq DESC LIMIT 50').all(actor).map(r=>({...r}));}
+ return {status,transition,audit,close:()=>db.close()};
+}

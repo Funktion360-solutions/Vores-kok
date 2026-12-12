@@ -9,7 +9,7 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | Accepted at `61b5f21`; 15/15 targeted tests, no real content |
 | 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; deployment operator-reported, authenticated browser and exact verifier evidence pending; no implicit imports |
 | 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation tested (7/7); provider administration rollout reported; temporary synthetic journal implemented (6/6 isolated tests), staging pending; real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
-| 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional: personal provider connection per Funktion360 ID; no inherited household entitlement or shared operator catalog; see acceptance below |
+| 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional: central API with individually issued keys per verified Funktion360 ID; no inherited household entitlement or shared key; permission for central catalog distribution required |
 | 0.5.1 | Mambeno meal planning | Authorized references, portion rules and access checks |
 | 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |
 | 0.5.3 | Mambeno shopping calculations | Compatible units, unknown quantities preserved |
@@ -18,6 +18,10 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.4.4 D increments
+
+D.1 operator membership review register (implemented, 6/6 isolated SQLite tests); D.2 session-scoped personal account requests/status and platform-admin review; D.3 guarded key provisioning; D.4 personal integration UI; D.5 key administration and analytics; D.6 authorization/revocation enforcement; D.7 authorized catalog activation. Later increments remain pending. No shared key or self-approved access.
 
 ## 0.5.0 acceptance (all required)
 

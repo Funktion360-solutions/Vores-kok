@@ -18,3 +18,8 @@ Operator reports permission from original maintainer and that provider permissio
 
 ## Acceptance
 Separate two-user tests: own connection succeeds only with verified entitlement; other actor/household cannot read it; missing/expired/revoked/invalid entitlement denied; standard key not treated as subscription; no secret leakage; no shared operator key or fallback; provider errors fail closed. Verify real account-scoped access with permitted test content only after contract established. No runtime routes, tests or deployments in this design commit.
+
+
+## Superseding product decision, 2026-12-12
+
+The owner clarified one central companion API with individual locally issued keys, not separate installations. Central catalog distribution is conditional on scope of permission; existing license restrictions are unchanged. Keep personal Function360 ID identity and manual entitlement review separate from key validity. D.1 standalone register is implemented; see f4-provider-membership.md. No provider login contract or actual issuance is implemented.

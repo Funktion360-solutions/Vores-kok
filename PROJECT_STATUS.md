@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.4 C — temporary synthetic test journal implemented; 0.4.4 B deployment operator-reported; actual ingestion awaits confirmed connection contract and permission scope; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.4 D.1 — operator membership review register implemented; 0.4.4 C local acceptance pending; actual ingestion awaits permission scope and access controls; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -24,6 +24,10 @@ This document is the current status register, not a release certificate. Version
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
 ## Current work package
+
+2026-12-12: owner clarified target is one centrally operated companion API with individual API keys for separately entitled Funktion360 ID users, not per-user installations. Central catalog distribution remains conditional on permission scope, including companion license restrictions. Existing KeysController is master-only and has no membership check. Implemented operator-only local SQLite membership review register and CLI; individual actor UUID, pending/approved/rejected/revoked/expired state, optimistic revision, transactional audit, 30-day maximum manual review, opaque evidence reference. Local approval does not prove upstream subscription or enable API access. No key issuance, HTTP route, profile lookup, catalog activation or MySQL migration; no actual records created. 6/6 real disposable SQLite tests passed on Linux Node 22.16.0 as nonroot after initial root run was correctly refused; CLI syntax check passed, exact Git blob hashes checked. Separate test:membership command (nonroot); Mac Node 24/CLI acceptance pending. Prior 0.4.4 C installation not confirmed.
+
+## Previous account-model work package
 
 2026-12-12: product owner clarified intended integration is per-person bring-your-own Mambeno account or authorized API, not sharing the operator's catalog/key with household users. Prerequisites and prior maintainer permission are reported by operator; supporting scope is not independently reviewed. Do not commit membership or correspondence details. Companion main 88bcc412 inspected: ApiKeyAuthenticationHandler checks locally issued key hash/active/expiry; MambenoHttpClientFactory and MambenoService use installation-wide upstream configuration and unauthenticated public WordPress GETs, not provider account login or subscription validation. A separate local key is not proof of subscription. Existing LICENSE.txt additional conditions (b), (e), (i) distinguish membership, private/noncommercial/no service redistribution, and content rights. Public app terms and FAQ do not document third-party account authorization. Next determine supported upstream authentication/entitlement or approved per-user self-hosted connection contract and permission scope (including multiuser application, retention and any commercial use). Keep local sync disabled until scope is established. This is a product/architecture decision only; no code, tests, deployment or installation changes; 0.4.4 C local acceptance remains pending.
 

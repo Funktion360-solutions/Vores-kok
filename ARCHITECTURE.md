@@ -44,7 +44,7 @@ flowchart TD
 
 ## Planned per-person provider integration (not implemented)
 
-Product owner chose personal account/API connections rather than household-wide access. Keep Funktion360 ID as application identity; provider identity and entitlement are separate. A local companion key proves only access to that installation. Do not treat it as provider login or membership proof. Choose provider-supported delegation or individually authorized self-hosted access only after reviewing scope and technical contract. See [account model](docs/v2/f4-provider-account-model.md) for boundaries, planned data model and acceptance tests. No new ingress or storage migration approved.
+Product owner chose one centrally operated companion API with individually issued keys, conditional on permitted central catalog distribution. Keep Funktion360 ID as application identity; provider entitlement is separate. A local companion key is not proof of subscription. D.1 adds a standalone operator-only local SQLite review register; it is not connected to runtime authorization. Separate platform-admin review from household roles. Key issuance and companion enforcement remain pending. See [account model](docs/v2/f4-provider-account-model.md) for boundaries, planned data model and acceptance tests. No new ingress or storage migration approved.
 
 ## References
 

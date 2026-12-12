@@ -16,3 +16,6 @@ Operator reported completion of rehearsal commands for b6b8167; raw Mac evidence
 2026-12-12 clarification: official FAQ (https://mambeno.dk/faq-app/) describes free access to recipes within app; public subscription terms (https://mambeno.dk/shoppen/vilkaar-betingelser/) do not by themselves establish permission for a bulk automated local copy. Contact https://mambeno.dk/kontakt-mambeno/ for clarification if needed. No inquiry sent, no authorization received. Companion software's paid-membership condition is separate from rights in content. User need not share credentials or private correspondence in Git.
 
 2026-12-12 product clarification: operator reports prerequisites and prior maintainer permission. User chooses a personal account or authorized API connection per person, not a shared operator catalog. Scope of the permission is not independently reviewed. Public app terms: https://mambeno.dk/vilkaar-betingelser-app/ . See f4-provider-account-model.md. No personal records in Git; no actual sync activation.
+
+
+Owner clarified central companion API with personal keys for separately entitled users. Confirm the already reported permission covers operating a central service for others; local key creation or manual approval is not evidence of provider entitlement. No sync activation or license change. D.1 local review register implemented.

@@ -61,6 +61,10 @@ Run `node --test provider-admin.test.mjs` and `node --check ui/kitchen.js` in de
 
 Run `node --test provider-history.test.mjs provider-admin.test.mjs catalog-sync-rehearsal.test.mjs` and `node --check ui/kitchen.js` in detached test checkout. Controlled staging update, full npm test with port 3100 free; verify deployment and empty probe. Browser: owner runs synthetic scenarios and sees journal entries, issue codes, counts and timestamps. Journal is temporary and resets on restart. Nonowners denied; POST requires exact origin. No migration or Mambeno restart.
 
+## 0.4.4 D.1 membership register
+
+Detached test checkout: `npm run test:membership` (nonroot, disposable SQLite only); `node --check provider-membership-cli.mjs`. No server restart or MySQL migration. Operator-only optional `npm run membership -- init` creates a private empty register outside Git on Mac; no actual membership approval or API key. Real profile identifiers and opaque evidence references must be independently reviewed privately before recording; never send them in chat. See [register runbook](docs/v2/f4-provider-membership.md). No automatic backup/purge yet.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

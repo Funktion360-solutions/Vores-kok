@@ -12,7 +12,9 @@ Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner
 | M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Synthetic reconciliation implemented, 7/7 isolated tests; operator reports Mac completion, exact output pending; actual content blocked by M-044-01 |
 | M-044-03 | P0 | Owner-only provider administration | Implemented; 6/6 mocked tests; operator reports rollout; exact full HTTP/TLS and browser evidence pending |
 | M-044-04 | P0 | Sync history and monitoring | Temporary synthetic journal implemented; 6/6 isolated tests; staging/UI pending; durable audit and real monitoring pending authorization |
-| M-044-05 | P0 | Per-person provider connection | Product decision recorded; confirm provider-supported auth/entitlement or approved self-hosted API contract, then implement secure personal connection and cross-user isolation; see f4-provider-account-model.md |
+| M-044-05 | P0 | Per-person provider connection | Central API with per-person keys selected; private operator membership register implemented; 6/6 disposable SQLite tests; Mac acceptance pending |
+| M-044-06 | P0 | Session-scoped personal membership request/status and platform-admin review | Pending; verify profile identity, separate platform-admin role, storage permissions and integration tests; no key issuance |
+| M-044-07 | P0 | Individual key provisioning and revocation | Pending; permission for central multiuser service, trusted membership verification and fail-closed companion authorization needed before activation |
 | M-050-01 | P0 | Complete 0.5.0 acceptance | Conditional on actual permitted catalog, verified nonzero results and operational/security tests |
 | OPS-01 | P0 | Record 0.4.1 actual Mac acceptance, restart/login and SQLite backup result | Logged-in acceptance and verified backup recorded; crash/reboot/login outstanding |
 | OPS-02 | P0 | Verify post-import encrypted bundle and isolated restore; SQLite restore | Pending evidence; no destructive test |
@@ -29,4 +31,4 @@ Code review, relevant tests, exact commit and CI evidence, local verification or
 
 ## Handover note
 
-Next confirm 0.4.4 C local acceptance if installed. Resolve M-044-01/M-044-05 by reviewing the existing permission scope and supported connection contract; do not build more demo features instead of resolving this dependency. Then implement personal provider connection, entitlement checks and isolated access. Durable audit/recovery remain pending. No new installation is needed for this documentation change. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
+Next run test:membership as nonroot in detached test checkout; optionally explicitly initialize empty private register after review. Confirm 0.4.4 C local acceptance if installed. Implement session-bound account status/request and distinct platform-admin review, then guarded key binding; resolve M-044-01 permission scope before actual multiuser catalog access. Do not collect Mambeno passwords or enable live sync. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
