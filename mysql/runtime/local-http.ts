@@ -30,6 +30,7 @@ export interface LocalDependencies {
   providerAdmin?(actor:string,h:string,params:URLSearchParams):Promise<unknown>;
   providerHistory?(actor:string,h:string,method:'GET'|'POST',input?:unknown):Promise<unknown>;
   demoCatalog?(actor:string,h:string,params:URLSearchParams,key?:string):Promise<unknown>;
+  demoShopping?(actor:string,h:string,input:unknown):Promise<unknown>;
   homey?(actor:string,h:string,action:'status'|'emit',input?:unknown):Promise<unknown>;
   smartScan?(actor:string,h:string,action:'scan'|'approve',input:unknown):Promise<unknown>;
   planner?(actor:string,h:string,action:'propose'|'approve',input:unknown):Promise<unknown>;
@@ -329,6 +330,16 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if(!deps.recipeLibrary)return json(res,404,{error:'not_found'});
           if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
           return json(res,200,{data:await deps.recipeLibrary(actor,m[1],url.searchParams)});
+        }
+      }
+      {
+        const m=/^\/api\/households\/([^/]+)\/recipe-provider\/catalog-demo\/shopping-preview$/.exec(url.pathname);
+        if(m){
+          if(policy.secure||!deps.demoShopping)return json(res,404,{error:'not_found'});
+          if(req.method!=='POST')return json(res,405,{error:'method_not_allowed'});
+          if(!uuidPattern.test(m[1])||url.search)return json(res,400,{error:'invalid_request'});
+          if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          return json(res,200,{data:await deps.demoShopping(actor,m[1],await body(req,32768))});
         }
       }
       {

@@ -370,9 +370,21 @@ async function go(next,detail){
    }
    if(!current())return;
    const preview=demoWeek(demoMeals,d[0],d[6],reports);
+   const demoShoppingResult=el('div','stack'),demoOptional=el('input');demoOptional.type='checkbox';
+   const demoShoppingForm=preview.length?form([append(el('label','editor-check'),demoOptional,el('span','','Medtag valgfrie ingredienser'))],async()=>{
+    demoShoppingResult.replaceChildren(el('p','muted','Beregner testindkøb…'));
+    try{
+     const meals=preview.map(({date,slot,key,version,servings})=>({date,slot,key,version,servings}));
+     const p=await call('/recipe-provider/catalog-demo/shopping-preview','POST',{meals,include_optional:demoOptional.checked});
+     if(!current())return;
+     if(p?.format!=='vk-catalog-shopping-preview-v1'||p.synthetic!==true||p.live_integration_enabled!==false)throw Error('invalid_demo_shopping');
+     const reason={unknown_quantity:'Ukendt mængde',unknown_unit:'Ukendt enhed',linked_recipe:'Henvisning til anden opskrift',changed:'Opskriften er ændret',unavailable:'Opskriften kan ikke hentes',missing_basis:'Grundoplysninger mangler'};
+     demoShoppingResult.replaceChildren(el('p',p.complete?'subtle':'warning',p.calculated_meals+' af '+p.meal_count+' måltider beregnet · '+p.items.length+' samlede varelinjer · '+p.optional_skipped+' valgfrie ingredienser fravalgt.'),list(p.items,i=>item(i.name,qty(i.quantity,i.unit||i.unit_code)),'Ingen beregnede varer.'),p.manual_review.length?card('Ingredienser til manuel kontrol',list(p.manual_review,i=>item(i.name,[fmtDate(i.date),i.original_amount,i.unit,reason[i.reason]].filter(Boolean).join(' · ')),'Ingen')):null,p.unavailable_meals.length?card('Måltider uden beregning',list(p.unavailable_meals,i=>item(fmtDate(i.date)+' · '+slots[i.slot],reason[i.reason]||'Kræver kontrol'),'Ingen')):null,el('p','subtle',p.complete?'Kun testdata. Ingen varer gemmes eller trækkes fra lageret.':'Ufuldstændig testberegning. Kontrollér de manglende oplysninger.'));
+    }catch(e){if(!current())return;demoShoppingResult.replaceChildren();if(e.status===401){welcome(message(e),true);return;}if(e.status===403||e.status===404){demoMeals=[];refresh();notify('Testkataloget er ikke længere tilgængeligt.');return;}throw e;}
+   },'Beregn testindkøb'):null;
    demoPanel=card('Testmadplan · midlertidig kladde',el('p','subtle','Kun i denne åbne session og husstand. Testmåltider indgår ikke i den gemte madplan eller beregningen af almindelige indkøb.'),denied?el('p','error','Adgang til testkataloget er afvist. Kladden er ryddet.'):null,
     list(preview,e=>item(e.title??'Testopskrift ikke tilgængelig',[fmtDate(e.date),slots[e.slot],e.servings+' portioner',e.status==='changed'?'Opskriften er ændret – fjern og tilføj igen':e.status==='unavailable'?'Kan ikke hentes':'DEMO'].join(' · '),append(el('div','row'),e.status==='ready'?button('Start Cooking Center',()=>go('catalog-cook',{key:e.key,target:e.servings,expectedVersion:e.version,returnPlan:true})):null,button('Fjern',()=>{if(current()){demoMeals=removeDemoMeal(demoMeals,e.id);refresh();}}))),'Ingen testmåltider i denne uge.'),
-    button('Find testopskrift',()=>go('catalog-demo'),'primary'));
+    button('Find testopskrift',()=>go('catalog-demo'),'primary'),demoShoppingForm?card('Testindkøb til ugen',el('p','subtle','Kun testmadplanen. Ens varer med kompatible enheder samles; ingen lagerfradrag, priser eller gemning.'),demoShoppingForm,demoShoppingResult):null);
   }else demoMeals=[];
   const actions=append(el('div','row'),button('Forrige uge',()=>{week--;go('plan');}),button('Denne uge',()=>{week=0;go('plan');}),button('Næste uge',()=>{week++;go('plan');}),button('Madplanlægger',()=>go('planner'),'primary'));
   const calendar=append(el('div','week'),...d.map(day=>append(el('section','card'),el('strong','',fmtDate(day)),...rows.filter(x=>x.plan_date===day).map(x=>append(el('div','meal'),el('p','subtle',slots[x.slot]),el('strong','',x.title))),rows.some(x=>x.plan_date===day)?null:el('p','subtle','Ingen måltider'))));

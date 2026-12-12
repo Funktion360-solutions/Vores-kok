@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type {Pool} from 'mysql2/promise';
-import {catalogFilters,demoCatalog,demoDetail,createDemoCatalog} from './recipe-catalog-demo.ts';
+import {catalogFilters,demoCatalog,demoDetail,createDemoCatalog,createDemoShopping} from './recipe-catalog-demo.ts';
 const p=(s='')=>new URLSearchParams(s);
 const a='00000000-0000-4000-8000-000000000001',h='00000000-0000-4000-8000-000000000002';
 test('catalog is synthetic and provides bounded deterministic pages',()=>{
@@ -58,4 +58,15 @@ test('expanded catalog search and facet counts remain synthetic and owner scoped
  assert.equal(result.total,1);assert.equal(result.total_available,2);assert.equal(result.categories[0].count,1);assert.equal(result.items[0].key,'fixture:1');
  assert.equal(demoCatalog(p('max_minutes=1')).categories[0].count,0);
  assert.equal((await run(a,h,p('ingredient=tomater'))).synthetic,true);role='viewer';await assert.rejects(run(a,h,p('ingredient=tomater')),{status:403});
+});
+
+test('synthetic shopping service uses real calculation and fresh owner-scoped fixture snapshots',async()=>{
+ let role='owner';const db={async execute(sql:string,values:unknown[]){assert.match(sql,/^SELECT role FROM household_members/);assert.deepEqual(values,[a,h]);return [[{role}]];}} as unknown as Pool;
+ const run=createDemoShopping(db),detail=await createDemoCatalog(db)(a,h,p(),'fixture:1') as {cooking_preview:{version:string}};
+ const first={key:'fixture:1',version:detail.cooking_preview.version,date:'2026-12-14',slot:'dinner',servings:6};
+ const input={meals:[first,{...first,date:'2026-12-15',servings:4}],include_optional:false};
+ const result=await run(a,h,input);
+ assert.equal(result.synthetic,true);assert.equal(result.complete,true);assert.equal(result.meal_count,2);assert.equal(result.items.find(i=>i.name==='Pasta')?.quantity,'1.0000');assert.equal(result.items.find(i=>i.name==='Pasta')?.unit_code,'kg');assert.equal(result.items.find(i=>i.name==='Citron')?.quantity,'2.5000');
+ const stale=await run(a,h,{...input,meals:[{...first,version:'f'.repeat(64)}]});assert.equal(stale.complete,false);assert.equal(stale.items.length,0);assert.equal(stale.unavailable_meals[0].reason,'changed');
+ await assert.rejects(run(a,h,{...input,meals:[{...first,key:'mambeno:1'}]}),{status:400});role='viewer';await assert.rejects(run(a,h,input),{status:403});
 });

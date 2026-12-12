@@ -12,6 +12,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async recipeCollectionState(actor,h,r){return {actor,h,r,favorite:false,collections:[]};},
    async recipeLibrary(actor,h,params){return {actor,h,q:params.get('q')};},
    async demoCatalog(actor,h,params,key){return {actor,h,q:params.get('q'),key};},
+   async demoShopping(actor,h,input){return {actor,h,input};},
    async providerHistory(actor,h,method,input){return {actor,h,method,input};},
    async providerAdmin(actor,h,params){return {actor,h,scenario:params.get('scenario')};},
    async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
@@ -201,6 +202,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const dc=await call(demo+'?q=pasta',{headers});assert.equal(dc.status,200);assert.equal((await dc.json()).data.actor,actor);
    const dd=await call(demo+'/fixture:1',{headers});assert.equal(dd.status,200);assert.equal((await dd.json()).data.key,'fixture:1');
    assert.equal((await call(demo,{method:'POST',headers})).status,405);
+   const demoShoppingPath=demo+'/shopping-preview';
+   const demoShoppingPost={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"meals":[],"include_optional":false}'};
+   assert.equal((await call(demoShoppingPath)).status,401);
+   assert.equal((await call(demoShoppingPath,{headers})).status,405);
+   assert.equal((await call(demoShoppingPath,demoShoppingPost)).status,403);
+   const demoShoppingAllowed={...demoShoppingPost,headers:{...demoShoppingPost.headers,origin:LOCAL_ORIGIN}};
+   assert.equal((await call(demoShoppingPath+'?actor=forged',demoShoppingAllowed)).status,400);
+   const demoShoppingResult=await call(demoShoppingPath,demoShoppingAllowed);assert.equal(demoShoppingResult.status,200);assert.equal((await demoShoppingResult.json()).data.actor,actor);
    assert.equal((await call(providerEndpoint+'/mambeno/status')).status,401);
    const ms=await call(providerEndpoint+'/mambeno/status',{headers});assert.equal(ms.status,200);assert.equal((await ms.json()).data.actor,actor);
    assert.equal((await call(providerEndpoint+'/mambeno/status?key=forged',{headers})).status,400);

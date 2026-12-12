@@ -52,7 +52,7 @@ Update this plan only with an explicit decision or a clearly documented dependen
 | D.7C | Preparation times and kitchen timers | Implemented; 5/5 new tests and 5/5 adapter regression; browser acceptance pending |
 | D.7D | Expanded catalog experience | Implemented; 7/7 isolated discovery tests, UI/service acceptance pending |
 | D.7E | Meal planning integration | Temporary fixture draft implemented; 7/7 state tests, UI acceptance pending |
-| D.7F | Shopping list integration | Next |
-| 0.5.0 | Authorized Mambeno catalog | Conditional on documented entitlement/rights, live enforcement and full acceptance |
+| D.7F | Shopping list integration | Synthetic weekly preview implemented; 8/8 adapter tests, real-engine/HTTP/UI acceptance pending |
+| 0.5.0 | Authorized Mambeno catalog | Next milestone: combined acceptance, conditional on documented entitlement/rights, live enforcement and full acceptance |
 
 Follow this order, reuse existing features, no additional work packages without owner decision. Continue using synthetic data until authorized. One combined installation remains pending.

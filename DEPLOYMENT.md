@@ -152,3 +152,8 @@ The existing combined installer includes catalog-discovery.test.mjs. Test multiw
 ## D.7E meal-plan draft acceptance
 
 The existing combined installer includes catalog-plan.test.mjs and catalog-plan.js syntax preflight. In catalog detail choose date, meal type and portions, add test meal, verify it appears only in the temporary draft card in the selected week. Verify duplicate rejection, removal, navigation to Cooking Center at selected portions, return to week, changed/unavailable source handling, no household meal or normal shopping-list changes. Reload, logout or household switch clears draft; nonowners cannot access source. Browser and HTTP asset acceptance pending, no new configuration or initialization.
+
+
+## D.7F shopping preview acceptance
+
+The existing combined installer includes catalog-shopping-preview.test.mjs. Test an owner adding DEMO Citronpasta for 6 and 4 portions on separate days in the same week; calculate testindkøb: expect 1 kg pasta and 2.5 stk citron. Add Tomatsalat and verify its quantities; test optional toggle, stale/missing fixture warning, duplicate/invalid payload, nonowner denial and exact-origin POST. Verify HTTPS rehearsal denies route, no ordinary shopping list or pantry change, and no data persists after reload. Eight isolated adapter tests passed with injected mock engine; actual shared-engine service, HTTP/TLS and browser acceptance remain pending. No new configuration or initialization.

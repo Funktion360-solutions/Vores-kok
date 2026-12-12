@@ -4,7 +4,7 @@ import {createMembershipAccount} from './provider-membership-account.mjs';
 import {openMembershipRegister,registerPath} from './provider-membership.mjs';
 import {createProviderHistory} from './provider-history.mjs';
 import {createProviderAdmin} from './provider-admin.mjs';
-import {createDemoCatalog} from './recipe-catalog-demo.ts';
+import {createDemoCatalog,createDemoShopping} from './recipe-catalog-demo.ts';
 import {searchLibrary} from './recipe-library.ts';
 import {createMambenoStatus} from './mambeno-status.ts';
 import {createHomeyBridge,readHomeyConfig} from './homey-service.ts';
@@ -55,6 +55,7 @@ try {
     membershipAccount:createMembershipAccount((token:string)=>resolveSession(db,token),()=>openMembershipRegister(registerPath()),providerError),
     providerHistory:createProviderHistory(providerAdmin,providerError),
     demoCatalog:createDemoCatalog(db),
+    demoShopping:createDemoShopping(db),
     recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),
     recipeShopping:(actor,h,r,action,input)=>action==='preview'?shopping.previewRecipeShopping(db,actor,h,r,input):action==='append'?shopping.appendRecipeShopping(db,actor,h,r,input):shopping.generateRecipeShopping(db,actor,h,r,input),
     recipeCollectionState:(actor,h,r)=>{if(!status.collectionsReady)throw new RecipeError(503,'collections_schema_pending');return cookbook.recipeCollectionState(db,actor,h,r);},

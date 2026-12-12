@@ -6,6 +6,8 @@ import {FIXTURES} from './provider-fixtures.ts';
 import {previewServings,previewFixturePortions} from './catalog-portion-preview.mjs';
 import {cookingPreview} from './catalog-cooking-preview.mjs';
 import {discoverFixtures} from './catalog-discovery.mjs';
+import {demoShoppingFields,demoShoppingPreview} from './catalog-shopping-preview.mjs';
+import {shoppingPreview} from './shopping-calculation.ts';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const invalid=()=>new RecipeError(400,'invalid_catalog_query');
 export function catalogFilters(params:URLSearchParams){
@@ -26,17 +28,29 @@ export function demoDetail(key:string){
  const recipe=records().find(r=>r.key===key);if(!recipe)throw new RecipeError(404,'not_found');
  return {format:'vk-catalog-demo-detail-v1',synthetic:true,live_integration_enabled:false,recipe};
 }
-export function createDemoCatalog(db:Pool){
- return async(actor:string,h:string,params:URLSearchParams,key?:string)=>{
+async function assertCatalogOwner(db:Pool,actor:string,h:string){
   if(!uuid.test(actor)||!uuid.test(h))throw invalid();
   const [rows]=await db.execute<RowDataPacket[]>('SELECT role FROM household_members WHERE user_id=? AND household_id=?',[actor,h]);
   if(!rows.length)throw new RecipeError(404,'not_found');
   if(rows[0].role!=='owner')throw new RecipeError(403,'forbidden');
+}
+export function createDemoCatalog(db:Pool){
+ return async(actor:string,h:string,params:URLSearchParams,key?:string)=>{
+  await assertCatalogOwner(db,actor,h);
   if(key!==undefined){
    let target:number|null;try{target=previewServings(params);}catch{throw invalid();}
    const detail=demoDetail(key);if(target===null)return {...detail,cooking_preview:cookingPreview(detail.recipe)};
    try{return {...detail,portion_preview:previewFixturePortions(detail.recipe,target),cooking_preview:cookingPreview(detail.recipe,target)};}catch(e){if(e instanceof Error&&e.message==='preview_servings_unknown')throw new RecipeError(409,'servings_unknown');throw e;}
   }
   return demoCatalog(params);
+ };
+}
+
+export function createDemoShopping(db:Pool){
+ return async(actor:string,h:string,input:unknown)=>{
+  await assertCatalogOwner(db,actor,h);
+  let fields;try{fields=demoShoppingFields(input);}catch{throw invalid();}
+  const catalog=new Map(records().map(recipe=>[recipe.key,recipe]));
+  return demoShoppingPreview(fields,(key:string)=>{const recipe=catalog.get(key);return recipe?{recipe,cooking_preview:cookingPreview(recipe)}:null;},shoppingPreview);
  };
 }

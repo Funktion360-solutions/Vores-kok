@@ -69,3 +69,6 @@ D.7D: the owner-scoped fixture catalog delegates discovery to a pure fixture-onl
 
 
 D.7E: separate browser-memory fixture meal-plan references integrated in existing weekly planner, refreshed through existing owner-scoped catalog reads and snapshot version checks. Never passed to saved household meal-plan or shopping mutation endpoints. Cleared on boot/session reset/household change. D.7F may consume these bounded references for a separate synthetic shopping calculation; no actual provider content.
+
+
+D.7F: separate owner-scoped, session-bound synthetic shopping-preview POST validates bounded fixture references, re-resolves the canonical server-side snapshot, checks source version and delegates original quantities and portion factors to the existing shoppingPreview engine. No client-supplied ingredient bodies, stored household meal/list writes, stock reads or real provider transport. Missing or ambiguous source data appears as partial calculation warnings. The ordinary shopping pipeline remains unchanged.

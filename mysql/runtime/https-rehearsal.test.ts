@@ -51,6 +51,7 @@ test('real loopback TLS rehearsal: verified certificate, secure cookies, exact o
  assert.equal((await call('/api/households','GET',cookie)).status,200);
  assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/administration','GET',cookie)).status,404);
  assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/history','GET',cookie)).status,404);
+ assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/catalog-demo/shopping-preview','POST',{...cookie,'Content-Type':'application/json',Origin:HTTPS_REHEARSAL_ORIGIN},'{}')).status,404);
  assert.equal((await call('/api/account/integrations/mambeno','GET',cookie)).status,404);
  assert.equal((await call('/api/account/integrations/mambeno/admin','GET',cookie)).status,404);
  assert.equal((await call('/api/account/integrations/mambeno/admin/cases/00000000-0000-4000-8000-000000000001','GET',cookie)).status,404);
