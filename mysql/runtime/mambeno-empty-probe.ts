@@ -1,5 +1,5 @@
 // Operator-only empty-catalog contract probe. No UI, database writes, external provider or content ingestion.
-const origin='http://127.0.0.1:5193';
+const origin='http://127.0.0.1:5105';
 const maxBytes=64*1024;
 type Fetch=typeof fetch;
 function record(v:unknown){if(!v||typeof v!=='object'||Array.isArray(v))throw Error('invalid_response');return v as Record<string,unknown>;}
@@ -28,7 +28,11 @@ export async function probeEmptyMambeno(key:string,request:Fetch=fetch){
  if(categories.status!==200){await discard(categories);throw Error('category_endpoint_failed');}
  const values=await body(categories);
  if(!Array.isArray(values)||values.length!==0)throw Error('category_catalog_not_empty');
+ for(const path of ['/Keys/GetAll','/Log']){
+  const denied=await get(path,true);
+  if(denied.status!==403){await discard(denied);throw Error('standard_key_has_admin_access');}await discard(denied);
+ }
  const absent=await get('/api/v1/recipes/1',true);
  if(absent.status!==404){await discard(absent);throw Error('unexpected_recipe_detail');}await discard(absent);
- return {format:'vk-mambeno-empty-probe-v1',status:'verified',origin,health:'unsynced_expected',authentication:'required',recipes:0,categories:0,recipe_not_found:true,content_imported:0,live_integration_enabled:false};
+ return {format:'vk-mambeno-empty-probe-v1',status:'verified',origin,health:'unsynced_expected',authentication:'required',administration:'denied',recipes:0,categories:0,recipe_not_found:true,content_imported:0,live_integration_enabled:false};
 }

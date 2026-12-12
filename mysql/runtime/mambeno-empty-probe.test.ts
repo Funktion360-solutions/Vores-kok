@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {probeEmptyMambeno} from './mambeno-empty-probe.ts';
-const key='a'.repeat(64),origin='http://127.0.0.1:5193';
+const key='a'.repeat(64),origin='http://127.0.0.1:5105';
 const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{'content-type':'application/json'}});
 function fixture(change?: (path:string,authenticated:boolean)=>Response|undefined){
  const calls:string[]=[];
@@ -13,13 +13,14 @@ function fixture(change?: (path:string,authenticated:boolean)=>Response|undefine
   if(!auth)return json({},401);
   if(path.startsWith('/api/v1/recipes?'))return json({items:[],totalCount:0,page:1,pageSize:1,totalPages:0});
   if(path==='/api/v1/categories')return json([]);
+  if(path==='/Keys/GetAll'||path==='/Log')return json({},403);
   if(path==='/api/v1/recipes/1')return json({},404);
   throw Error('unexpected_path');
  };
  return {calls,fetcher:fetcher as typeof fetch};
 }
 test('empty unsynced service requires auth and exact pagination without copying content',async()=>{
- const f=fixture(),r=await probeEmptyMambeno(key,f.fetcher);assert.equal(r.status,'verified');assert.equal(r.live_integration_enabled,false);assert.equal(r.content_imported,0);assert.equal(f.calls.length,5);
+ const f=fixture(),r=await probeEmptyMambeno(key,f.fetcher);assert.equal(r.status,'verified');assert.equal(r.live_integration_enabled,false);assert.equal(r.content_imported,0);assert.equal(f.calls.length,7);
 });
 test('refuses healthy/nonempty, unauthorized, malformed and oversized responses',async()=>{
  await assert.rejects(probeEmptyMambeno('short',fixture().fetcher),/invalid_probe_key/);
@@ -31,4 +32,9 @@ test('refuses healthy/nonempty, unauthorized, malformed and oversized responses'
  await assert.rejects(probeEmptyMambeno(key,populated.fetcher),/catalog_not_empty/);
  const oversized=fixture((p,a)=>p.includes('?')&&a?json('x'.repeat(70000)):undefined);
  await assert.rejects(probeEmptyMambeno(key,oversized.fetcher),/response_too_large/);
+});
+
+test('rejects keys that can access administration',async()=>{
+ const f=fixture((p,a)=>p==='/Keys/GetAll'&&a?json([]):undefined);
+ await assert.rejects(probeEmptyMambeno(key,f.fetcher),/standard_key_has_admin_access/);
 });
