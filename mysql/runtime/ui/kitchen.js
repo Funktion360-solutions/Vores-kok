@@ -103,6 +103,7 @@ async function go(next,detail){
   const editor=mountRecipeEditor(recipe,{units:["mg","g","kg","ml","cl","dl","l","tsk","spsk","knsp","stk","fed","skive","bundt","dåse","pose","pakke","glas","håndfuld","drys","cup","oz","lb"],people,save:async payload=>{const saved=await call(editing?'/recipes/'+detail:'/recipes',editing?'PUT':'POST',payload);if(current()){editorDirty=false;notify('Opskrift gemt');void go('recipes',saved.id);}},cancel:()=>go('recipes',editing?detail:undefined),onError:e=>welcome(message(e),true),onDirty:value=>{if(current())editorDirty=value;}});
   nodes=[heading(editing?'Redigér opskrift':'Ny opskrift',editing?'Version '+recipe.version+' · Ændringer gemmes som en ny version.':'Opret en struktureret opskrift med ingredienser og tilberedningstrin.'),editor];
  }else if(next==='recipes'&&detail){
+  root.classList.add('recipe-detail-view');
   const recipePath='/recipes/'+encodeURIComponent(detail);
   const [r,versions]=await Promise.all([call(recipePath),call(recipePath+'/versions')]);
   const ingredients=el('div','list'),checked=new Set(),progress=el('p','subtle'),portionLabel=el('p','subtle');
@@ -136,7 +137,7 @@ async function go(next,detail){
      ck.addEventListener('change',async()=>{const desired=ck.checked;ck.disabled=true;try{await call('/collections/'+c.id+'/items/'+r.id,desired?'PUT':'DELETE');if(current())notify(desired?'Tilføjet til kogebog':'Fjernet fra kogebog');}catch(e){ck.checked=!desired;reportError(e);}finally{ck.disabled=false;}});
      return append(el('label','editor-check'),ck,el('span','',c.name));
     });
-    personal.replaceChildren(...boxes,boxes.length?null:empty('Du har endnu ingen kogebøger.'),button('Administrér mine kogebøger',()=>go('books')));
+    personal.replaceChildren(...boxes,...(boxes.length?[]:[empty('Du har endnu ingen kogebøger.')]),button('Administrér mine kogebøger',()=>go('books')));
    }catch(e){if(current()){favorite.disabled=true;favorite.textContent='Favoritstatus ikke tilgængelig';personal.replaceChildren(el('p','subtle','Kogebøger kunne ikke hentes.'),button('Prøv igen',loadPersonal));if(e.status===401)reportError(e);}}
   }
   favorite.addEventListener('click',async()=>{const was=favorite.getAttribute('aria-pressed')==='true';favorite.disabled=true;try{await call('/favorites/'+r.id,was?'DELETE':'PUT');if(current()){favorite.textContent=was?'♡ Gem som favorit':'♥ Gemt som favorit';favorite.setAttribute('aria-pressed',String(!was));notify(was?'Fjernet fra favoritter':'Gemt som favorit');}}catch(e){reportError(e);}finally{favorite.disabled=false;}});

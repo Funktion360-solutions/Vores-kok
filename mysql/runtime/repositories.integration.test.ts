@@ -194,6 +194,11 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     await books.setFavorite(db,b,h,created.id,true);
     assert.equal((await books.listFavorites(db,b,h)).length,1);
     assert.deepEqual(await books.listFavorites(db,a,h),[]);
+    const personalB=await books.recipeCollectionState(db,b,h,created.id);
+    assert.equal(personalB.favorite,true);
+    assert.deepEqual(personalB.collections,[{id:book.id,name:'Italienske aftener',saved:true}]);
+    assert.deepEqual(await books.recipeCollectionState(db,a,h,created.id),{favorite:false,collections:[]});
+    await assert.rejects(books.recipeCollectionState(db,a,other,created.id),{status:404});
     await books.deleteCollection(db,b,h,book.id);
     assert.equal((await books.listFavorites(db,b,h)).length,1);
     const retained=await books.createCollection(db,b,h,{name:'Arkivtest'});
