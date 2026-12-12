@@ -9,7 +9,7 @@ test('synthetic provider contract retains timing, category, sections and exact q
  assert.equal(r.key,'fixture:1');assert.equal(r.access,'synthetic_only');
  assert.equal(r.ingredients[0].quantity,'400.0000');assert.equal(r.ingredients[1].section,'Sauce');
  assert.equal(r.timing.semantics,'kitchen_and_waiting');assert.equal(r.timing.total_minutes,25);
- assert.equal(r.categories[0].id,'1');assert.equal(r.steps[0].body,'Kog pastaen.');
+ assert.equal(r.categories[0].id,'1');assert.equal(r.steps[0].body,'Kog pastaen i 8–10 minutter.');
 });
 test('Mambeno-shaped synthetic data has separate identity and remains rights-blocked',()=>{
  const r=normalizeProviderRecipe(external(),'mambeno');

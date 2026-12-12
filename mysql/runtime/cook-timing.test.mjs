@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {timingOverview,timerProgress,finishedTimerMessage} from './ui/cook-timing.js';
+import {cookingPreview} from './catalog-cooking-preview.mjs';
+const timing={semantics:'kitchen_and_waiting',first_minutes:10,second_minutes:15,total_minutes:25};
+const recipe={format:'vk-common-recipe-v1',source:'fixture',access:'synthetic_only',key:'fixture:1',title:'DEMO',servings:4,timing,ingredients:[],steps:[{body:'Kog pastaen.',section:null,timer_seconds:null}]};
+test('provider estimates preserve kitchen and waiting semantics',()=>{assert.deepEqual(timingOverview(timing),[{label:'Køkkentid',minutes:10},{label:'Ventetid',minutes:15},{label:'Samlet tid',minutes:25}]);});
+test('unknown differs from explicit zero and invalid values are not guessed',()=>{assert.deepEqual(timingOverview({semantics:'prep_and_cook',first_minutes:0,second_minutes:null,total_minutes:-1}),[{label:'Forberedelse',minutes:0},{label:'Tilberedning',minutes:null},{label:'Samlet tid',minutes:null}]);assert.equal(timingOverview({semantics:'unknown'}),null);assert.equal(timingOverview(null),null);});
+test('cooking preview retains time semantics across portion changes, without creating step timers',()=>{const p=cookingPreview(recipe,6);assert.deepEqual(p.timing,timing);assert.notEqual(p.timing,timing);assert.equal(p.steps[0].timer_seconds,null);assert.equal(p.servings,6);assert.deepEqual(cookingPreview(recipe,2).timing,p.timing);});
+test('progress measures elapsed time and handles completed or paused snapshots',()=>{assert.deepEqual(timerProgress({total:120,remaining:90,endsAt:null}),{max:120,value:30});assert.deepEqual(timerProgress({total:120,remaining:0,done:true}),{max:120,value:120});assert.deepEqual(timerProgress({total:120,remaining:120}),{max:120,value:0});for(const t of [null,{total:0,remaining:0},{total:10,remaining:11},{total:10,remaining:-1}])assert.equal(timerProgress(t),null);});
+test('completion message includes every timer completed on the same tick',()=>{assert.equal(finishedTimerMessage([]),'');assert.equal(finishedTimerMessage(['Pasta']),'Timer færdig: Pasta');assert.equal(finishedTimerMessage(['Pasta','Ovn']),'Timere færdige: Pasta · Ovn');});

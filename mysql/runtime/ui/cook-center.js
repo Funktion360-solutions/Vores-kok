@@ -1,3 +1,4 @@
+import {timingOverview,timerProgress,finishedTimerMessage} from './cook-timing.js';
 import {newTimer,tickTimer,toggleTimer,formatClock,moveStep,timerSuggestions,MAX_SECONDS} from './cook-state.js';
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
 const append=(p,...children)=>{p.append(...children.filter(Boolean));return p;};
@@ -15,7 +16,9 @@ export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}
  append(header,button('Tilbage til opskrift',leave),append(el('div','cook-title'),el('p','eyebrow',contextLabel||'COOKING CENTER'),el('h1','',recipe.title)),portionForm);
  append(main,sidebar,stage);append(timersPanel,append(el('div','row'),el('h2','','Mine timere'),soundButton),el('p','subtle','Timere virker i denne åbne køkkentilstand. Lyd i baggrunden er ikke garanteret.'),timerRows);
  const minutes=el('input');minutes.type='number';minutes.min='1';minutes.max=String(MAX_SECONDS/60);minutes.required=true;minutes.value='5';const label=el('input');label.maxLength=80;label.placeholder='Fx ovn';const custom=append(el('form','inline'),append(el('label','','Navn (valgfrit)'),label),append(el('label','','Minutter'),minutes));const customButton=el('button','primary','Start timer');customButton.type='submit';custom.append(customButton);timersPanel.append(custom);
- append(shell,header,progress,status,main,timersPanel,append(el('div','cook-tools'),wakeButton,wakeInfo),announcer,el('p','subtle','Afkrydsninger og timere er midlertidige. Lageret ændres ikke automatisk.'));root.replaceChildren(shell);
+ const estimates=timingOverview(recipe.timing);
+ const timingPanel=estimates?append(el('section','card'),el('h2','','Forventet tidsforbrug'),append(el('div','grid'),...estimates.map(t=>append(el('div','stack'),el('p','subtle',t.label),el('strong','metric',t.minutes===null?'Ikke angivet':t.minutes+' min.')))),el('p','subtle','Tidsestimater fra opskriften. De starter ikke timere og omregnes ikke automatisk efter portioner.')):null;
+ append(shell,header,timingPanel,progress,status,main,timersPanel,append(el('div','cook-tools'),wakeButton,wakeInfo),announcer,el('p','subtle','Afkrydsninger og timere er midlertidige. Lageret ændres ikke automatisk.'));root.replaceChildren(shell);
  function updateWake(){wakeButton.textContent=wakeWanted?'Tillad skærmslukning':'Hold skærmen tændt';wakeInfo.textContent=wake&&!wake.released?'Skærmen holdes tændt.':wakeWanted?'Skærmlås er ikke aktiv; enheden kan gå i dvale.':'';}
  async function acquireWake(){
   if(disposed||!wakeWanted||wakePending||wake&&!wake.released)return;
@@ -52,15 +55,16 @@ export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}
   if(focus)stepTitle.focus();
  }
  function tick(){
-  if(disposed)return;let completed=false;
-  timers=timers.map(t=>{const next=tickTimer(t,Date.now());if(next.done&&!t.done){completed=true;announcer.textContent='Timer færdig: '+next.label;}return next;});
-  if(completed)beep();
-  for(const t of timers){const row=timerRows.querySelector('[data-timer="'+t.id+'"]');if(!row)continue;row.querySelector('output').textContent=formatClock(t.remaining);row.classList.toggle('timer-done',t.done);row.querySelector('.timer-state').textContent=t.done?'Færdig':t.endsAt===null?'Pauset':'Kører';const toggle=row.querySelector('.timer-toggle');toggle.disabled=t.done;toggle.textContent=t.endsAt===null?'Fortsæt':'Pause';}
+  if(disposed)return;const completed=[],now=Date.now();
+  timers=timers.map(t=>{const next=tickTimer(t,now);if(next.done&&!t.done)completed.push(next.label);return next;});
+  if(completed.length){announcer.textContent=finishedTimerMessage(completed);beep();}
+  for(const t of timers){const row=timerRows.querySelector('[data-timer="'+t.id+'"]');if(!row)continue;row.querySelector('output').textContent=formatClock(t.remaining);row.classList.toggle('timer-done',t.done);row.querySelector('.timer-state').textContent=t.done?'Færdig':t.endsAt===null?'Pauset':'Kører';const toggle=row.querySelector('.timer-toggle');toggle.disabled=t.done;toggle.textContent=t.done?'Færdig':t.endsAt===null?'Fortsæt':'Pause';const bar=row.querySelector('progress'),p=timerProgress(t);if(p){bar.max=p.max;bar.value=p.value;}row.querySelector('.timer-repeat').hidden=!t.done;}
  }
  function renderTimers(){
   timerRows.replaceChildren(...timers.map(t=>{const row=el('div','timer-card');row.dataset.timer=t.id;const toggle=button('Pause',()=>{timers=timers.map(x=>x.id===t.id?toggleTimer(x,Date.now()):x);tick();},'secondary timer-toggle');
    const out=el('output','timer-clock',formatClock(t.remaining));out.setAttribute('aria-label','Resterende tid for '+t.label);
-   return append(row,el('strong','',t.label),out,el('span','subtle timer-state'),append(el('div','row'),toggle,button('Fjern',()=>{timers=timers.filter(x=>x.id!==t.id);renderTimers();})));}));
+   const bar=el('progress','cook-progress');bar.setAttribute('aria-label','Forløbet tid for '+t.label);const repeat=button('Gentag',()=>{timers=timers.map(x=>x.id===t.id&&x.done?newTimer(x.id,x.label,x.total,Date.now()):x);renderTimers();},'secondary timer-repeat');repeat.hidden=!t.done;
+   return append(row,el('strong','',t.label),out,bar,el('span','subtle timer-state'),append(el('div','row'),toggle,repeat,button('Fjern',()=>{timers=timers.filter(x=>x.id!==t.id);renderTimers();})));}));
   if(!timers.length)timerRows.append(el('p','empty','Ingen timere endnu.'));tick();
  }
  function start(seconds,name){if(timers.length>=20){announcer.textContent='Maksimalt 20 timere. Fjern en timer først.';return;}try{timers.push(newTimer('t'+(++counter),name,seconds,Date.now()));renderTimers();}catch{announcer.textContent='Vælg en gyldig varighed.';}}

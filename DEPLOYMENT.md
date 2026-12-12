@@ -117,6 +117,10 @@ Existing combined installer includes catalog-portion-preview.test.mjs. After rol
 
 Combined installer includes catalog-cooking-preview.test.mjs and syntax check. After rollout verify Opskrifter → Åbn testkatalog → DEMO – Citronpasta → Beregn 6 portioner → Start Cooking Center: 600 g pasta, unique ingredient checkboxes, step navigation, change to 2 portions (200 g pasta), reset ingredient checks, temporary timers and back navigation. Verify explicit test label, no Homey panel, nonowner denial, no saved recipe or household mutations. Return to detail restores original portions. Browser and integrated route test pending local acceptance. No new schema or initialization.
 
+## D.7C preparation times and kitchen timers
+
+Combined installer includes cook-timing.test.mjs and syntax check. In local browser open DEMO – Citronpasta in Cooking Center: verify 10 min kitchen, 15 min waiting and 25 min total; scaling portions must retain estimates. First step suggests 10 minutes from the explicit 8–10 minute text and requires manual start. Test pause/resume, elapsed progress, simultaneous completion announcement, repeat finished timer and cleanup when leaving. No background alarm guarantee. Verify regular saved-recipe Cooking Center still works, new cook-timing.js asset loads, and updated common-recipe test passes. No new configuration or initialization.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

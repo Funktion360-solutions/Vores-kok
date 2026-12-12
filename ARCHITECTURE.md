@@ -60,3 +60,6 @@ D.7A: owner-scoped synthetic catalog detail can return a separate read-only port
 
 
 D.7B: existing owner-only fixture detail returns a separate cooking_preview projection, preserving namespaced IDs and stable source snapshot hash across portion changes. Existing single-recipe Cooking Center consumes it with explicit synthetic context and without Homey. Manual amounts flagged, no household storage or catalog access grant. Existing session and server permissions remain authoritative.
+
+
+D.7C: fixture cooking projection preserves canonical timing object and source semantics; browser estimates are descriptive, not step durations. Existing single-recipe timer engine retains absolute deadlines and temporary lifetime; timer progress and simultaneous completion announcements are derived without changing timer duration. Completed timers can be repeated manually. No device or background execution guarantee.
