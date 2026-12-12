@@ -287,7 +287,27 @@ async function go(next,detail){
     const r=await call('/offers/compare/'+detail,'POST',{as_of:date.input.value,include_membership:member.checked});if(!current())return;
     comparePanel.replaceChildren(el('strong','metric',currency(r.estimated_total_ore)),el('p','subtle',r.matched_count+' af '+r.open_count+' åbne varer matchet · '+r.unmatched_count+' uden sammenlignelig pris. Kun delsum, ikke fuld indkøbspris.'),list(r.stores,s=>item(s.store,'Beregnet indkøb',el('strong','',currency(s.total_ore))),'Ingen match.'),...r.rows.map(row=>card(row.name,row.candidates.length?list(row.candidates,o=>item(o.store,o.packs+' hele pakker à '+o.quantity+' '+o.unit+(o.membership?' · medlemskrav':'')+' · til '+fmtDate(o.valid_to),el('strong','',currency(o.total_ore))),''):el('p','subtle',row.reason==='quantity_or_unit_unknown'?'Mængde eller enhed mangler.':'Ingen præcist matchende tilbud.'))));
   },'Beregn tilbud');
-  nodes=[heading('Indkøbsliste',rows.filter(r=>r.checked).length+' af '+rows.length+' varer købt',button('Alle lister',()=>go('shopping'))),card('Varer',rows.length?grouped:empty('Listen er tom.'),canWrite(h)?form([name.node,amount.node,unit.node],async()=>{await save('/shopping-lists/'+detail+'/items','POST',{name:name.input.value,quantity:amount.input.value||null,unit:unit.input.value||null});refresh();},'Tilføj vare'):null),card('Registrerede prisestimater',el('strong','metric',currency(prices.known_total_ore)),el('p','subtle',prices.priced_count+' af '+prices.open_count+' åbne varer prissat. Ikke livepriser.')),card('Tilbudsoptimering',el('p','subtle','Sammenligner eksakte varenavne og kompatible enheder. Beregner hele pakker; lager, transport, købsgrænser og andre rabatter er ikke medregnet.'),compareForm,comparePanel,button('Registrér tilbud',()=>go('offers')))];
+  const mergePanel=el('div','stack');
+  const mergeCard=canWrite(h)?card('Saml ens varer',el('p','subtle','Kun åbne varer med ens navn, kategori og kompatible, kendte enheder kan samles. Afkrydsede varer, noter, registrerede priser og ukendte mængder bevares.'),
+   button('Find varer der kan samles',async e=>{
+    const b=e.currentTarget;b.disabled=true;mergePanel.replaceChildren(el('p','subtle','Kontrollerer listen…'));
+    try{
+     const p=await call('/shopping-lists/'+detail+'/merge/preview','POST',{});if(!current())return;
+     if(!p.groups.length){mergePanel.replaceChildren(empty('Ingen varelinjer kan samles sikkert.'));return;}
+     const choices=p.groups.map(g=>{
+      const check=el('input');check.type='checkbox';check.checked=true;
+      return {id:g.keep_id,check,node:append(el('label','merge-choice'),check,append(el('div','stack'),el('strong','',g.name),el('span','subtle',g.originals.map(i=>qty(i.quantity,i.unit)).join(' + ')),el('strong','','Samlet: '+qty(g.quantity,g.unit))))};
+     });
+     mergePanel.replaceChildren(...choices.map(x=>x.node),button('Godkend valgte sammenlægninger',async e=>{
+      const selected=choices.filter(x=>x.check.checked).map(x=>x.id);if(!selected.length){notify('Vælg mindst én sammenlægning.');return;}
+      if(!confirm('Saml '+selected.length+' varegrupper? De erstattede varelinjer fjernes.'))return;
+      const approve=e.currentTarget;approve.disabled=true;
+      try{const result=await call('/shopping-lists/'+detail+'/merge/approve','POST',{expected_preview:p.signature,keep_ids:selected,confirm:true});if(current()){notify(result.removed+' overflødige varelinjer samlet');refresh();}}
+      catch(e){if(current()){if(e.status===401)welcome(message(e),true);else{mergePanel.replaceChildren(el('p','error','Listen kunne ikke samles. Find forslag igen.'));notify(message(e));}}}finally{approve.disabled=false;}
+     },'primary'));
+    }catch(e){if(current()){if(e.status===401)welcome(message(e),true);else mergePanel.replaceChildren(el('p','error',message(e)));}}finally{b.disabled=false;}
+   }),mergePanel):null;
+  nodes=[heading('Indkøbsliste',rows.filter(r=>r.checked).length+' af '+rows.length+' varer købt',button('Alle lister',()=>go('shopping'))),card('Varer',rows.length?grouped:empty('Listen er tom.'),canWrite(h)?form([name.node,amount.node,unit.node],async()=>{await save('/shopping-lists/'+detail+'/items','POST',{name:name.input.value,quantity:amount.input.value||null,unit:unit.input.value||null});refresh();},'Tilføj vare'):null),mergeCard,card('Registrerede prisestimater',el('strong','metric',currency(prices.known_total_ore)),el('p','subtle',prices.priced_count+' af '+prices.open_count+' åbne varer prissat. Ikke livepriser.')),card('Tilbudsoptimering',el('p','subtle','Sammenligner eksakte varenavne og kompatible enheder. Beregner hele pakker; lager, transport, købsgrænser og andre rabatter er ikke medregnet.'),compareForm,comparePanel,button('Registrér tilbud',()=>go('offers')))];
  }else if(next==='shopping'){
   const rows=await call('/shopping-lists'),name=field('Listens navn','text','',{required:true,maxLength:100});
   nodes=[heading('Indkøb','Familiens fælles indkøbslister.'),card('Aktive lister',list(rows,r=>item(r.name,'',button('Åbn',()=>go('shopping',r.id))),'Ingen indkøbslister endnu.')),canWrite(h)?card('Ny indkøbsliste',form([name.node],async()=>{const r=await call('/shopping-lists','POST',{name:name.input.value});if(current())go('shopping',r.id);},'Opret liste')):null];

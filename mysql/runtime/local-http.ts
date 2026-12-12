@@ -17,7 +17,7 @@ export type HouseholdAction='members'|'rename'|'invites'|'invite-create'|'invite
 export type CookbookAction='list'|'create'|'update'|'delete'|'items'|'item-add'|'item-remove'|'favorites'|'favorite-add'|'favorite-remove';
 export type HeritageAction='people'|'person-save'|'person-delete'|'stories'|'story-save'|'story-delete'|'notes'|'note-save'|'note-delete';
 export type MealAction='create'|'update'|'delete'|'copy-week';
-export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'|'edit-item'|'delete-item'|'check-item'|'preview-plan'|'generate-list';
+export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'|'edit-item'|'delete-item'|'check-item'|'preview-plan'|'generate-list'|'preview-merge'|'approve-merge';
 export type PantryAction='locations'|'location-save'|'location-delete'|'item-create'|'item-update'|'item-consume'|'item-delete'|'expiry';
 export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
 export type ProviderAction='search'|'preview'|'import';
@@ -384,6 +384,13 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
         }
       }
       if(deps.shopping){
+        const merge=/^\/api\/households\/([^/]+)\/shopping-lists\/([^/]+)\/merge\/(preview|approve)$/.exec(url.pathname);
+        if(merge){
+          if(req.method!=='POST')return json(res,405,{error:'method_not_allowed'});
+          if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          if(!uuidPattern.test(merge[1])||!uuidPattern.test(merge[2])||url.search)return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.shopping(actor,merge[3]==='preview'?'preview-merge':'approve-merge',merge[1],merge[2],undefined,await body(req))});
+        }
         const m=/^\/api\/households\/([^/]+)\/shopping-lists(?:\/([^/]+)(?:\/items(?:\/([^/]+)(\/checked)?)?)?)?$/.exec(url.pathname);
         if(m){
           const [,h,l,i,checked]=m,items=l&&url.pathname.startsWith('/api/households/'+h+'/shopping-lists/'+l+'/items');

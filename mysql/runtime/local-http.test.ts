@@ -128,6 +128,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(documentEndpoint,docReq)).status,403);
    const docRes=await call(documentEndpoint,{...docReq,headers:{...docReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(docRes.status,201);assert.equal((await docRes.json()).data.action,'save-document');
+   const mergeEndpoint=shoppingEndpoint+'/00000000-0000-4000-8000-000000000083/merge';
+   assert.equal((await call(mergeEndpoint+'/preview',shoppingReq)).status,403);
+   const mergeReq={...shoppingReq,headers:{...shoppingReq.headers,origin:LOCAL_ORIGIN},body:'{}'};
+   const mergePreview=await call(mergeEndpoint+'/preview',mergeReq);assert.equal(mergePreview.status,200);assert.equal((await mergePreview.json()).data.action,'preview-merge');
+   const mergeApprove=await call(mergeEndpoint+'/approve',mergeReq);assert.equal(mergeApprove.status,200);assert.equal((await mergeApprove.json()).data.action,'approve-merge');
    const shoppingRecipeEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000090/shopping';
    const shoppingRequest={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'};
    assert.equal((await call(shoppingRecipeEndpoint+'/preview',shoppingRequest)).status,403);

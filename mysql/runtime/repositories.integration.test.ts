@@ -313,6 +313,23 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     assert.equal(appended.filter(x=>x.name==='Pasta').length,2);
     await assert.rejects(shopping.appendRecipeShopping(db,a,h,shoppingRecipe.id,appendOptions),{status:409});
     assert.equal((await listShoppingItems(db,a,h,newList.id)).length,4);
+
+    const flour1=await shopping.addItem(db,a,h,newList.id,{name:'Mel',quantity:'500',unit_code:'g'});
+    await shopping.addItem(db,a,h,newList.id,{name:'mel',quantity:'1',unit_code:'kg'});
+    const noted=await shopping.addItem(db,a,h,newList.id,{name:'Mel',quantity:'2',unit_code:'kg',note:'Specialmel'});
+    const merge=await shopping.previewShoppingMerge(db,b,h,newList.id,{});
+    const flour=merge.groups.find(g=>g.keep_id===flour1.id)!;
+    assert.equal(flour.quantity,'1.5000');assert.equal(flour.unit_code,'kg');assert.equal(flour.remove_ids.length,1);
+    assert.ok(!flour.remove_ids.includes(noted.id));
+    const approve={expected_preview:merge.signature,keep_ids:[flour.keep_id],confirm:true};
+    await assert.rejects(shopping.approveShoppingMerge(db,b,h,newList.id,approve),{status:403});
+    await assert.rejects(shopping.approveShoppingMerge(db,a,other,newList.id,approve),{status:404});
+    await assert.rejects(shopping.approveShoppingMerge(db,a,h,newList.id,{...approve,expected_preview:'v1:'+'0'.repeat(64)}),{status:409});
+    assert.equal((await shopping.approveShoppingMerge(db,a,h,newList.id,approve)).removed,1);
+    const mergedRows=await listShoppingItems(db,a,h,newList.id);
+    assert.equal(mergedRows.find(i=>i.id===flour1.id)?.quantity,'1.5000');
+    assert.equal(mergedRows.find(i=>i.id===noted.id)?.quantity,'2.0000');
+    await assert.rejects(shopping.approveShoppingMerge(db,a,h,newList.id,approve),{status:409});
     await shopping.archiveList(db,a,h,newList.id);
     const net=await shopping.previewPlan(db,b,h,{from:'2026-12-28',to:'2027-01-03',subtract_pantry:true});
     assert.equal(net.items.find(x=>x.name==='Pasta')?.quantity,'550.0000');

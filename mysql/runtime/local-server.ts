@@ -110,6 +110,8 @@ try {
         case 'check-item':return shopping.checkItem(db,actor,h,l!,i!,body);
         case 'preview-plan':return shopping.previewPlan(db,actor,h,body);
         case 'generate-list':return shopping.generateList(db,actor,h,body);
+        case 'preview-merge':return shopping.previewShoppingMerge(db,actor,h,l!,body);
+        case 'approve-merge':return shopping.approveShoppingMerge(db,actor,h,l!,body);
       }
     },
     meal:(actor,action,h,target,body)=>{

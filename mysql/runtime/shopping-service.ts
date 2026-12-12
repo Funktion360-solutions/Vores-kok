@@ -1,3 +1,4 @@
+import {mergeSuggestions,type MergeRow} from './shopping-merge.ts';
 import {randomUUID,createHash} from 'node:crypto';
 import type {Pool,PoolConnection,RowDataPacket} from 'mysql2/promise';
 import {RecipeError} from './recipe-service.ts';
@@ -217,5 +218,42 @@ export async function appendRecipeShopping(db:Pool,a:string,h:string,r:string,in
   for(const [index,item] of result.items.entries())await insertItem(conn,a,h,l,ids[index],item,start+index);
   await touch(conn,h,l);
   return {id:l,added:result.items.length,operation_id:v.operation_id,items:result.items};
+ });
+}
+
+async function mergePreview(conn:PoolConnection,h:string,l:string){
+ await listExists(conn,h,l);
+ const [rows]=await conn.execute<RowDataPacket[]>(`SELECT i.id,i.name,i.quantity,i.unit,i.unit_code,i.category,i.note,i.checked,i.position,i.source_recipe_ids,
+ DATE_FORMAT(i.updated_at,'%Y-%m-%d %H:%i:%s.%f') AS updated_at,
+ EXISTS(SELECT 1 FROM vk_shopping_prices p WHERE p.item_id=i.id AND p.household_id=i.household_id) AS priced
+ FROM shopping_list_items i WHERE i.household_id=? AND i.list_id=? ORDER BY i.position,i.id LIMIT 501`,[h,l]);
+ if(rows.length>500)throw fail(409,'item_limit');
+ const groups=mergeSuggestions(rows as MergeRow[]);
+ const signature='v1:'+createHash('sha256').update(JSON.stringify(['merge-v1',h,l,rows,groups])).digest('hex');
+ return {groups,signature,original_count:rows.length};
+}
+export async function previewShoppingMerge(db:Pool,a:string,h:string,l:string,input:unknown){
+ obj(input,[]);return locked(db,a,h,false,conn=>mergePreview(conn,h,l));
+}
+export function mergeApproval(input:unknown){
+ const v=obj(input,['expected_preview','keep_ids','confirm']);
+ if(v.confirm!==true||typeof v.expected_preview!=='string'||!/^v1:[a-f0-9]{64}$/.test(v.expected_preview)||!Array.isArray(v.keep_ids)||v.keep_ids.length<1||v.keep_ids.length>250)throw invalid();
+ const keep_ids=v.keep_ids.map(id);if(new Set(keep_ids).size!==keep_ids.length)throw invalid();
+ return {expected_preview:v.expected_preview,keep_ids};
+}
+export async function approveShoppingMerge(db:Pool,a:string,h:string,l:string,input:unknown){
+ const v=mergeApproval(input);
+ return locked(db,a,h,true,async conn=>{
+  const preview=await mergePreview(conn,h,l);
+  if(preview.signature!==v.expected_preview)throw fail(409,'shopping_preview_changed');
+  const groups=preview.groups.filter(g=>v.keep_ids.includes(g.keep_id));
+  if(groups.length!==v.keep_ids.length)throw invalid();
+  let removed=0;
+  for(const g of groups){
+   await unitExists(conn,g.unit_code);
+   await conn.execute('UPDATE shopping_list_items SET quantity=?,unit=?,unit_code=?,source_recipe_ids=?,updated_at=UTC_TIMESTAMP(6) WHERE household_id=? AND list_id=? AND id=?',[g.quantity,g.unit,g.unit_code,JSON.stringify(g.source_recipe_ids),h,l,g.keep_id]);
+   for(const i of g.remove_ids){await conn.execute('DELETE FROM shopping_list_items WHERE household_id=? AND list_id=? AND id=?',[h,l,i]);removed++;}
+  }
+  await touch(conn,h,l);return {id:l,merged:groups.length,removed};
  });
 }
