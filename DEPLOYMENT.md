@@ -105,6 +105,10 @@ Combined installer runs provider-key-lifecycle-rehearsal.test.mjs via test:membe
 
 The combined installer includes verification and renewal tests in test:membership. Existing membership.sqlite schema remains unchanged. After rollout, Min konto displays a renewal warning in the final seven days of a valid local approval. An explicitly enabled reviewer can renew another account in Management Center using a newly checked membership and evidence reference distinct from the current stored reference. Trusted OS CLI supports `npm run membership -- renew ACTOR REV VALID_UNTIL_UTC EVIDENCE_UUID` in the runtime directory; optional only, never automatic, no real record mutation during installer. Validity must extend current expiry and remain within 30 days from review. Old revisions become stale. Test with disposable accounts/register only; browser/CLI acceptance pending. Upstream verification remains unconnected, no actual key grant. Do not initialize register again.
 
+## D.6.9 combined verification hardening
+
+The existing pinned combined installer now uses the extended `catalog:verify-deployment` script after restart. Require health/database ok, identity discovery verified at startup, `asset_sha256`, `management_asset_sha256`, `stylesheet_sha256` matching the three checked-out browser assets and `anonymous_routes_denied: 8`. This is a read-only local probe without cookies; it does not demonstrate authenticated functionality or running backend SHA. In browser, test role denial from list refresh, case open and review submit, ensure protected content clears, check pagination/filter clears case, repeated review clicks do not submit concurrently, and verify manual approval/renewal with disposable test accounts. No new configuration or production data writes by installer. Do not initialize membership register again. Full local acceptance pending.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

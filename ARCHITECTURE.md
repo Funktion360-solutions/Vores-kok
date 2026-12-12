@@ -51,3 +51,6 @@ Product owner chose one centrally operated companion API with individually issue
 [Mac service](docs/v2/f3-macos-service.md) · [Server Manager](docs/v2/f3-server-manager.md) · [Mambeno 0.4.1](docs/v2/f4-mambeno-macos-service.md) · [Recipe library](docs/v2/f4-recipe-library.md) · [Recipe details](docs/v2/f4-recipe-detail.md) · [Shopping merge](docs/v2/f4-shopping-merge.md).
 
 Update on actual architectural changes; preserve legacy documentation as historical context.
+
+
+D.6.9: Management Center clears protected list/case and invalidates outstanding UI responses on observed authorization denial; server endpoints remain authoritative. Review submissions serialized in each view. Deployment verification matches three served UI assets to checkout and checks eight anonymous denials; neither substitutes for authenticated browser/role acceptance or proof of backend SHA. No additional authorization grants.
