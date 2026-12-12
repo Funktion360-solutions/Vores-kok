@@ -63,3 +63,6 @@ D.7B: existing owner-only fixture detail returns a separate cooking_preview proj
 
 
 D.7C: fixture cooking projection preserves canonical timing object and source semantics; browser estimates are descriptive, not step durations. Existing single-recipe timer engine retains absolute deadlines and temporary lifetime; timer progress and simultaneous completion announcements are derived without changing timer duration. Completed timers can be repeated manually. No device or background execution guarantee.
+
+
+D.7D: the owner-scoped fixture catalog delegates discovery to a pure fixture-only projection, with multiword AND search and category counts before category selection. Applied filters and page remain in transient navigation state, not persistent history. No additional permission, real provider transport or catalog storage.

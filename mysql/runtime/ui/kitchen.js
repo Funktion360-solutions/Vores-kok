@@ -72,7 +72,7 @@ async function go(next,detail){
   }
   const recipe=await loadCooking(target);if(!current())return;
   $('layout').classList.add('cooking');
-  cookCleanup=mountCooking(root,recipe,{scale:loadCooking,exit:()=>go('catalog-demo',key),contextLabel:'COOKING CENTER · TESTOPSKRIFT',onError:e=>{if(!current())return;if(e.status===401)welcome(message(e),true);else if(e.status===403||e.status===404){closeCooking();void go('recipes');notify('Testopskriften er ikke længere tilgængelig.');}else notify(message(e));}});
+  cookCleanup=mountCooking(root,recipe,{scale:loadCooking,exit:()=>go('catalog-demo',{key,browse:detail?.browse}),contextLabel:'COOKING CENTER · TESTOPSKRIFT',onError:e=>{if(!current())return;if(e.status===401)welcome(message(e),true);else if(e.status===403||e.status===404){closeCooking();void go('recipes');notify('Testopskriften er ikke længere tilgængelig.');}else notify(message(e));}});
   return;
  }else if(next==='cook'){
   const recipe=await call('/recipes/'+encodeURIComponent(detail));
@@ -238,8 +238,9 @@ async function go(next,detail){
  }else if(next==='catalog-demo'){
   if(h.role!=='owner')throw new ApiError(403,'forbidden');
   const back=button('Tilbage til opskrifter',()=>go('recipes'));
-  if(detail){
-   const endpoint='/recipe-provider/catalog-demo/'+detail;
+  const key=typeof detail==='string'?detail:detail?.key,browse=detail?.browse??null;
+  if(key){
+   const endpoint='/recipe-provider/catalog-demo/'+key;
    const data=await call(endpoint),r=data.recipe;
    let selectedPortions=r.servings??null;
    const portions=field('Ønskede portioner','number',r.servings??'',{min:1,max:1000,step:1,required:true}),portionResult=el('div','stack');
@@ -253,29 +254,38 @@ async function go(next,detail){
      portionResult.replaceChildren(el('p','copy',p.base_servings+' → '+p.target_servings+' portioner'),list(p.items,i=>item(i.name,[i.section,i.status==='manual_review'?[i.original_amount,i.unit].filter(Boolean).join(' '):(i.quantity_max===null?qty(i.quantity,i.unit):qty(i.quantity,'')+'–'+qty(i.quantity_max,i.unit)),i.status==='manual_review'?'Original mængde · kontrollér manuelt':i.status==='fixed'?'Uændret mængde':'Beregnet mængde'].filter(Boolean).join(' · ')),'Ingen ingredienser.'),p.manual_review_count?el('p','subtle',p.manual_review_count+' ingredienser kræver manuel kontrol.'):null);
     }catch(e){if(current()){portionResult.replaceChildren();throw e;}}
    },'Beregn mængder'),portionResult):card('Portionsberegning',el('p','subtle','Grundportionerne er ukendte. Beregning er ikke tilgængelig.'));
-   nodes=[heading(r.title,'Syntetisk testopskrift · ikke Mambeno-indhold',append(el('div','row'),button('Tilbage til testkatalog',()=>go('catalog-demo')),button('Start Cooking Center',()=>go('catalog-cook',{key:detail,target:selectedPortions}),'primary'))),card('Om opskriften',el('p','copy',r.description||''),el('p','subtle',[r.servings?r.servings+' portioner':'',r.timing.first_minutes==null?'':r.timing.first_minutes+' min. køkkentid',r.timing.second_minutes==null?'':r.timing.second_minutes+' min. ventetid'].filter(Boolean).join(' · '))),card('Ingredienser',list(r.ingredients,i=>item(i.name,[i.section,i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen ingredienser.')),portionPanel,card('Fremgangsmåde',...r.steps.map((s,i)=>item('Trin '+(i+1),s.body))),card('Kilde og adgang',el('p','copy','Syntetiske testdata. Kan ikke importeres, gemmes eller deles fra dette katalog.'),back)];
+   nodes=[heading(r.title,'Syntetisk testopskrift · ikke Mambeno-indhold',append(el('div','row'),button('Tilbage til testkatalog',()=>go('catalog-demo',{browse})),button('Start Cooking Center',()=>go('catalog-cook',{key,target:selectedPortions,browse}),'primary'))),card('Om opskriften',el('p','copy',r.description||''),el('p','subtle',[r.servings?r.servings+' portioner':'',r.timing.first_minutes==null?'':r.timing.first_minutes+' min. køkkentid',r.timing.second_minutes==null?'':r.timing.second_minutes+' min. ventetid'].filter(Boolean).join(' · '))),card('Ingredienser',list(r.ingredients,i=>item(i.name,[i.section,i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen ingredienser.')),portionPanel,card('Fremgangsmåde',...r.steps.map((s,i)=>item('Trin '+(i+1),s.body))),card('Kilde og adgang',el('p','copy','Syntetiske testdata. Kan ikke importeres, gemmes eller deles fra dette katalog.'),back)];
   }else{
-   const q=field('Søg i testkatalog','search','',{maxLength:100}),ingredient=field('Ingrediens','search','',{maxLength:100}),minutes=field('Maks. minutter','number','',{min:1,max:40320}),category=el('select'),sort=el('select'),grid=el('div','grid'),summary=el('p','muted');
+   const defaults={q:'',ingredient:'',category:'',max_minutes:'',sort:'title',page:1};
+   let applied={...defaults,...browse},busy=false;
+   const q=field('Søg i testkatalog','search',applied.q,{maxLength:100}),ingredient=field('Ingredienser – alle søgeord','search',applied.ingredient,{maxLength:100}),minutes=field('Maks. minutter','number',applied.max_minutes,{min:1,max:40320}),category=el('select'),sort=el('select'),grid=el('div','grid'),summary=el('p','muted'),facets=el('div','row'),active=el('p','subtle');
    summary.setAttribute('role','status');
-   for(const [v,t] of [['title','Titel A–Å'],['time','Korteste tid'],['recent','Senest opdateret']]){const o=el('option','',t);o.value=v;sort.append(o);}
-   let page=1,busy=false;
-   const previous=button('Forrige',()=>load(page-1)),following=button('Næste',()=>load(page+1));
+   for(const [v,t] of [['title','Titel A–Å'],['time','Korteste tid'],['recent','Senest opdateret']]){const o=el('option','',t);o.value=v;sort.append(o);}sort.value=applied.sort;
+   const initialCategory=el('option','','Alle kategorier');initialCategory.value=applied.category;category.append(initialCategory);
+   const fields=[q.input,ingredient.input,minutes.input,category,sort];
+   const draft=()=>({q:q.input.value,ingredient:ingredient.input.value,category:category.value,max_minutes:minutes.input.value,sort:sort.value,page:1});
+   const previous=button('Forrige',()=>load({...applied,page:applied.page-1})),following=button('Næste',()=>load({...applied,page:applied.page+1}));
    previous.disabled=following.disabled=true;
-   async function load(n){
-    if(busy||!current())return;busy=true;previous.disabled=following.disabled=true;summary.textContent='Søger i testkatalog…';grid.replaceChildren();
+   async function load(requested){
+    if(busy||!current())return;busy=true;previous.disabled=following.disabled=true;fields.forEach(f=>f.disabled=true);summary.textContent='Søger i testkatalog…';grid.replaceChildren();facets.replaceChildren();active.textContent='';
     try{
-     const params=new URLSearchParams({q:q.input.value,ingredient:ingredient.input.value,category:category.value,max_minutes:minutes.input.value,sort:sort.value,page:String(n),page_size:'12'});
+     const params=new URLSearchParams({...requested,page:String(requested.page),page_size:'12'});
      const data=await call('/recipe-provider/catalog-demo?'+params);if(!current())return;
-     const selected=category.value;category.replaceChildren();for(const [v,t] of [['','Alle kategorier'],...data.categories.map(c=>[c.id,c.name])]){const o=el('option','',t);o.value=v;category.append(o);}category.value=selected;
-     page=data.page;previous.disabled=page<=1;following.disabled=!data.has_more;
-     summary.textContent=data.total+' testopskrifter · side '+page;
-     grid.replaceChildren(...data.items.map(r=>{const b=button('',()=>go('catalog-demo',r.key),'recipe-card');return append(b,el('span','tag','DEMO'),el('h2','',r.title),el('p','subtle',[r.category,r.servings?r.servings+' portioner':'',r.total_minutes==null?'':r.total_minutes+' min.'].filter(Boolean).join(' · ')));}));
-     if(!data.items.length)grid.append(empty('Ingen testopskrifter matcher filtrene.'));
-    }catch(e){if(current()){if(e.status===401)welcome(message(e),true);else summary.textContent=message(e);}}finally{busy=false;}
+     if(data.synthetic!==true||data.live_integration_enabled!==false)throw Error('invalid_catalog');
+     applied={...requested,page:data.page};
+     q.input.value=applied.q;ingredient.input.value=applied.ingredient;minutes.input.value=applied.max_minutes;sort.value=applied.sort;
+     category.replaceChildren();for(const [v,t] of [['','Alle kategorier ('+data.category_candidate_count+')'],...data.categories.map(c=>[c.id,c.name+' ('+c.count+')'])]){const o=el('option','',t);o.value=v;category.append(o);}category.value=applied.category;
+     facets.replaceChildren(...[['','Alle · '+data.category_candidate_count],...data.categories.map(c=>[c.id,c.name+' · '+c.count])].map(([value,label])=>{const b=button(label,()=>load({...applied,category:value,page:1}),value===applied.category?'primary':'secondary');b.setAttribute('aria-pressed',String(value===applied.category));return b;}));
+     previous.disabled=applied.page<=1;following.disabled=!data.has_more;
+     summary.textContent=(data.items.length?((data.page-1)*data.page_size+1)+'–'+((data.page-1)*data.page_size+data.items.length):'0')+' af '+data.total+' match · '+data.total_available+' testopskrifter i alt';
+     active.textContent=[applied.q?'Søgning: '+applied.q:'',applied.ingredient?'Ingredienser: '+applied.ingredient:'',applied.max_minutes?'Højst '+applied.max_minutes+' min.':''].filter(Boolean).join(' · ')||'Ingen søge- eller tidsfiltre';
+     grid.replaceChildren(...data.items.map(r=>{const b=button('',()=>go('catalog-demo',{key:r.key,browse:{...applied}}),'recipe-card');return append(b,el('span','tag','DEMO'),el('h2','',r.title),el('p','subtle',[r.category,r.servings?r.servings+' portioner':'Portioner ukendt',r.total_minutes==null?'Tid ukendt':r.total_minutes+' min.'].filter(Boolean).join(' · ')),el('p','copy',r.description||''),el('span','subtle','Åbn opskrift'));}));
+     if(!data.items.length)grid.append(card('Ingen match',el('p','muted','Prøv færre søgeord, en anden kategori eller en længere tilberedningstid.'),button('Nulstil filtre',()=>load({...defaults}))));
+    }catch(e){if(current()){if(e.status===401)welcome(message(e),true);else summary.textContent=message(e);}}finally{busy=false;fields.forEach(f=>f.disabled=false);}
    }
-   const filters=form([append(el('div','library-filters'),q.node,ingredient.node,minutes.node,append(el('label','','Kategori'),category),append(el('label','','Sortér'),sort))],()=>load(1),'Søg og filtrér');
-   await load(1);
-   nodes=[heading('Eksternt opskriftskatalog','Testvisning · udelukkende syntetiske opskrifter',back),card('Mambeno afventer tilladelse',el('p','copy','Den virkelige kilde er ikke aktiveret. Du kan afprøve katalogets søgning og detaljer med Vores Koks egne testdata.')),card('Find en testopskrift',filters,summary),grid,append(el('div','row'),previous,following)];
+   const filters=form([append(el('div','library-filters'),q.node,ingredient.node,minutes.node,append(el('label','','Kategori'),category),append(el('label','','Sortér'),sort))],()=>load(draft()),'Søg og filtrér');
+   await load(applied);
+   nodes=[heading('Eksternt opskriftskatalog','Testvisning · udelukkende syntetiske opskrifter',back),card('Mambeno afventer tilladelse',el('p','copy','Den virkelige kilde er ikke aktiveret. Du kan afprøve katalogets søgning og detaljer med Vores Koks egne testdata.')),card('Find en testopskrift',filters,append(el('div','row'),...['15','30','60'].map(n=>button('Højst '+n+' min.',()=>load({...applied,max_minutes:n,page:1}))),button('Nulstil filtre',()=>load({...defaults}))),facets,active,summary),grid,append(el('div','row'),previous,following)];
   }
  }else if(next==='recipes'){
   const search=field('Søg efter titel eller beskrivelse','search','',{maxLength:100}),ingredient=field('Ingrediens','search','',{maxLength:100}),minutes=field('Maks. minutter','number','',{min:1,max:40320}),grid=el('div','grid'),summary=el('p','muted');

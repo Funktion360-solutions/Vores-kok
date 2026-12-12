@@ -142,3 +142,8 @@ Use the current companion runbook for install, build, tests, restart, backup and
 - Mambeno: stopped SQLite backup with journal-aware private copy and quick_check; isolate restore and keep original source files untouched.
 - Record last verified backup timestamp and scope, archive integrity and last isolated restore test. Do not publish backup locations containing personal paths, archive contents or keys.
 - Security: review OS support and Keychain access, rotate key before expiry, monitor log/disk growth. Public access/HTTPS is a later approved milestone.
+
+
+## D.7D catalog acceptance
+
+The existing combined installer includes catalog-discovery.test.mjs. Test multiword search, ingredient terms, counted category shortcuts, time filters (15/30/60 minutes), reset, empty results and return from recipe detail/Cooking Center preserving applied search and page. Confirm fixture-only results and nonowner denial. UI/service acceptance remains pending; no new installation step or database change.

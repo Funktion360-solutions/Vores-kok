@@ -5,9 +5,9 @@ import {normalizeProviderRecipe} from './common-recipe.ts';
 import {FIXTURES} from './provider-fixtures.ts';
 import {previewServings,previewFixturePortions} from './catalog-portion-preview.mjs';
 import {cookingPreview} from './catalog-cooking-preview.mjs';
+import {discoverFixtures} from './catalog-discovery.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const invalid=()=>new RecipeError(400,'invalid_catalog_query');
-const fold=(s:string)=>s.normalize('NFC').toLocaleLowerCase('da-DK');
 export function catalogFilters(params:URLSearchParams){
  const keys=['q','ingredient','category','max_minutes','sort','page','page_size'];
  for(const key of params.keys())if(!keys.includes(key)||params.getAll(key).length!==1)throw invalid();
@@ -19,15 +19,7 @@ export function catalogFilters(params:URLSearchParams){
 }
 function records(){return FIXTURES.map(raw=>normalizeProviderRecipe(raw,'fixture'));}
 export function demoCatalog(params:URLSearchParams){
- const f=catalogFilters(params),all=records(),categories=[...new Map(all.flatMap(r=>r.categories).map(c=>[c.id,c])).values()];
- const matches=all.filter(r=>(!f.q||[r.title,r.description??'',...r.categories.map(c=>c.name)].some(t=>fold(t).includes(fold(f.q))))&&
- (!f.ingredient||r.ingredients.some(i=>fold(i.name).includes(fold(f.ingredient))))&&(!f.category||r.categories.some(c=>c.id===f.category))&&
- (f.max_minutes===null||r.timing.total_minutes!==null&&r.timing.total_minutes<=f.max_minutes));
- const title=(a:typeof all[number],b:typeof all[number])=>a.title.localeCompare(b.title,'da-DK')||a.key.localeCompare(b.key);
- matches.sort((a,b)=>f.sort==='time'?((a.timing.total_minutes??Infinity)-(b.timing.total_minutes??Infinity)||title(a,b)):f.sort==='recent'?((b.source_modified_at??'').localeCompare(a.source_modified_at??'')||title(a,b)):title(a,b));
- const offset=(f.page-1)*f.page_size;
- return {format:'vk-catalog-demo-v1',source:'fixture',synthetic:true,live_integration_enabled:false,categories,total:matches.length,page:f.page,page_size:f.page_size,
-  has_more:offset+f.page_size<matches.length,items:matches.slice(offset,offset+f.page_size).map(r=>({key:r.key,title:r.title,description:r.description,servings:r.servings,total_minutes:r.timing.total_minutes,category:r.primary_category?.name??null,access:r.access}))};
+ return {format:'vk-catalog-demo-v1',source:'fixture',synthetic:true,live_integration_enabled:false,...discoverFixtures(records(),catalogFilters(params))};
 }
 export function demoDetail(key:string){
  if(!/^fixture:[1-9]\d{0,9}$/.test(key))throw invalid();

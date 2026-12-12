@@ -50,8 +50,8 @@ Update this plan only with an explicit decision or a clearly documented dependen
 | D.7A | Portion preview | Implemented, isolated tests passed |
 | D.7B | Existing Cooking Center bridge | Implemented, isolated tests passed; UI/service acceptance pending |
 | D.7C | Preparation times and kitchen timers | Implemented; 5/5 new tests and 5/5 adapter regression; browser acceptance pending |
-| D.7D | Expanded catalog experience | Next |
-| D.7E | Meal planning integration | Planned |
+| D.7D | Expanded catalog experience | Implemented; 7/7 isolated discovery tests, UI/service acceptance pending |
+| D.7E | Meal planning integration | Next |
 | D.7F | Shopping list integration | Planned |
 | 0.5.0 | Authorized Mambeno catalog | Conditional on documented entitlement/rights, live enforcement and full acceptance |
 

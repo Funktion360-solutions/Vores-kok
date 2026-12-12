@@ -50,3 +50,12 @@ test('catalog cooking preview remains owner-scoped and preserves source identity
  const scaled=await run(a,h,p('servings=6'),'fixture:1') as typeof first;
  assert.equal(first.cooking_preview.synthetic,true);assert.equal(first.cooking_preview.id,'fixture:1');assert.equal(scaled.cooking_preview.version,first.cooking_preview.version);assert.equal(scaled.cooking_preview.ingredients[0].id,first.cooking_preview.ingredients[0].id);assert.equal(scaled.cooking_preview.ingredients[0].quantity,'600.0000');assert.equal(scaled.cooking_preview.servings,6);role='viewer';await assert.rejects(run(a,h,p(),'fixture:1'),{status:403});
 });
+
+
+test('expanded catalog search and facet counts remain synthetic and owner scoped',async()=>{
+ let role='owner';const db={async execute(){return [[{role}]];}} as unknown as Pool;const run=createDemoCatalog(db);
+ const result=demoCatalog(p('q=citron+syntetisk&ingredient=pasta+citron'));
+ assert.equal(result.total,1);assert.equal(result.total_available,2);assert.equal(result.categories[0].count,1);assert.equal(result.items[0].key,'fixture:1');
+ assert.equal(demoCatalog(p('max_minutes=1')).categories[0].count,0);
+ assert.equal((await run(a,h,p('ingredient=tomater'))).synthetic,true);role='viewer';await assert.rejects(run(a,h,p('ingredient=tomater')),{status:403});
+});
