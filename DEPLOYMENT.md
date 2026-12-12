@@ -97,6 +97,10 @@ The combined installer includes management-state.test.mjs and management-state.j
 
 Combined installer runs disposable encrypted-file tests via test:membership. No wrapping key or credential directory is created, and no existing Keychain item is changed. Do not call vault against production bindings yet. Production integration requires separately managed wrapping key, private directory, authorized standard-key receipt, fresh trusted binding and review checks, isolated restore and interruption/rotation/recovery review. Never place secrets in Git, chat, shell arguments or environment. Existing standard service credential and operator master credential remain separate. No catalog activation.
 
+## D.6.7 lifecycle rehearsal (tests only)
+
+Combined installer runs provider-key-lifecycle-rehearsal.test.mjs via test:membership. Fixed synthetic scenarios use a fresh temporary directory and in-memory companion inventory; no operator input, actual credentials or existing database. Verify all eight tests; no production initialization or remote key actions. Reopen verifies local persistence within the test process, not crash/reboot or remote receipt recovery. Actual issuance and rotation remain disabled pending trusted transport, current verified entitlement, permissions, installation identity and cross-store recovery.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:
