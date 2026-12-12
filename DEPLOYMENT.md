@@ -93,6 +93,10 @@ Included in combined installer and `npm run test:membership`; optional `npm --pr
 
 The combined installer includes management-state.test.mjs and management-state.js syntax preflight. After rollout, use Min konto → Management Center with the explicitly configured local operator profile. Verify four destinations, responsive layout, statistics and attention counts, status filter/pagination, case open/close and optional review with separate reviewer role. Ordinary household users must not see the link and direct admin requests remain denied. Verify session/role denial on refresh and tab navigation. No new role grant, secret, live key controls or external subscription connection is created. Integration metrics remain unavailable rather than zero. Browser and full local suite acceptance pending.
 
+## D.6.6 credential vault foundation (tests only)
+
+Combined installer runs disposable encrypted-file tests via test:membership. No wrapping key or credential directory is created, and no existing Keychain item is changed. Do not call vault against production bindings yet. Production integration requires separately managed wrapping key, private directory, authorized standard-key receipt, fresh trusted binding and review checks, isolated restore and interruption/rotation/recovery review. Never place secrets in Git, chat, shell arguments or environment. Existing standard service credential and operator master credential remain separate. No catalog activation.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:
