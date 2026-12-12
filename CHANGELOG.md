@@ -1,0 +1,148 @@
+# Vores Kok 2.0 — Changelog
+
+This is a release-oriented summary plus a historical commit index. A commit describes code or documentation, not proof of installation. Dates and milestone labels describe the project record; the Git history is authoritative for exact author dates and diffs.
+
+## Unreleased — governance
+
+- Establish persistent project status, roadmap, handover, architecture, deployment runbook, next steps and AI development rules.
+- Record operator-reported 0.4.1 completion and distinguish local evidence, implementation and deployment.
+
+## Development Preview 0.4.1 — 2026-12-12
+
+- Mambeno: login-session LaunchAgent, operational tooling and private SQLite backup with quick_check; stopped-database journal-aware copy hotfix.
+- Existing loopback port and Keychain catalog-only key retained; sync remains disabled.
+- Vores Kok `50b0377`: cross-repository operating instructions and acceptance criteria; no runtime/schema change.
+- Operator reports 0.4.1 complete; detailed local acceptance belongs in the operational record. No assertion of actual catalog availability.
+
+## 0.4.0 baseline and shopping iterations
+
+- `97368ac`, `1af4269`, `7549d09`: local empty Mambeno connectivity, catalog-only key and owner-only status.
+- `403db82`: paginated stored-recipe search with source, ingredient, category, favorites and time filters.
+- `16b5972`, `a178875`: recipe detail workspace, private media, collections, favorites, planning and print layout.
+- `65fb347`: stock-aware recipe shopping preview and atomic new list creation (65/65 local suite at deployment).
+- `3f7ff3f`: append recipe requirements without overwriting existing lines (15/15 targeted; deployment reported).
+- `9e61104`: exact-unit merge preview and explicit approval (18/18 targeted; installation not confirmed).
+- Mambeno companion repository previously added .NET security updates, secret/file protection, fixed catalog-only role, disabled sync default and Keychain provisioning.
+
+## Migration and earlier foundations
+
+- Verified scoped Supabase-to-MySQL migration using encrypted archives, rollback-only rehearsal, explicit import, reconciliation and post-import backup-bundle tooling.
+- MySQL household isolation, identity/session mapping, invites, recipes, taxonomy, pantry, meal plans, commerce, favorites, collections, private media, heritage, event plans, local assistant and provider fixtures.
+- macOS LaunchAgent, local health/reporting, encrypted backup, isolated TLS/recovery rehearsals.
+- AkselsMad public bridge, offer comparisons, planner, receipt review, Cooking Center/multi-dish timeline, Homey and Apple pilots.
+- Existing legacy web/mobile code remains in repository; not all historical features are available in current staging.
+
+## Git history index
+
+Latest 100 commits reachable from the recorded baseline `50b0377216775e86a227fe545004f8a07753b936`, newest first. For complete earlier history, see [Git history](https://github.com/Funktion360-solutions/Vores-kok/commits/v2/f1-baseline/) or `git log v2/f1-baseline --oneline`.
+
+- `50b0377` docs(ops): link Development Preview 0.4.1 Mambeno service and acceptance
+- `9e61104` feat(shopping): preview and approve exact-unit duplicate consolidation
+- `3f7ff3f` feat(shopping): append recipe needs to existing household lists without overwriting items
+- `65fb347` feat(shopping): recipe-level pantry preview and atomic shopping list creation
+- `a178875` test(recipes): verify private collection state and scope print layout
+- `16b5972` feat(recipes): detail workspace with private media, favorites, collections and meal planning
+- `403db82` feat(library): paginated household recipe search with source and ingredient filters
+- `97368ac` feat(mambeno): owner-only local catalog connection status in recipe library
+- `1af4269` feat(mambeno): verify local catalog service key from macOS Keychain on port 5105
+- `7549d09` feat(mambeno): pinned private source preparation and empty local API probe
+- `4bebfaf` feat(backup): encrypted post-import database and media bundle
+- `1df9e2a` feat(migration): read-only post-import reconciliation against both archives
+- `e2d0155` feat(migration): encrypted source archive and explicitly approved staging import
+- `5188615` fix(migration): enforce strict SQL mode per rehearsal connection
+- `b15a6f2` feat(migration): guarded rollback-only rehearsal on existing staging
+- `1409a9e` feat(migration): guarded rehearsal schema installer and private export normalization
+- `2518c9f` feat(migration): rollback-only isolated core import rehearsal
+- `6a12968` feat(migration): private media verification and historical snapshot inspection
+- `0965898` feat(migration): read-only target conflict inspection and pantry reuse plan
+- `6f8c671` feat(migration): scoped PostgreSQL export and read-only core conversion report
+- `9d88071` feat(release): read-only staging readiness report and explicit Mambeno source status
+- `9501a97` feat(homey): opt-in owner-only manual kitchen event webhook bridge
+- `c2a8812` feat(apple): safe navigation shortcuts and isolated WidgetKit/watchOS source prototypes
+- `9f55a1f` feat(mobile): native kitchen overview, scaled recipes and tablet cooking pilot
+- `b0afd20` feat(smartscan): local Vision OCR, receipt review and duplicate protection; fix planner test
+- `baf1cce` feat(planner): approved week shopping preview with stale-calculation protection
+- `15eb5e9` feat(planner): local weekly dinner suggestions and consent-based AI ordering with atomic approval
+- `1076f2e` feat(offers): household flyer registration and whole-pack price comparison; fix blog typecheck
+- `5b4e8b9` feat(akselsmad): public blog catalog and explicit private recipe import bridge
+- `42fc190` feat(events): saved household event plans and Cooking Center handoff
+- `7919c6a` feat(cooking): multi-dish workspace, serving timeline and shared timers
+- `3c10f95` feat(media): private recipe file storage and household media library
+- `bdd9a71` feat(recipes): structured local editor, household taxonomy and version history
+- `1bdec85` feat(identity): verified invitation onboarding and household invite UI
+- `6eb2144` feat(identity): local account profile and self-service session revocation
+- `938a7af` feat(security): isolated TLS rehearsal and explicit origin boundary
+- `63aca00` feat(ops): encrypted staging backups and isolated recovery rehearsal
+- `dfff2d1` feat(ops): local server manager, cached database health and private reports
+- `fba1643` feat(ops): macOS user LaunchAgent with Keychain-backed staging credentials
+- `292b175` feat(migration): read-only source and staging inventory preflight
+- `3f922f7` fix(mobile): clear expired views and discard stale session responses
+- `27df26f` feat(mobile): opt-in read-only local iOS simulator pairing pilot
+- `36c5e12` feat(ui): touch-first cooking center with deadline timers and portion previews
+- `9661d00` feat(ui): authenticated local kitchen dashboard and connected workflows
+- `355347e` feat(mysql): local kitchen assistant and consent-gated AI pilot
+- `d4c33a5` feat(mysql): synthetic provider contract pilot with live integration disabled
+- `a56348f` feat(mysql): approved commerce documents, atomic stock intake and shopping economics
+- `1e99a9e` feat(mysql): pantry batches, stock consumption and date summaries
+- `7f334b3` feat(mysql): intelligent shopping list generation and scoped shopping operations
+- `8e71dc2` feat(mysql): transactional meal planning and non-destructive week copying
+- `f54583b` chore(mysql): guarded staging collections installer after passing CI
+- `8a8cfac` feat(mysql): family heritage, recipe provenance and private notes
+- `676140b` feat(mysql): private recipe collections and scoped favorites
+- `8c454ec` feat(mysql): household membership management and single-use invitations
+- `c1718a3` feat(mysql): structured ingredients, cooking steps and portion previews
+- `9bac2c7` feat(mysql): transactional recipe header CRUD and optimistic version checks
+- `2598b2a` feat(mysql): guarded first staging owner bootstrap
+- `d8515f7` feat(mysql): local OIDC pilot and authenticated read HTTP API
+- `bd50e51` feat(mysql): opaque session foundation for verified Funktion360 identities
+- `9f0b2f7` chore(mysql): guarded staging commerce installer after passing CI
+- `4442f8b` feat(mysql): commerce schema and scoped reads; guarded kitchen installer
+- `d671952` feat(mysql): add scoped kitchen reads and compatible foreign key checks
+- `1d493e0` feat(mysql): draft kitchen core schema and integrity tests
+- `f496e1d` fix(mysql): trust isolated CI fixture CA and improve safe config diagnostics
+- `c28b54d` docs: record verified MacBook TLS and staged runtime rollout
+- `66662b0` docs: keep runtime example free of account identifiers
+- `fcafc77` ci: exercise MySQL repository isolation on disposable service
+- `b9969c2` feat(mysql): add .env.example
+- `6700282` feat(mysql): add repositories.integration.test.ts
+- `55073f8` feat(mysql): add config.test.ts
+- `7a3e39b` feat(mysql): add probe.ts
+- `14822a0` feat(mysql): add repositories.ts
+- `f7edcf2` feat(mysql): add database.ts
+- `ae5dff0` feat(mysql): add config.ts
+- `c1cd530` feat(mysql): add package.json
+- `7ff7983` ci: verify self-host scripts and staging opt-in guard
+- `40f95b5` docs: align migration runbook with MacBook hosting decision
+- `0288027` docs: align migration runbook with MacBook hosting decision
+- `4a8ff81` docs: replace Vercel runtime with MacBook self-hosted architecture
+- `723bbde` feat: add loopback-only self-hosted web staging runner
+- `e43fd5a` feat: add read-only self-host readiness check
+- `61cf110` chore: provide guarded staging foundation installation script
+- `143e41f` docs: record recipe migration parity and remaining service gates
+- `0febf4e` ci: include recipe schema smoke tests
+- `d3e84ab` test: cover recipe constraints, tenant relationships and unit seed
+- `0ecd435` feat: draft MySQL recipe library and preserve source data model
+- `a1d14dd` docs: record identity migration mapping and authorization invariants
+- `f666b75` ci: validate MySQL draft against disposable MySQL 8.4
+- `b278ee3` test: add isolated identity schema smoke checks
+- `e39db7b` feat: draft MySQL identity and household foundation
+- `7ad0376` docs: define isolated Simply staging and verification runbook
+- `75d078e` feat: add read-only verified TLS staging database probe
+- `3b0c6c0` fix: retain cook step arrow navigation after starting a timer
+- `5d64a9e` docs: record Vores Kok v2 baseline and migration gates
+- `cb30d25` test: align edition fixtures with local JWT claims shim
+- `da1e6a1` Improve Funktion360 linking feedback
+- `b12a87a` Add precise account linking diagnostics
+- `d2d8891` Style Funktion360 account linking and add account status
+- `91fdc2e` Require MFA verification for Funktion360 account linking
+- `656d076` Enable hosted Funktion360 account linking
+
+## New entry template
+
+### YYYY-MM-DD — milestone / change
+- Added / Changed / Fixed / Security:
+- Code SHA(s), repository and branch:
+- Tests and exact CI evidence:
+- Local acceptance and deployed SHA (or unknown):
+- Known limits / blockers:
+- Next milestone:

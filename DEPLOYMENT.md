@@ -1,0 +1,64 @@
+# Vores Kok 2.0 — Local staging deployment runbook
+
+This is an operator guide, not permission to deploy publicly. Run commands on the authorized Mac. Use the latest relevant implementation runbook and verified pinned commit. Do not publish local secrets, actual database endpoints, account identifiers or logs in Git.
+
+## Read-only checks
+
+```bash
+cd "$HOME/Funktion360/vores-kok-server"
+git status --short
+git log -1 --oneline
+node scripts/dev/macos-service.ts status
+curl --fail --silent --max-time 5 http://127.0.0.1:3100/health/local
+node scripts/dev/server-manager.ts report --open
+```
+
+A checkout SHA is not proof of running version. Health JSON must report both application and database ok; identity discovery is only checked at startup. Record local verification time and exact deployed code.
+
+## Test worktree
+
+```bash
+cd "$HOME/Funktion360/vores-kok-migration"
+git status --short
+git fetch origin v2/f1-baseline
+# Inspect and switch --detach to the explicitly approved commit.
+cd mysql/runtime
+npm install --ignore-scripts --no-package-lock
+node --check ui/kitchen.js
+node --test mambeno-status.test.ts mambeno-empty-probe.test.ts
+VK_MAMBENO_PROBE_CONFIRM=EMPTY_LOCAL_CATALOG_ONLY npm run mambeno:probe-empty
+```
+
+Use the empty probe only while the catalog is expected to be empty and sync disabled. Full npm test includes a loopback test on port 3100; avoid collision with running staging. Run database integration tests only against disposable isolated test DB, never the existing staging DB.
+
+## Controlled staging update
+
+1. Check target commit, CI, changed files, dependencies and schema. Confirm private backup/recovery if data changes. Ensure both checkout and index clean; preserve any untracked lockfile instead of deleting it.
+2. Record prior SHA and branch; ensure fast-forward ancestry. Stop the staging LaunchAgent with `node scripts/dev/macos-service.ts stop`.
+3. Advance to approved commit without force. If dependencies changed, install with `--ignore-scripts --no-package-lock` after review. Run full tests from mysql/runtime while port 3100 is free.
+4. Start with `node scripts/dev/macos-service.ts start`. Verify health JSON status and database, app login, expected UI and clean Git status. If unsuccessful, stop service and restore prior code using a safe detached checkout (do not reset or discard local changes). Restore matching dependencies if changed; start and verify prior version. Schema/data rollback requires separate approved recovery plan.
+5. Record exact results and any branch pointer difference after rollback. Never use a simple HTTP 200 as proof of DB or feature health.
+
+Do not deploy merely because a documentation commit exists. See [macOS service runbook](docs/v2/f3-macos-service.md).
+
+## Mambeno operations (0.4.1)
+
+From companion repository root:
+
+```bash
+python3 scripts/macos-service.py status
+python3 scripts/macos-service.py stop
+# Back up stopped SQLite databases and verify the resulting report.
+python3 scripts/macos-service.py backup
+python3 scripts/macos-service.py start
+python3 scripts/macos-service.py status
+```
+
+Use the current companion runbook for install, build, tests, restart, backup and permissions. Do not reprovision an existing key. Never delete WAL/SHM sidecars or overwrite local settings. Backups must be private and separately secured. Verify real login-session restart on Mac; sleep/logout/shutdown interrupt services. Expected unsynced health may be HTTP 503; verify via the dedicated empty probe rather than enabling sync.
+
+## Backup and recovery
+
+- Vores Kok: existing encrypted logical backup and encrypted DB/media bundle tools; verify archives, retain separate secure copy and test restore in isolation. Follow the actual CLI help and relevant migration/backup runbooks; never restore over active data for a test.
+- Mambeno: stopped SQLite backup with journal-aware private copy and quick_check; isolate restore and keep original source files untouched.
+- Record last verified backup timestamp and scope, archive integrity and last isolated restore test. Do not publish backup locations containing personal paths, archive contents or keys.
+- Security: review OS support and Keychain access, rotate key before expiry, monitor log/disk growth. Public access/HTTPS is a later approved milestone.
