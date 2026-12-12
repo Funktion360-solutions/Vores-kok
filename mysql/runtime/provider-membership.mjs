@@ -1,5 +1,6 @@
 // Operator-only membership review register. No provider calls, credentials or grants.
 import {DatabaseSync} from 'node:sqlite';
+import {verificationStatus} from './provider-membership-verification.mjs';
 import {membershipAnalytics} from './provider-membership-analytics.mjs';
 import {mkdirSync,lstatSync,openSync,closeSync} from 'node:fs';
 import {join} from 'node:path';
@@ -32,17 +33,18 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
  const row=actor=>db.prepare('SELECT * FROM membership WHERE actor=?').get(actor);
  const time=()=>stamp(new Date(now()).toISOString());
  const effective=(r,at)=>!r?'not_requested':r.state==='approved'&&r.valid_until<=at?'expired':r.state;
- function status(actor){id(actor);const r=row(actor),state=effective(r,time());return {state,revision:r?.revision??0,changed_at:r?.changed_at??null,valid_until:r?.valid_until??null,membership_review:state==='approved'?'manually_approved':'not_currently_approved',provider_live_verified:false,api_access_enabled:false};}
+ function status(actor){id(actor);const r=row(actor),at=time(),state=effective(r,at);const result={state,revision:r?.revision??0,changed_at:r?.changed_at??null,valid_until:r?.valid_until??null,membership_review:state==='approved'?'manually_approved':'not_currently_approved',provider_live_verified:false,api_access_enabled:false};return {...result,verification:verificationStatus(result,Date.parse(at))};}
  function transition(actor,action,revision,review={}){
   id(actor);if(!Number.isSafeInteger(revision)||revision<0)fail('invalid_revision');
-  if(!['request','approve','reject','revoke','withdraw'].includes(action))fail('invalid_action');
-  const keys=Object.keys(review);if(action==='approve'?(keys.length!==2||!keys.includes('valid_until')||!keys.includes('evidence_ref')):keys.length!==0)fail('invalid_review');
+  if(!['request','approve','renew','reject','revoke','withdraw'].includes(action))fail('invalid_action');
+  const keys=Object.keys(review);if(['approve','renew'].includes(action)?(keys.length!==2||!keys.includes('valid_until')||!keys.includes('evidence_ref')):keys.length!==0)fail('invalid_review');
   db.exec('BEGIN IMMEDIATE');
   try{
    const at=time(),r=row(actor),state=effective(r,at);if((r?.revision??0)!==revision)fail('stale_revision');
    let next,until=null,evidence=null;
    if(action==='request'&&['not_requested','expired','rejected','revoked'].includes(state))next='pending';
    else if(action==='approve'&&state==='pending'){until=stamp(review.valid_until);evidence=id(review.evidence_ref);if(until<=at||Date.parse(until)-Date.parse(at)>maxAge)fail('invalid_review_expiry');next='approved';}
+   else if(action==='renew'&&state==='approved'&&verificationStatus({state,revision:r.revision,membership_review:'manually_approved',valid_until:r.valid_until},Date.parse(at)).renewal_due){until=stamp(review.valid_until);evidence=id(review.evidence_ref);if(until<=r.valid_until||Date.parse(until)-Date.parse(at)>maxAge)fail('invalid_review_expiry');if(evidence===r.evidence_ref)fail('fresh_evidence_required');next='approved';}
    else if(action==='reject'&&state==='pending')next='rejected';
    else if(action==='withdraw'&&state==='pending')next='revoked';
    else if(action==='revoke'&&['pending','approved','expired'].includes(state))next='revoked';

@@ -1,6 +1,6 @@
 // Aggregate local review events only. No provider traffic, identity or evidence data.
 const day=86400000;
-const actions=['request','approve','reject','revoke','withdraw'];
+const actions=['request','approve','renew','reject','revoke','withdraw'];
 const counts=()=>Object.fromEntries(actions.map(a=>[a,0]));
 function stamp(ms){return new Date(ms).toISOString();}
 export function membershipAnalytics(db,asOf){

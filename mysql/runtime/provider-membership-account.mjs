@@ -13,7 +13,7 @@ export function createMembershipAccount(resolveSession,openRegister,error){
    register=openRegister();
    if(method!=='GET')register.transition(actor,method==='POST'?'request':'withdraw',input.revision);
    const state=register.snapshot(actor);
-   return {format:'vk-membership-account-v1',state:state.state,revision:state.revision,changed_at:state.changed_at,valid_until:state.valid_until,membership_review:state.membership_review,history:state.history.map(e=>({revision:e.revision,action:e.action,at:e.at})),key_plan:planPersonalKey(state),provider_live_verified:false,api_access_enabled:false};
+   return {format:'vk-membership-account-v1',state:state.state,revision:state.revision,changed_at:state.changed_at,valid_until:state.valid_until,membership_review:state.membership_review,history:state.history.map(e=>({revision:e.revision,action:e.action,at:e.at})),key_plan:planPersonalKey(state),verification:state.verification??null,provider_live_verified:false,api_access_enabled:false};
   }catch(e){if(['stale_revision','invalid_transition'].includes(e?.message))throw error(409,'membership_state_changed');throw error(503,'membership_unavailable');}
   finally{register?.close();}
  };

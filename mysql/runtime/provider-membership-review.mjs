@@ -13,17 +13,17 @@ export function createMembershipReview(resolveSession,readOperator,readReviewer,
   if(method==='POST'){
    if(reviewer!==actor||target===actor)throw error(403,'forbidden');
    const action=input?.action;
-   if(!['approve','reject','revoke'].includes(action)||!exact(input,action==='approve'?['action','revision','valid_until','evidence_ref']:['action','revision'])||!Number.isSafeInteger(input.revision)||input.revision<1)throw error(400,'invalid_review');
-   if(action==='approve'&&(!isId(input.evidence_ref)||typeof input.valid_until!=='string'||input.valid_until.length!==24))throw error(400,'invalid_review');
+   if(!['approve','renew','reject','revoke'].includes(action)||!exact(input,['approve','renew'].includes(action)?['action','revision','valid_until','evidence_ref']:['action','revision'])||!Number.isSafeInteger(input.revision)||input.revision<1)throw error(400,'invalid_review');
+   if(['approve','renew'].includes(action)&&(!isId(input.evidence_ref)||typeof input.valid_until!=='string'||input.valid_until.length!==24))throw error(400,'invalid_review');
   }
   let register;
   try{
    register=openRegister();
-   if(method==='POST')register.transition(target,input.action,input.revision,input.action==='approve'?{valid_until:input.valid_until,evidence_ref:input.evidence_ref}:{});
+   if(method==='POST')register.transition(target,input.action,input.revision,['approve','renew'].includes(input.action)?{valid_until:input.valid_until,evidence_ref:input.evidence_ref}:{});
    const state=register.snapshot(target);
    if(state.state==='not_requested')throw error(404,'membership_not_found');
-   return {format:'vk-membership-review-v1',state:state.state,revision:state.revision,changed_at:state.changed_at,valid_until:state.valid_until,history:state.history.map(e=>({revision:e.revision,action:e.action,at:e.at})),can_review:reviewer===actor&&target!==actor,api_access_enabled:false,provider_live_verified:false};
-  }catch(e){if(e?.status===404)throw e;if(['stale_revision','invalid_transition'].includes(e?.message))throw error(409,'membership_state_changed');if(['invalid_time','invalid_review_expiry','invalid_review','invalid_id'].includes(e?.message))throw error(400,'invalid_review');throw error(503,'membership_admin_unavailable');}
+   return {format:'vk-membership-review-v1',state:state.state,revision:state.revision,changed_at:state.changed_at,valid_until:state.valid_until,history:state.history.map(e=>({revision:e.revision,action:e.action,at:e.at})),verification:state.verification??null,can_review:reviewer===actor&&target!==actor,api_access_enabled:false,provider_live_verified:false};
+  }catch(e){if(e?.status===404)throw e;if(['stale_revision','invalid_transition'].includes(e?.message))throw error(409,'membership_state_changed');if(['invalid_time','invalid_review_expiry','invalid_review','invalid_id','fresh_evidence_required'].includes(e?.message))throw error(400,'invalid_review');throw error(503,'membership_admin_unavailable');}
   finally{register?.close();}
  };
 }

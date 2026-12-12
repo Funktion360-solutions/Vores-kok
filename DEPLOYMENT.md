@@ -101,6 +101,10 @@ Combined installer runs disposable encrypted-file tests via test:membership. No 
 
 Combined installer runs provider-key-lifecycle-rehearsal.test.mjs via test:membership. Fixed synthetic scenarios use a fresh temporary directory and in-memory companion inventory; no operator input, actual credentials or existing database. Verify all eight tests; no production initialization or remote key actions. Reopen verifies local persistence within the test process, not crash/reboot or remote receipt recovery. Actual issuance and rotation remain disabled pending trusted transport, current verified entitlement, permissions, installation identity and cross-store recovery.
 
+## D.6.8 manual review renewal
+
+The combined installer includes verification and renewal tests in test:membership. Existing membership.sqlite schema remains unchanged. After rollout, Min konto displays a renewal warning in the final seven days of a valid local approval. An explicitly enabled reviewer can renew another account in Management Center using a newly checked membership and evidence reference distinct from the current stored reference. Trusted OS CLI supports `npm run membership -- renew ACTOR REV VALID_UNTIL_UTC EVIDENCE_UUID` in the runtime directory; optional only, never automatic, no real record mutation during installer. Validity must extend current expiry and remain within 30 days from review. Old revisions become stale. Test with disposable accounts/register only; browser/CLI acceptance pending. Upstream verification remains unconnected, no actual key grant. Do not initialize register again.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:
