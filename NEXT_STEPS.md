@@ -8,10 +8,11 @@ Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner
 | M-042-02 | P0 | Implement synthetic provider-to-model adapter and tests | Accepted at `61b5f21`; no live fetch; 15/15 targeted tests |
 | M-042-03 | P0 | Verify adapter, access boundaries, no regression and update docs | Complete; 15/15 operator tests, empty probe and service status verified; no CI claim |
 | M-043-01 | P0 | Catalog navigation, search, filters and details | First increment implemented: owner-only demo route/UI, filters, pagination, details; 20/20 targeted Mac tests passed; new deployment verifier 6/6 mocked tests; operator reports deployment complete; full-suite output, verifier report, authenticated role/UI evidence pending |
-| M-044-01 | P0 | Establish documented authorized source/access and content rights | External dependency; no bulk sync or sharing until resolved |
+| M-044-01 | P0 | Establish documented authorized source/access and content rights | Operator reports prerequisites and maintainer permission; scope and supported per-person authentication not yet reviewed; no shared catalog distribution |
 | M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Synthetic reconciliation implemented, 7/7 isolated tests; operator reports Mac completion, exact output pending; actual content blocked by M-044-01 |
 | M-044-03 | P0 | Owner-only provider administration | Implemented; 6/6 mocked tests; operator reports rollout; exact full HTTP/TLS and browser evidence pending |
 | M-044-04 | P0 | Sync history and monitoring | Temporary synthetic journal implemented; 6/6 isolated tests; staging/UI pending; durable audit and real monitoring pending authorization |
+| M-044-05 | P0 | Per-person provider connection | Product decision recorded; confirm provider-supported auth/entitlement or approved self-hosted API contract, then implement secure personal connection and cross-user isolation; see f4-provider-account-model.md |
 | M-050-01 | P0 | Complete 0.5.0 acceptance | Conditional on actual permitted catalog, verified nonzero results and operational/security tests |
 | OPS-01 | P0 | Record 0.4.1 actual Mac acceptance, restart/login and SQLite backup result | Logged-in acceptance and verified backup recorded; crash/reboot/login outstanding |
 | OPS-02 | P0 | Verify post-import encrypted bundle and isolated restore; SQLite restore | Pending evidence; no destructive test |
@@ -28,4 +29,4 @@ Code review, relevant tests, exact commit and CI evidence, local verification or
 
 ## Handover note
 
-Next test and deploy 0.4.4 C; verify synthetic journal in UI and scope. Resolve M-044-01 before actual ingestion. Durable audit/recovery remain pending; avoid repeated setup. No request has been sent to provider. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
+Next confirm 0.4.4 C local acceptance if installed. Resolve M-044-01/M-044-05 by reviewing the existing permission scope and supported connection contract; do not build more demo features instead of resolving this dependency. Then implement personal provider connection, entitlement checks and isolated access. Durable audit/recovery remain pending. No new installation is needed for this documentation change. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.

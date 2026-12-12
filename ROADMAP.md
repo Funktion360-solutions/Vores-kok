@@ -9,7 +9,7 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | Accepted at `61b5f21`; 15/15 targeted tests, no real content |
 | 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; deployment operator-reported, authenticated browser and exact verifier evidence pending; no implicit imports |
 | 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation tested (7/7); provider administration rollout reported; temporary synthetic journal implemented (6/6 isolated tests), staging pending; real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
-| 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional acceptance below |
+| 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional: personal provider connection per Funktion360 ID; no inherited household entitlement or shared operator catalog; see acceptance below |
 | 0.5.1 | Mambeno meal planning | Authorized references, portion rules and access checks |
 | 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |
 | 0.5.3 | Mambeno shopping calculations | Compatible units, unknown quantities preserved |
@@ -24,7 +24,7 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 - Document permitted content source, account scope, access, copy/cache/display rules and retention; a paid account or source-code license alone is not evidence of permission for a bulk catalog.
 - Actual permitted recipe count is nonzero and verified against the authorized source; record reconciliation counts and failures, not recipe bodies in Git.
 - Authorized users can browse/search and open recipes with ingredients, steps, categories, portions and source attribution.
-- No unauthorized account/household access or public exposure; provider credentials remain server-side.
+- No unauthorized account/household access or public exposure; provider credentials remain server-side. Each user has a separately authorized provider connection; no access via another member's connection or an unverified local API key.
 - Sync is authorized, observable, repeatable and safe under interruption, duplicates and revocation.
 - Recipes remain available after service restart within the permitted storage scope; backup/recovery tested.
 - Relevant unit, integration, CI and Mac UI acceptance tests pass. Record exact code and deployed SHAs.

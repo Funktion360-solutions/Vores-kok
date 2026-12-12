@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.4 C — temporary synthetic test journal implemented; 0.4.4 B deployment operator-reported; actual ingestion blocked by authorization; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.4 C — temporary synthetic test journal implemented; 0.4.4 B deployment operator-reported; actual ingestion awaits confirmed connection contract and permission scope; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -24,6 +24,10 @@ This document is the current status register, not a release certificate. Version
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
 ## Current work package
+
+2026-12-12: product owner clarified intended integration is per-person bring-your-own Mambeno account or authorized API, not sharing the operator's catalog/key with household users. Prerequisites and prior maintainer permission are reported by operator; supporting scope is not independently reviewed. Do not commit membership or correspondence details. Companion main 88bcc412 inspected: ApiKeyAuthenticationHandler checks locally issued key hash/active/expiry; MambenoHttpClientFactory and MambenoService use installation-wide upstream configuration and unauthenticated public WordPress GETs, not provider account login or subscription validation. A separate local key is not proof of subscription. Existing LICENSE.txt additional conditions (b), (e), (i) distinguish membership, private/noncommercial/no service redistribution, and content rights. Public app terms and FAQ do not document third-party account authorization. Next determine supported upstream authentication/entitlement or approved per-user self-hosted connection contract and permission scope (including multiuser application, retention and any commercial use). Keep local sync disabled until scope is established. This is a product/architecture decision only; no code, tests, deployment or installation changes; 0.4.4 C local acceptance remains pending.
+
+## Previous journal work package
 
 2026-12-12: operator reports completion of 0.4.4 B deployment instructions targeting `82a69b3777bffc089053efb95ce2cc2b180a78c1`; raw full-suite/verifier/browser evidence and running SHA not supplied. 0.4.4 C adds bounded process-memory synthetic journal (20 entries per actor/household, 256 globally, 24-hour logical retention, cleared on restart). Owner membership is rechecked through providerAdmin; GET reads, explicit same-origin POST runs fixed scenario and records metadata only. UI shows counts, timestamps and issue categories. 6/6 new isolated service tests actually passed in Linux Node 22.16.0 with mocked admin; exact code/test Git blobs verified. HTTP/TLS assertions added, not run here. No persistent DB/file writes, schema changes, scheduler or Mambeno changes. User asked which permission is missing: companion LICENSE.txt additional conditions require paid membership, private/noncommercial use, and grant no recipe content rights. Public Mambeno FAQ describes free recipe viewing, not bulk reuse. Clarify authorized bulk access/local retention/display via provider terms or confirmation; no actual request has been sent to Mambeno. Actual sync remains disabled. No new runtime deployment yet.
 

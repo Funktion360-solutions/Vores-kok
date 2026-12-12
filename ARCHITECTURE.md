@@ -42,6 +42,10 @@ flowchart TD
 - Existing schema installation and data migration are not repeated. Any new migration requires review, scoped backup, isolated rehearsal and explicit approval.
 - Backup excludes transient sessions/invites/cache as documented; media and historical archives have distinct recovery requirements.
 
+## Planned per-person provider integration (not implemented)
+
+Product owner chose personal account/API connections rather than household-wide access. Keep Funktion360 ID as application identity; provider identity and entitlement are separate. A local companion key proves only access to that installation. Do not treat it as provider login or membership proof. Choose provider-supported delegation or individually authorized self-hosted access only after reviewing scope and technical contract. See [account model](docs/v2/f4-provider-account-model.md) for boundaries, planned data model and acceptance tests. No new ingress or storage migration approved.
+
 ## References
 
 [Mac service](docs/v2/f3-macos-service.md) · [Server Manager](docs/v2/f3-server-manager.md) · [Mambeno 0.4.1](docs/v2/f4-mambeno-macos-service.md) · [Recipe library](docs/v2/f4-recipe-library.md) · [Recipe details](docs/v2/f4-recipe-detail.md) · [Shopping merge](docs/v2/f4-shopping-merge.md).
