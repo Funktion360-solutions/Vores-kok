@@ -22,7 +22,7 @@ if lsof -nP -iTCP:3443 -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 echo "=== Membership bundle preflight: $TARGET ==="
 cd "$TEST/mysql/runtime"
-for f in local-http.test.ts local-http.ts local-server.ts ui/kitchen.js provider-membership-cli.mjs provider-membership.mjs provider-membership-account.mjs provider-key-policy.mjs provider-membership-admin.mjs provider-membership-review.mjs provider-key-inventory.mjs provider-key-inventory-cli.mjs provider-key-binding.mjs; do node --check "$f"; done
+for f in local-http.test.ts local-http.ts local-server.ts ui/kitchen.js provider-membership-cli.mjs provider-membership.mjs provider-membership-account.mjs provider-key-policy.mjs provider-membership-admin.mjs provider-membership-review.mjs provider-key-inventory.mjs provider-key-inventory-cli.mjs provider-key-binding.mjs provider-key-guard.mjs; do node --check "$f"; done
 npm run test:membership
 node --test provider-membership-account.test.mjs provider-key-policy.test.mjs provider-membership-admin.test.mjs provider-membership-review.test.mjs provider-key-inventory.test.mjs catalog-deployment-check.test.mjs
 # Read-only aggregate; do not create or modify real membership records.

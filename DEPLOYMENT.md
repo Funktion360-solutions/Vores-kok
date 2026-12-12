@@ -83,7 +83,7 @@ The combined installer runs mocked inventory tests only, never real inventory. A
 
 ## D.6.2 binding foundation (tests only)
 
-Combined installer runs `npm run test:membership`, including disposable key-binding SQLite tests. Do not initialize a production binding database or call the module against actual accounts yet. The separate schema is not installed by the bundle, and existing membership.sqlite is not changed. Before activation review private storage, backups, isolated restore and explicit operator approval, verify installation identity and trusted receipt/retirement inputs, and resolve interrupted issuance without retrying an unknown operation. No live key issuance or retirement occurs.
+Combined installer runs `npm run test:membership`, including disposable key-binding SQLite and D.6.3 guard/revocation preparation tests. No production guard is wired; no live remote deactivation. Do not initialize a production binding database or call the module against actual accounts yet. The separate schema is not installed by the bundle, and existing membership.sqlite is not changed. Before activation review private storage, backups, isolated restore and explicit operator approval, verify installation identity and trusted receipt/retirement inputs, and resolve interrupted issuance without retrying an unknown operation. No live key issuance or retirement occurs.
 
 ## Mambeno operations (0.4.1)
 
