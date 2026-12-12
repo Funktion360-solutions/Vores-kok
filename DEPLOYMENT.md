@@ -57,6 +57,10 @@ No staging restart or schema update required. Fast-forward the detached test che
 
 Run `node --test provider-admin.test.mjs` and `node --check ui/kitchen.js` in detached test checkout. Use controlled staging update and full npm test with port 3100 free; HTTP and HTTPS tests cover route boundaries. After restart verify catalog deployment and empty probe; owner opens Opskrifter → Administration af kilder, checks connection and all four scenarios. Nonowners must be denied. No Mambeno restart, migration or sync activation. No persisted history in this increment.
 
+## 0.4.4 C journal acceptance
+
+Run `node --test provider-history.test.mjs provider-admin.test.mjs catalog-sync-rehearsal.test.mjs` and `node --check ui/kitchen.js` in detached test checkout. Controlled staging update, full npm test with port 3100 free; verify deployment and empty probe. Browser: owner runs synthetic scenarios and sees journal entries, issue codes, counts and timestamps. Journal is temporary and resets on restart. Nonowners denied; POST requires exact origin. No migration or Mambeno restart.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

@@ -25,6 +25,7 @@ test('real loopback TLS rehearsal: verified certificate, secure cookies, exact o
  server=localServer({
   mobilePilot:true,health:()=>({status:'ok'}),
   async providerAdmin(){throw Error('must not reach local administration');},
+  async providerHistory(){throw Error('must not reach local history');},
   provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding,url){assert.equal(binding,tx);assert.equal(url.origin,HTTPS_REHEARSAL_ORIGIN);if(consumed)throw Error();consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
   async issue(){return token;},async resolve(v){return v===token&&!revoked?'actor':null;},async revoke(v){if(v===token)revoked=true;},
   async read(id){return {id};},async recipe(actor){return {actor};}
@@ -46,6 +47,7 @@ test('real loopback TLS rehearsal: verified certificate, secure cookies, exact o
  const cookie={Cookie:'__Host-vk_rehearsal_session='+token};
  assert.equal((await call('/api/households','GET',cookie)).status,200);
  assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/administration','GET',cookie)).status,404);
+ assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/history','GET',cookie)).status,404);
  const endpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes';
  const data={...cookie,'Content-Type':'application/json'};
  assert.equal((await call(endpoint,'POST',data,'{}')).status,403);

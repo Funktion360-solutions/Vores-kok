@@ -12,6 +12,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async recipeCollectionState(actor,h,r){return {actor,h,r,favorite:false,collections:[]};},
    async recipeLibrary(actor,h,params){return {actor,h,q:params.get('q')};},
    async demoCatalog(actor,h,params,key){return {actor,h,q:params.get('q'),key};},
+   async providerHistory(actor,h,method,input){return {actor,h,method,input};},
    async providerAdmin(actor,h,params){return {actor,h,scenario:params.get('scenario')};},
    async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
    async homey(actor,h,action,input){return {actor,h,action};},
@@ -160,6 +161,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(admin+'?actor=forged',{headers})).status,400);
    assert.equal((await call(admin+'?scenario=changes&scenario=initial',{headers})).status,400);
    assert.equal((await call(admin,{method:'POST',headers})).status,405);
+   const history=providerEndpoint+'/history';
+   assert.equal((await call(history)).status,401);
+   assert.equal((await call(history+'?actor=forged',{headers})).status,400);
+   const hist=await call(history,{headers});assert.equal(hist.status,200);assert.equal((await hist.json()).data.actor,actor);
+   const historyPost={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"scenario":"initial"}'};
+   assert.equal((await call(history,historyPost)).status,403);
+   const recorded=await call(history,{...historyPost,headers:{...historyPost.headers,origin:LOCAL_ORIGIN}});assert.equal(recorded.status,200);assert.equal((await recorded.json()).data.input.scenario,'initial');
+   assert.equal((await call(history,{method:'DELETE',headers})).status,405);
    const demo=providerEndpoint+'/catalog-demo';
    assert.equal((await call(demo)).status,401);
    const dc=await call(demo+'?q=pasta',{headers});assert.equal(dc.status,200);assert.equal((await dc.json()).data.actor,actor);

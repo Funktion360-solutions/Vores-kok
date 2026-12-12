@@ -1,3 +1,5 @@
 # 0.4.4 B — provider administration
 
 Local session-only owner GET `/api/households/:id/recipe-provider/administration` with optional single `scenario` parameter: initial, changes, partial, conflict. No write route. Validates membership on every call; never uses client actor IDs. Rejects secure rehearsal routes, malformed parameters and unsupported scenarios. Uses the existing reconciliation module and fixed synthetic metadata; no live fetch, keychain access or writes in this route. The manual connection control uses the existing owner-only empty probe. Connection initially unknown, authorization unverified, live access unavailable, history not persisted. No permission-granting controls. UI reachable in Opskrifter under source management. Six service unit tests passed with simulated DB; HTTP/TLS and browser acceptance pending. See DEPLOYMENT.md.
+
+0.4.4 B rollout operator-reported; exact local evidence pending. 0.4.4 C UI runs synthetic scenario through explicit POST history route, GET reads history; old GET administration remains a pure preview. Temporary history is not a real provider audit.

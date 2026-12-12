@@ -195,26 +195,30 @@ async function go(next,detail){
   if(current()){void loadPersonal();void loadGallery();}
  }else if(next==='provider-admin'){
   if(h.role!=='owner')throw new ApiError(403,'forbidden');
-  const base='/recipe-provider/administration',data=await call(base);
+  const base='/recipe-provider/administration',historyPath='/recipe-provider/history',data=await call(base),initialHistory=await call(historyPath);
   if(!current())return;
   const connection=el('div','stack', 'Ikke kontrolleret i denne visning.'),results=el('div','stack','Vælg et scenarie for at se resultatet.');
   connection.setAttribute('role','status');results.setAttribute('role','status');
   const names={initial:'Første katalog',changes:'Nye og ændrede opskrifter',partial:'Ufuldstændigt katalog',conflict:'Versionskonflikt'};
   const requirements={active_paid_membership:'Aktivt betalt medlemskab',authorized_access_method:'Tilladt adgangsmetode',permitted_copy_and_retention:'Tilladelse til lokal kopi og opbevaring',private_noncommercial_scope:'Privat, ikke-kommerciel anvendelse',revocation_and_attribution:'Tilbagekaldelse og kildeangivelse'};
   const labels={added:'Nye',updated:'Opdaterede',unchanged:'Uændrede',conflicts:'Konflikter',missing:'Manglende'};
+  const journal=el('div','stack');journal.setAttribute('role','status');
+  const issues={partial_catalog:'Ufuldstændigt katalog',version_conflict:'Versionskonflikt',missing_entries:'Manglende registreringer'};
+  const renderHistory=r=>journal.replaceChildren(el('p','muted',r.summary.runs+' testkørsler · '+r.summary.review_required+' kræver gennemgang'),list(r.history,e=>item(names[e.scenario]+' · '+(e.status==='review_required'?'Kræver gennemgang':'Gennemført'),[new Date(e.checked_at).toLocaleString('da-DK'),...Object.entries(labels).map(([k,label])=>label+': '+e.counts[k]),...e.issues.map(i=>issues[i])].join(' · ')),'Ingen testkørsler endnu.'));
+  renderHistory(initialHistory);
   const select=el('select');for(const s of data.scenarios){const o=el('option','',names[s]);o.value=s;select.append(o);}
   const check=button('Kontrollér lokal forbindelse',async e=>{const b=e.currentTarget;b.disabled=true;connection.textContent='Kontrollerer…';try{
    const r=await call('/recipe-provider/mambeno/status');if(!current())return;
    connection.replaceChildren(el('strong','',r.state==='verified_empty'?'Verificeret · tomt katalog':'Utilgængelig eller blokeret'),item('Opskrifter',r.recipes==null?'Ukendt':String(r.recipes)),item('Kategorier',r.categories==null?'Ukendt':String(r.categories)),el('p','subtle','Seneste kontrol: '+new Date(r.checked_at).toLocaleString('da-DK')));
   }catch(e){if(current()){if(e.status===401)welcome(message(e),true);else connection.textContent=message(e);}}finally{b.disabled=false;}});
   const run=form([append(el('label','','Testscenarie'),select)],async()=>{results.textContent='Beregner syntetisk afstemning…';try{
-   const r=await call(base+'?'+new URLSearchParams({scenario:select.value}));if(!current())return;const t=r.rehearsal;
+   const r=await call(historyPath,'POST',{scenario:select.value});if(!current())return;const t=r.rehearsal;renderHistory(r);
    results.replaceChildren(el('strong','',t.status==='review_required'?'Kræver gennemgang':'Test gennemført'),append(el('div','grid'),...Object.entries(labels).map(([k,label])=>card(label,el('strong','metric',t.counts[k])))),list(t.actions,a=>item(a.key,labels[a.kind]),'Ingen ændringer.'),el('p','subtle','Skrivninger: '+t.writes+' · Sletninger: '+t.deletions+' · Importeret: '+t.content_imported));
   }catch(e){if(current()){results.textContent='Testen kunne ikke gennemføres.';throw e;}}},'Kør syntetisk test');
   nodes=[heading('Administration af opskriftskilder','Mambeno · lokal test og driftsoverblik',button('Tilbage til opskrifter',()=>go('recipes'))),
-   append(el('div','grid'),card('Indholdstilladelse',el('strong','metric','Afventer'),el('p','subtle','Ikke verificeret')),card('Synkronisering',el('strong','metric','Deaktiveret i Vores Kok'),el('p','subtle','Ingen aktiveringsfunktion')),card('Synkroniseringshistorik',el('strong','metric','Ikke etableret'),el('p','subtle','Testresultater gemmes ikke'))),
+   append(el('div','grid'),card('Indholdstilladelse',el('strong','metric','Afventer'),el('p','subtle','Ikke verificeret')),card('Synkronisering',el('strong','metric','Deaktiveret i Vores Kok'),el('p','subtle','Ingen aktiveringsfunktion')),card('Synkroniseringshistorik',el('strong','metric','Midlertidig'),el('p','subtle','Kun syntetiske testkørsler'))),
    card('Forbindelsesstatus',connection,check),card('Krav før indholdsaktivering',...data.requirements.map(k=>item(requirements[k],'Afventer dokumentation')),el('p','subtle','Ingen medlemsoplysninger eller tilladelser registreres her.')),
-   card('Synkroniseringstest · DEMO',el('p','copy','Scenarierne bruger kun syntetiske metadata og ændrer ikke noget.'),run,results),card('Katalog',button('Åbn testkatalog',()=>go('catalog-demo')))];
+   card('Synkroniseringstest · DEMO',el('p','copy','Scenarierne bruger kun syntetiske metadata og ændrer ikke noget.'),run,results),card('Testjournal',el('p','subtle','Op til 20 testkørsler pr. ejer og husstand · højst 24 timer · nulstilles ved servergenstart.'),journal,button('Opdatér journal',async e=>{const b=e.currentTarget;b.disabled=true;try{const r=await call(historyPath);if(current())renderHistory(r);}catch(e){if(current())notify(message(e));}finally{b.disabled=false;}})),card('Katalog',button('Åbn testkatalog',()=>go('catalog-demo')))];
  }else if(next==='catalog-demo'){
   if(h.role!=='owner')throw new ApiError(403,'forbidden');
   const back=button('Tilbage til opskrifter',()=>go('recipes'));

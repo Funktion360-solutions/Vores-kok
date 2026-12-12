@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B administration implemented. Test and deploy the new UI; do not repeat earlier installation. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. Test and deploy new UI; clarify authorization with provider before actual sync. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -15,6 +15,10 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
 ## Latest checkpoint
+
+2026-12-12: operator reports completion of 0.4.4 B deployment instructions targeting `82a69b3777bffc089053efb95ce2cc2b180a78c1`; raw full-suite/verifier/browser evidence and running SHA not supplied. 0.4.4 C adds bounded process-memory synthetic journal (20 entries per actor/household, 256 globally, 24-hour logical retention, cleared on restart). Owner membership is rechecked through providerAdmin; GET reads, explicit same-origin POST runs fixed scenario and records metadata only. UI shows counts, timestamps and issue categories. 6/6 new isolated service tests actually passed in Linux Node 22.16.0 with mocked admin; exact code/test Git blobs verified. HTTP/TLS assertions added, not run here. No persistent DB/file writes, schema changes, scheduler or Mambeno changes. User asked which permission is missing: companion LICENSE.txt additional conditions require paid membership, private/noncommercial use, and grant no recipe content rights. Public Mambeno FAQ describes free recipe viewing, not bulk reuse. Clarify authorized bulk access/local retention/display via provider terms or confirmation; no actual request has been sent to Mambeno. Actual sync remains disabled. No new runtime deployment yet.
+
+## Previous administration checkpoint
 
 2026-12-12: operator confirmed completion ('Done') of 0.4.4 A rehearsal instructions targeting `b6b8167af4c6cbbfa98fdf49de833499b0c44d47`; exact Mac output not supplied. 0.4.4 B adds an owner-only local GET administration route and Danish UI from recipe sources. Manual connection check reuses existing empty probe; authorization checklist remains unverified; four fixed synthetic reconciliation scenarios, no writes/deletions/imports or persisted history. Six new service tests passed on Linux Node 22.16.0 with mocked membership DB; code/test blob hashes match the executed files, reconciliation dependency matches prior blob. HTTP and HTTPS assertions added but not executed here; browser, full suite and staging rollout pending. No schema, new dependencies or Mambeno changes. Actual ingestion remains blocked pending documented permission; no new scheduler.
 

@@ -1,3 +1,4 @@
+import {createProviderHistory} from './provider-history.mjs';
 import {createProviderAdmin} from './provider-admin.mjs';
 import {createDemoCatalog} from './recipe-catalog-demo.ts';
 import {searchLibrary} from './recipe-library.ts';
@@ -39,10 +40,13 @@ try {
   const {provider,issuer}=await connectIdentityProvider();
   const health=startHealth(db);
   const mediaStore=media.createMediaStore(media.localMediaRoot());
+  const providerError=(status:number,code:string)=>new RecipeError(status,code);
+  const providerAdmin=createProviderAdmin(db,providerError);
   const server=localServer({
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
-    providerAdmin:createProviderAdmin(db,(status:number,code:string)=>new RecipeError(status,code)),
+    providerAdmin,
+    providerHistory:createProviderHistory(providerAdmin,providerError),
     demoCatalog:createDemoCatalog(db),
     recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),
     recipeShopping:(actor,h,r,action,input)=>action==='preview'?shopping.previewRecipeShopping(db,actor,h,r,input):action==='append'?shopping.appendRecipeShopping(db,actor,h,r,input):shopping.generateRecipeShopping(db,actor,h,r,input),
