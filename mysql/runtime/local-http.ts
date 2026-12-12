@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  mambenoStatus?(actor:string,h:string):Promise<unknown>;
   homey?(actor:string,h:string,action:'status'|'emit',input?:unknown):Promise<unknown>;
   smartScan?(actor:string,h:string,action:'scan'|'approve',input:unknown):Promise<unknown>;
   planner?(actor:string,h:string,action:'propose'|'approve',input:unknown):Promise<unknown>;
@@ -274,6 +275,15 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if(req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
           return json(res,200,{data:await deps.assistant(actor,m[1],await body(req))});
+        }
+      }
+      {
+        const m=/^\/api\/households\/([^/]+)\/recipe-provider\/mambeno\/status$/.exec(url.pathname);
+        if(m){
+          if(policy.secure||!deps.mambenoStatus)return json(res,404,{error:'not_found'});
+          if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+          if(!uuidPattern.test(m[1])||url.search)return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.mambenoStatus(actor,m[1])});
         }
       }
       if(deps.recipeProvider){

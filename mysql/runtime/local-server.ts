@@ -1,3 +1,4 @@
+import {createMambenoStatus} from './mambeno-status.ts';
 import {createHomeyBridge,readHomeyConfig} from './homey-service.ts';
 import {createSmartScan} from './smartscan-service.ts';
 import {createPlanner} from './planner-service.ts';
@@ -37,6 +38,7 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const server=localServer({
     health:health.snapshot,
+    mambenoStatus:createMambenoStatus(db),
     homey:createHomeyBridge(db,readHomeyConfig()),
     smartScan:createSmartScan(db),
     planner:(actor,h,action,input)=>action==='propose'?planner(actor,h,input):meals.approvePlannerWeek(db,actor,h,input),

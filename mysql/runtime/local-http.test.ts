@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
    async homey(actor,h,action,input){return {actor,h,action};},
    async planner(actor,h,action,input){return {actor,h,action};},
    async offers(actor,h,action,target,input){return {actor,h,action,target};},
@@ -126,6 +127,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal(docRes.status,201);assert.equal((await docRes.json()).data.action,'save-document');
    const providerEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipe-provider';
    assert.equal((await call(providerEndpoint+'/mambeno',{headers})).status,403);
+   assert.equal((await call(providerEndpoint+'/mambeno/status')).status,401);
+   const ms=await call(providerEndpoint+'/mambeno/status',{headers});assert.equal(ms.status,200);assert.equal((await ms.json()).data.actor,actor);
+   assert.equal((await call(providerEndpoint+'/mambeno/status?key=forged',{headers})).status,400);
+   assert.equal((await call(providerEndpoint+'/mambeno/status',{method:'POST',headers})).status,405);
    const preview=await call(providerEndpoint+'/fixture/1',{headers});
    assert.equal((await preview.json()).data.action,'preview');
    const importReq={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'};
