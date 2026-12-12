@@ -23,6 +23,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
    async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
    async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
+   async membershipReview(actor,token,method,target,input){return {actor,method,target,input};},
    async membershipAdmin(actor,token,params){return {actor,state:params.get('state'),valid:token==='S'.repeat(43)};},
    async membershipAccount(actor,token,method,input){return {actor,method,input,valid:token==='S'.repeat(43)};},
    async account(actor,token,action,input){return {actor,action,input,valid:token==='S'.repeat(43)};},
@@ -66,6 +67,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(memberAdmin)).status,401);
    const memberAdminResponse=await call(memberAdmin+'?state=pending',{headers});assert.equal(memberAdminResponse.status,200);assert.equal((await memberAdminResponse.json()).data.actor,actor);
    assert.equal((await call(memberAdmin,{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,405);
+   const reviewPath=memberAdmin+'/cases/00000000-0000-4000-8000-000000000001';
+   assert.equal((await call(reviewPath)).status,401);
+   assert.equal((await call(reviewPath+'?actor=forged',{headers})).status,400);
+   const reviewDetail=await call(reviewPath,{headers});assert.equal(reviewDetail.status,200);assert.equal((await reviewDetail.json()).data.actor,actor);
+   const reviewPost={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"action":"reject","revision":1}'};
+   assert.equal((await call(reviewPath,reviewPost)).status,403);
+   const reviewSaved=await call(reviewPath,{...reviewPost,headers:{...reviewPost.headers,origin:LOCAL_ORIGIN}});assert.equal(reviewSaved.status,200);assert.equal((await reviewSaved.json()).data.input.action,'reject');
+   assert.equal((await call(reviewPath,{method:'DELETE',headers})).status,405);
    const membership='/api/account/integrations/mambeno';
    assert.equal((await call(membership)).status,401);
    assert.equal((await call(membership+'?actor=attacker',{headers})).status,400);

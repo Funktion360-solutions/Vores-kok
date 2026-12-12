@@ -7,16 +7,23 @@ function directoryCheck(directory){
  const s=lstatSync(directory);
  if(typeof process.getuid!=='function'||process.getuid()===0||!s.isDirectory()||s.isSymbolicLink()||s.uid!==process.getuid()||(s.mode&0o077)!==0)throw Error('unsafe_admin_path');
 }
-export function readOperator(directory){
+function readRole(directory,file){
  directoryCheck(directory);let fd;
  try{
-  fd=openSync(join(directory,'operator-id'),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  fd=openSync(join(directory,file),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
   const s=fstatSync(fd);
   if(!s.isFile()||s.nlink!==1||s.uid!==process.getuid()||(s.mode&0o077)!==0||s.size!==37)throw Error('unsafe_admin_path');
   const value=readFileSync(fd,'utf8');if(value.length!==37||value[36]!=='\n'||!uuid.test(value.slice(0,36)))throw Error('invalid_operator');
   return value.slice(0,36);
  }catch(e){if(e.code==='ENOENT')return null;throw e;}
  finally{if(fd!==undefined)closeSync(fd);}
+}
+export const readOperator=directory=>readRole(directory,'operator-id');
+export const readReviewer=directory=>readRole(directory,'reviewer-id');
+export function configureReviewer(directory,actor){
+ if(typeof actor!=='string'||!uuid.test(actor)||readOperator(directory)!==actor)throw Error('invalid_operator');
+ writeFileSync(join(directory,'reviewer-id'),actor+'\n',{flag:'wx',mode:0o600});
+ return {configured:true,api_access_enabled:false};
 }
 export function configureOperator(directory,actor){
  if(typeof actor!=='string'||!uuid.test(actor))throw Error('invalid_operator');

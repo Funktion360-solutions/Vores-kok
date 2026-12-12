@@ -42,6 +42,7 @@ export interface LocalDependencies {
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
   membershipAccount?(actor:string,token:string,method:'GET'|'POST'|'DELETE',input?:unknown):Promise<unknown>;
   membershipAdmin?(actor:string,token:string,params:URLSearchParams):Promise<unknown>;
+  membershipReview?(actor:string,token:string,method:'GET'|'POST',target:string,input?:unknown):Promise<unknown>;
   health?():{status:string};
   mobilePilot?:boolean;
   provider:LoginProvider;
@@ -259,6 +260,17 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
             return json(res,200,{data:await deps.homey(actor,m[1],'emit',await body(req))});
           }
           return json(res,405,{error:'method_not_allowed'});
+        }
+      }
+      {
+        const m=/^\/api\/account\/integrations\/mambeno\/admin\/cases\/([^/]+)$/.exec(url.pathname);
+        if(m){
+          if(policy.secure||!deps.membershipReview)return json(res,404,{error:'not_found'});
+          if(req.method!=='GET'&&req.method!=='POST')return json(res,405,{error:'method_not_allowed'});
+          if(url.search||!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
+          if(req.method==='POST'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+          const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+          return json(res,200,{data:await deps.membershipReview(actor,token,req.method,m[1],req.method==='POST'?await body(req,2048):undefined)});
         }
       }
       if(url.pathname==='/api/account/integrations/mambeno/admin'){

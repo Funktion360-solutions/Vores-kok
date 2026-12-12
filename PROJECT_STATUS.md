@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.4 D.2–D.5 extended — combined batch including opt-in read-only administrator dashboard prepared, not deployed; D.1 local register accepted; 0.4.4 C pending rollout; actual ingestion awaits permission scope and access controls; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.4 D.2–D.5.3 extended — combined batch including opt-in administrative case review prepared, not deployed; D.1 local register accepted; 0.4.4 C pending rollout; actual ingestion awaits permission scope and access controls; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -24,6 +24,10 @@ This document is the current status register, not a release certificate. Version
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
 ## Current work package
+
+2026-12-12: operator again confirms no new installation; retain combined rollout pending (last observed previous active checkout 82a69b3). D.5.1–D.5.3 first increments add case detail and personal transition history to local admin dashboard, plus optional browser approval/rejection/revocation. Review requires both operator-id and independently explicitly configured reviewer-id matching authenticated actor; no self-review through browser, same-origin POST, strict payload and revision, existing register enforces state/expiry; opaque evidence UUID only, no evidence contents. Existing OS CLI remains trusted and can review own membership. New role config is opt-in and not installed by bundle. Existing review_event audit stores action/revision/time but not reviewer identity, so not a complete multi-admin audit. No automatic upstream verification, key issuance, sync, schema change or dependency change. Six new review service tests passed on Linux Node 22.16.0 with mocked session/register, exact two Git blobs verified. Additional role-file test and HTTP/TLS/browser integration not executed here. No actual records, role grants or deployment performed. All changes included in one eventual bundle.
+
+## Prior dashboard checkpoint
 
 2026-12-12: operator explicitly confirms no new installation. Keep C, D.2 hotfix and all newer increments pending; last observed active checkout 82a69b3. Added local-only read-only membership admin panel in Min konto with explicit OS-operator-configured single profile UUID, session revalidation, private operator-id file (0600, no symlink, exclusive creation), fail-closed missing/invalid config, filtered pages of 20 and aggregate counts from one SQLite snapshot. Household roles confer no admin access. No browser approval/revocation, no credentials/evidence in responses, no actual key issuance or sync, no schema/dependency change. Operator CLI enable-admin ACTOR is explicit and optional; installer never grants admin automatically. Five new admin service/config tests passed as nonroot in Linux Node 22.16.0 with mocked session/register and real disposable private files; exact source and test blob hashes verified. Added SQLite pagination, HTTP/TLS and verifier assertions, not run here. UI and full bundle tests pending Mac. Installer includes new admin checks, verifier checks seven anonymous paths. No local deployment or role configuration performed.
 

@@ -432,12 +432,32 @@ async function go(next,detail){
    const first=await api(endpoint,'GET',undefined,signal);
    if(!current())return;
    const labels={all:'Alle',pending:'Afventer',approved:'Godkendte',rejected:'Afviste',revoked:'Tilbagekaldte',expired:'Udløbne'};
-   const results=el('div','stack'),select=el('select');let page=1,loading=false;
+   const results=el('div','stack'),casePanel=el('div','stack'),select=el('select');let page=1,loading=false,caseSequence=0;
    for(const [value,label] of Object.entries(labels)){const opt=el('option','',label);opt.value=value;select.append(opt);}select.value='pending';
-   function renderAdmin(r){page=r.page;results.replaceChildren(el('p','muted','Opdateret '+new Date(r.as_of).toLocaleString('da-DK')),append(el('div','grid'),...Object.entries(r.counts).map(([k,n])=>card(labels[k]||k,el('strong','metric',String(n))))),list(r.items,e=>item((labels[e.state]||e.state)+' · revision '+e.revision,[e.actor,'Ændret '+new Date(e.changed_at).toLocaleString('da-DK'),...(e.valid_until?['Udløb '+new Date(e.valid_until).toLocaleString('da-DK')]:[])].join(' · ')),'Ingen medlemskaber i denne visning.'),append(el('div','row'),button('Forrige',()=>loadAdmin(page-1)),el('span','subtle','Side '+page),r.has_more&&page<1000?button('Næste',()=>loadAdmin(page+1)):null));}
+   function renderAdmin(r){page=r.page;results.replaceChildren(el('p','muted','Opdateret '+new Date(r.as_of).toLocaleString('da-DK')),append(el('div','grid'),...Object.entries(r.counts).map(([k,n])=>card(labels[k]||k,el('strong','metric',String(n))))),list(r.items,e=>item((labels[e.state]||e.state)+' · revision '+e.revision,[e.actor,'Ændret '+new Date(e.changed_at).toLocaleString('da-DK'),...(e.valid_until?['Udløb '+new Date(e.valid_until).toLocaleString('da-DK')]:[])].join(' · '),button('Åbn sag',()=>openCase(e.actor))),'Ingen medlemskaber i denne visning.'),append(el('div','row'),button('Forrige',()=>loadAdmin(page-1)),el('span','subtle','Side '+page),r.has_more&&page<1000?button('Næste',()=>loadAdmin(page+1)):null));}
+   async function openCase(target){
+    const sequence=++caseSequence,path=endpoint+'/cases/'+target;
+    casePanel.replaceChildren(el('p','muted','Henter medlemskabssag…'));
+    try{
+     const r=await api(path,'GET',undefined,signal);
+     if(!current()||sequence!==caseSequence)return;
+     const labelsHistory={request:'Ansøgning modtaget',approve:'Godkendt',reject:'Afvist',revoke:'Tilbagekaldt',withdraw:'Trukket tilbage'};
+     const children=[heading('Medlemskabssag',target),item('Status',labels[r.state]||r.state),item('Revision',String(r.revision)),item('API-adgang','Ikke aktiveret'),list(r.history,e=>item(labelsHistory[e.action]||'Statusændring',new Date(e.at).toLocaleString('da-DK')),'Ingen registreret historik.')];
+     if(r.can_review){
+      async function submitReview(payload){if(!window.confirm('Registrér denne beslutning? Dette giver ikke adgang til Mambeno-kataloget.'))return;await api(path,'POST',{...payload,revision:r.revision});if(current()&&sequence===caseSequence){notify('Medlemskabssag opdateret');await loadAdmin(page);await openCase(target);}}
+      if(r.state==='pending'){
+       const until=field('Godkendelsen udløber (lokal dato og tid)','datetime-local','',{required:true}),evidence=field('Privat dokumentationsreference (UUID)','text','',{required:true,maxLength:36,autocomplete:'off'});
+       const verified=el('input');verified.type='checkbox';verified.required=true;
+       children.push(card('Manuel godkendelse',el('p','subtle','Kontrollér dokumentationen uden for Vores Kok. Angiv kun dens reference, ikke betalingsoplysninger eller adgangskoder. Maks. 30 dage.'),form([until.node,evidence.node,append(el('label','row'),verified,el('span','','Jeg har kontrolleret medlemskabet manuelt.'))],async()=>{await submitReview({action:'approve',valid_until:new Date(until.input.value).toISOString(),evidence_ref:evidence.input.value.trim()});},'Godkend medlemskab'),form([],()=>submitReview({action:'reject'}),'Afvis ansøgning')));
+      }
+      if(['pending','approved','expired'].includes(r.state))children.push(form([],()=>submitReview({action:'revoke'}),'Tilbagekald medlemskab'));
+     }else children.push(el('p','subtle','Skriveadgang er ikke aktiveret for denne sag. Egen sag kan ikke behandles i browseren.'));
+     casePanel.replaceChildren(card('Sagsbehandling',...children,button('Luk sag',()=>{caseSequence++;casePanel.replaceChildren();})));
+    }catch(e){if(current()&&sequence===caseSequence){casePanel.replaceChildren(el('p','error',message(e)));if(e.status===401)welcome(message(e),true);}}
+   }
    async function loadAdmin(target){if(loading||target<1||target>1000)return;loading=true;try{const r=await api(endpoint+'?'+new URLSearchParams({state:select.value,page:String(target)}),'GET',undefined,signal);if(current())renderAdmin(r);}catch(e){if(current()){results.replaceChildren(el('p','error',message(e)));if(e.status===401)welcome(message(e),true);}}finally{loading=false;}}
    renderAdmin(first);select.addEventListener('change',()=>loadAdmin(1));
-   operatorPanel.append(card('Mambeno · Medlemskabsadministration',el('p','subtle','Kun lokalt udpeget administrator. Læseadgang; godkendelser foretages i Terminal. Ingen API-nøgler udstedes.'),append(el('label','','Statusfilter'),select),button('Opdatér',()=>loadAdmin(1)),results));
+   operatorPanel.append(card('Mambeno · Medlemskabsadministration',el('p','subtle','Kun lokalt udpeget administrator. Sagsbehandling kræver særskilt aktivering. Ingen API-nøgler udstedes.'),append(el('label','','Statusfilter'),select),button('Opdatér',()=>loadAdmin(1)),results,casePanel));
   }catch(e){if(!current())return;if(e.status===401)throw e;}
   const name=field('Visningsnavn i Vores Kok','text',profile.display_name,{required:true,maxLength:80});
   const time=v=>new Date(v).toLocaleString('da-DK');
