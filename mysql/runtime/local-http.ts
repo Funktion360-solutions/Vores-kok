@@ -27,6 +27,7 @@ export interface LocalDependencies {
   recipeCollectionState?(actor:string,h:string,r:string):Promise<unknown>;
   recipeLibrary?(actor:string,h:string,params:URLSearchParams):Promise<unknown>;
   mambenoStatus?(actor:string,h:string):Promise<unknown>;
+  demoCatalog?(actor:string,h:string,params:URLSearchParams,key?:string):Promise<unknown>;
   homey?(actor:string,h:string,action:'status'|'emit',input?:unknown):Promise<unknown>;
   smartScan?(actor:string,h:string,action:'scan'|'approve',input:unknown):Promise<unknown>;
   planner?(actor:string,h:string,action:'propose'|'approve',input:unknown):Promise<unknown>;
@@ -295,6 +296,15 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if(!deps.recipeLibrary)return json(res,404,{error:'not_found'});
           if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
           return json(res,200,{data:await deps.recipeLibrary(actor,m[1],url.searchParams)});
+        }
+      }
+      {
+        const m=/^\/api\/households\/([^/]+)\/recipe-provider\/catalog-demo(?:\/(fixture:[1-9][0-9]{0,9}))?$/.exec(url.pathname);
+        if(m){
+          if(policy.secure||!deps.demoCatalog)return json(res,404,{error:'not_found'});
+          if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+          if(!uuidPattern.test(m[1]))return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.demoCatalog(actor,m[1],url.searchParams,m[2])});
         }
       }
       if(deps.recipeProvider){

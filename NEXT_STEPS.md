@@ -1,13 +1,13 @@
 # Vores Kok 2.0 — Next steps
 
-Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner decision changes priority. 0.4.1 is accepted for logged-in staging; 0.4.2 first increment committed. Do not repeat installation.
+Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner decision changes priority. 0.4.1 is accepted for logged-in staging; 0.4.2 accepted; 0.4.3 first increment implemented. Do not repeat installation.
 
 | ID | Priority | Task | State / acceptance |
 |---|---|---|---|
 | M-042-01 | P0 | Inspect actual provider DTOs and existing recipe model; define common contract | Implemented in `61b5f21`; see common model runbook |
-| M-042-02 | P0 | Implement synthetic provider-to-model adapter and tests | Implemented first increment in `61b5f21`; no live fetch; verify actual tests |
-| M-042-03 | P0 | Verify adapter, access boundaries, no regression and update docs | Next; reconcile targeted tests and exact CI evidence, then 0.4.3 |
-| M-043-01 | P0 | Catalog navigation, search, filters and details | Pending; synthetic fixtures, pagination, error states and visibility |
+| M-042-02 | P0 | Implement synthetic provider-to-model adapter and tests | Accepted at `61b5f21`; no live fetch; 15/15 targeted tests |
+| M-042-03 | P0 | Verify adapter, access boundaries, no regression and update docs | Complete; 15/15 operator tests, empty probe and service status verified; no CI claim |
+| M-043-01 | P0 | Catalog navigation, search, filters and details | First increment implemented: owner-only demo route/UI, filters, pagination, details; local tests and UI acceptance pending |
 | M-044-01 | P0 | Establish documented authorized source/access and content rights | External dependency; no bulk sync or sharing until resolved |
 | M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Blocked for actual content by M-044-01; develop/test safely with fixtures |
 | M-050-01 | P0 | Complete 0.5.0 acceptance | Conditional on actual permitted catalog, verified nonzero results and operational/security tests |
@@ -26,4 +26,4 @@ Code review, relevant tests, exact commit and CI evidence, local verification or
 
 ## Handover note
 
-The next coding turn should verify 0.4.2 first increment and continue 0.4.3 when accepted, not repeat 0.4.1 or unlock actual content. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
+Next verify 0.4.3 targeted tests, controlled staging deployment, browser search/filter/detail and authorization. Then resolve M-044-01 before actual content; do not unlock live sync. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.

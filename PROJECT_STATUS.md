@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.2 — shared recipe model implemented in first increment, tests/acceptance to reconcile. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.3 — synthetic catalog navigation and search implemented; local tests and UI acceptance pending. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -15,13 +15,17 @@ This document is the current status register, not a release certificate. Version
 | Shopping 2.3 | `9e61104`; 18/18 targeted tests and empty Mambeno probe | Tested; deployment not confirmed; feature expansion paused |
 | 0.4.1 Vores Kok documentation | `50b0377` | GitHub implementation verified; documentation-only |
 | 0.4.1 Mambeno service | [Recorded local acceptance](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, managed loopback, stop/start and existing key probe verified | Accepted for logged-in staging; crash and full reboot/login untested |
-| 0.4.2 common recipe model | `61b5f21`; [first increment](docs/v2/f4-common-recipe.md): pure local/fixture projection and tests | Committed; actual test results and local acceptance not yet observed in this governance update |
+| 0.4.2 common recipe model | `61b5f21`; [first increment](docs/v2/f4-common-recipe.md): pure local/fixture projection and tests | 15/15 targeted local tests passed; empty probe and managed service verified; accepted as additive model |
 | MySQL migration | Reconciliation returned verified; 319 core rows verified, five locations reused, one media object verified, one historical version archived | Complete for approved migration scope |
 | Funktion360 ID | Discovery verified at runtime startup; authenticated local workflows used | Not a continuous identity health or production certification |
 | Mambeno standard key | Lifecycle tests and Keychain-based empty probe passed | Active when last tested; expiry 2027-03-12; rotation pending |
 | Actual Mambeno catalog | Latest probe: zero recipes and categories, zero imported, live integration false | Disabled; rights and authorized access unresolved |
 
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
+
+## Latest work package
+
+2026-12-12: operator verified 0.4.2 at 61b5f213dd05caf35fd3548604b49c80a35e15f4, 15/15 targeted tests, empty Keychain probe and LaunchAgent loaded. Checkout contains shopping 2.3; running SHA still not established. PR #3 merged at 04daada041d73a4001fbbf8f5e60e15011c3fdac. 0.4.3 first increment: read-only owner-only synthetic catalog UI/HTTP, filters, pagination, details and five new unit tests plus HTTP assertions. No live sync or imports; no schema/dependency changes. New tests and browser deployment acceptance pending; use exact new commit from Git history.
 
 ## Scope and priorities
 

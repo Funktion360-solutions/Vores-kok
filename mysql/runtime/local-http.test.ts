@@ -11,6 +11,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async recipeShopping(actor,h,r,action,input){return {actor,h,r,action};},
    async recipeCollectionState(actor,h,r){return {actor,h,r,favorite:false,collections:[]};},
    async recipeLibrary(actor,h,params){return {actor,h,q:params.get('q')};},
+   async demoCatalog(actor,h,params,key){return {actor,h,q:params.get('q'),key};},
    async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
    async homey(actor,h,action,input){return {actor,h,action};},
    async planner(actor,h,action,input){return {actor,h,action};},
@@ -152,6 +153,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(libraryEndpoint,{method:'POST',headers})).status,405);
    const providerEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipe-provider';
    assert.equal((await call(providerEndpoint+'/mambeno',{headers})).status,403);
+   const demo=providerEndpoint+'/catalog-demo';
+   assert.equal((await call(demo)).status,401);
+   const dc=await call(demo+'?q=pasta',{headers});assert.equal(dc.status,200);assert.equal((await dc.json()).data.actor,actor);
+   const dd=await call(demo+'/fixture:1',{headers});assert.equal(dd.status,200);assert.equal((await dd.json()).data.key,'fixture:1');
+   assert.equal((await call(demo,{method:'POST',headers})).status,405);
    assert.equal((await call(providerEndpoint+'/mambeno/status')).status,401);
    const ms=await call(providerEndpoint+'/mambeno/status',{headers});assert.equal(ms.status,200);assert.equal((await ms.json()).data.actor,actor);
    assert.equal((await call(providerEndpoint+'/mambeno/status?key=forged',{headers})).status,400);

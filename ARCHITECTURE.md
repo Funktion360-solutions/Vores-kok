@@ -28,7 +28,7 @@ flowchart TD
 | Identity | Central Funktion360 ID via OIDC; verified identity linkage, session-only actor, household membership roles |
 | Media | Private filesystem behind authenticated access; no public storage URL assumed |
 | Mambeno | Separate ASP.NET Core 10 service, SQLite catalog/logs, no upstream sync by default |
-| Provider adapter | Existing empty catalog probe and owner status; synthetic provider pilot; pure common read model first increment committed; live catalog adapter is future work |
+| Provider adapter | Existing empty catalog probe and owner status; synthetic provider pilot; pure common read model first increment committed; owner-only read-only synthetic catalog route/UI now implemented; live catalog adapter is future work |
 | Operations | Separate user LaunchAgents, local logs, health and private reports; no external listener |
 | Web/mobile legacy | Next.js and Expo prototypes remain; do not mistake them for the current staging runtime |
 

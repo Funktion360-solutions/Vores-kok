@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 is accepted for logged-in staging; 0.4.2 first increment is already committed. Continue with its verification, then 0.4.3. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 first increment is implemented. Continue its test and controlled UI acceptance. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -14,9 +14,13 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Generic operator checkout locations: `~/Funktion360/vores-kok-server` (running staging), `~/Funktion360/vores-kok-migration` (detached test worktree), `~/Funktion360/mambeno-api` (companion service).
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
-## Last known checkpoints
+## Latest checkpoint
 
-Vores Kok latest observed development head `61b5f213dd05caf35fd3548604b49c80a35e15f4` (0.4.2 first increment); latest targeted tested runtime `9e61104` (18/18); last log-confirmed installed `65fb347` (65/65, DB ok); `3f7ff3f` installation reported without exact runtime log. 0.4.1 local acceptance is recorded in [the service runbook](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, explicit stop/start and existing key probe. Crash recovery and full reboot/login remain untested. 0.4.2 [common model](docs/v2/f4-common-recipe.md) is committed but test results were not observed in this governance update. Do not confuse checkout SHA with running SHA.
+2026-12-12: operator verified 0.4.2 at 61b5f213dd05caf35fd3548604b49c80a35e15f4, 15/15 targeted tests, empty Keychain probe and LaunchAgent loaded. Checkout contains shopping 2.3; running SHA still not established. PR #3 merged at 04daada041d73a4001fbbf8f5e60e15011c3fdac. 0.4.3 first increment: read-only owner-only synthetic catalog UI/HTTP, filters, pagination, details and five new unit tests plus HTTP assertions. No live sync or imports; no schema/dependency changes. New tests and browser deployment acceptance pending; use exact new commit from Git history.
+
+## Historical checkpoints
+
+Vores Kok latest observed development head `61b5f213dd05caf35fd3548604b49c80a35e15f4` (0.4.2 first increment); latest targeted tested runtime `9e61104` (18/18); last log-confirmed installed `65fb347` (65/65, DB ok); `3f7ff3f` installation reported without exact runtime log. 0.4.1 local acceptance is recorded in [the service runbook](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, explicit stop/start and existing key probe. Crash recovery and full reboot/login remain untested. 0.4.2 [common model](docs/v2/f4-common-recipe.md) was subsequently verified by 15/15 targeted operator tests. Do not confuse checkout SHA with running SHA.
 
 Migration already reconciled successfully; preserve all data. Catalog is empty at last probe, sync disabled, key catalog-only and stored in macOS Keychain. No actual recipe content is authorized by the technical setup itself.
 

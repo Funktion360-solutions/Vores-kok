@@ -41,6 +41,10 @@ Use the empty probe only while the catalog is expected to be empty and sync disa
 
 Do not deploy merely because a documentation commit exists. See [macOS service runbook](docs/v2/f3-macos-service.md).
 
+## 0.4.3 acceptance
+
+Use the controlled staging update above: test new catalog in detached worktree first (`node --test recipe-catalog-demo.test.ts common-recipe.test.ts provider-service.test.ts mambeno-empty-probe.test.ts mambeno-status.test.ts`, `node --check ui/kitchen.js`); run `npm test` with port 3100 free before staging restart. Browser: owner opens Opskrifter → Åbn testkatalog, searches, filters, opens detail, returns; no import controls. Nonowner forbidden and Mambeno content still blocked. Confirm `/health/local` and empty probe. Do not restart Mambeno for this change. Record running SHA separately from checkout.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

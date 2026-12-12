@@ -2,6 +2,10 @@
 
 This is a release-oriented summary plus a historical commit index. A commit describes code or documentation, not proof of installation. Dates and milestone labels describe the project record; the Git history is authoritative for exact author dates and diffs.
 
+## Development Preview 0.4.3 — first increment, 2026-12-12
+
+- 2026-12-12: operator verified 0.4.2 at 61b5f213dd05caf35fd3548604b49c80a35e15f4, 15/15 targeted tests, empty Keychain probe and LaunchAgent loaded. Checkout contains shopping 2.3; running SHA still not established. PR #3 merged at 04daada041d73a4001fbbf8f5e60e15011c3fdac. 0.4.3 first increment: read-only owner-only synthetic catalog UI/HTTP, filters, pagination, details and five new unit tests plus HTTP assertions. No live sync or imports; no schema/dependency changes. New tests and browser deployment acceptance pending; use exact new commit from Git history.
+
 ## Unreleased — governance
 
 - Establish persistent project status, roadmap, handover, architecture, deployment runbook, next steps and AI development rules.
@@ -9,7 +13,7 @@ This is a release-oriented summary plus a historical commit index. A commit desc
 
 ## Development Preview 0.4.2 — first increment, 2026-12-12
 
-- `61b5f21`: pure shared recipe read model (`vk-common-recipe-v1`), local and synthetic DTO mapping, explicit namespaced identity, provenance and descriptive rights metadata. Unknown values preserved. No live requests, imports, schema or UI changes. Tests registered; actual results not observed by governance at this checkpoint.
+- `61b5f21`: pure shared recipe read model (`vk-common-recipe-v1`), local and synthetic DTO mapping, explicit namespaced identity, provenance and descriptive rights metadata. Unknown values preserved. No live requests, imports, schema or UI changes. Operator subsequently verified all 15 targeted tests and empty probe; accepted.
 
 ## Development Preview 0.4.1 — 2026-12-12
 
