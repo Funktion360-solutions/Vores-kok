@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.4 — synthetic reconciliation rehearsal; actual ingestion blocked by authorization; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.4 B — provider administration implemented; staging acceptance pending; actual ingestion blocked by authorization; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -24,6 +24,10 @@ This document is the current status register, not a release certificate. Version
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
 ## Current work package
+
+2026-12-12: operator confirmed completion ('Done') of 0.4.4 A rehearsal instructions targeting `b6b8167af4c6cbbfa98fdf49de833499b0c44d47`; exact Mac output not supplied. 0.4.4 B adds an owner-only local GET administration route and Danish UI from recipe sources. Manual connection check reuses existing empty probe; authorization checklist remains unverified; four fixed synthetic reconciliation scenarios, no writes/deletions/imports or persisted history. Six new service tests passed on Linux Node 22.16.0 with mocked membership DB; code/test blob hashes match the executed files, reconciliation dependency matches prior blob. HTTP and HTTPS assertions added but not executed here; browser, full suite and staging rollout pending. No schema, new dependencies or Mambeno changes. Actual ingestion remains blocked pending documented permission; no new scheduler.
+
+## Previous reconciliation work package
 
 2026-12-12: operator replied completion ('done') after controlled 0.4.3 deployment instructions targeting `a918b199175225be6522d49943ac351acc4c59ce`. Deployment reported; exact full-suite counts, actual verifier output, authenticated browser/role results and running SHA not supplied. Earlier 20/20 targeted Mac tests remain verified. 0.4.4 first increment: metadata-only synthetic reconciliation rehearsal (added/updated/unchanged/conflicts/missing), duplicate rejection, strict counts and UTC timestamps, zero writes/deletions/imports; 7/7 tests passed in Linux Node 22.16.0, Git blobs match tested files. No live adapter, network, runtime route, scheduler or DB changes. Existing Mambeno worker already has schedule/retry logic; do not duplicate or enable it. Actual ingestion remains blocked until source rights, active paid membership, private scope, retention and access are verified; companion software license does not grant content rights. No push workflow run returned for a918b199. Mac rehearsal tests pending; no service restart needed.
 

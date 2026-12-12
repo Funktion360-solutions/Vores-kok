@@ -53,6 +53,10 @@ Targeted Mac tests passed at `7bc97d1`. The additive `mysql/runtime/catalog-depl
 
 No staging restart or schema update required. Fast-forward the detached test checkout to the approved commit and run `node --test catalog-sync-rehearsal.test.mjs` in mysql/runtime. The active 0.4.3 checkout can independently run `npm run catalog:verify-deployment` without credentials. Never turn on the .NET worker to satisfy a rehearsal. See [authorization and reconciliation](docs/v2/f4-sync-authorization.md).
 
+## 0.4.4 B administration acceptance
+
+Run `node --test provider-admin.test.mjs` and `node --check ui/kitchen.js` in detached test checkout. Use controlled staging update and full npm test with port 3100 free; HTTP and HTTPS tests cover route boundaries. After restart verify catalog deployment and empty probe; owner opens Opskrifter → Administration af kilder, checks connection and all four scenarios. Nonowners must be denied. No Mambeno restart, migration or sync activation. No persisted history in this increment.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

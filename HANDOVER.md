@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 synthetic reconciliation implemented. Verify new tests and capture missing deployment evidence without repeating installation. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B administration implemented. Test and deploy the new UI; do not repeat earlier installation. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -15,6 +15,10 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
 ## Latest checkpoint
+
+2026-12-12: operator confirmed completion ('Done') of 0.4.4 A rehearsal instructions targeting `b6b8167af4c6cbbfa98fdf49de833499b0c44d47`; exact Mac output not supplied. 0.4.4 B adds an owner-only local GET administration route and Danish UI from recipe sources. Manual connection check reuses existing empty probe; authorization checklist remains unverified; four fixed synthetic reconciliation scenarios, no writes/deletions/imports or persisted history. Six new service tests passed on Linux Node 22.16.0 with mocked membership DB; code/test blob hashes match the executed files, reconciliation dependency matches prior blob. HTTP and HTTPS assertions added but not executed here; browser, full suite and staging rollout pending. No schema, new dependencies or Mambeno changes. Actual ingestion remains blocked pending documented permission; no new scheduler.
+
+## Previous reconciliation checkpoint
 
 2026-12-12: operator replied completion ('done') after controlled 0.4.3 deployment instructions targeting `a918b199175225be6522d49943ac351acc4c59ce`. Deployment reported; exact full-suite counts, actual verifier output, authenticated browser/role results and running SHA not supplied. Earlier 20/20 targeted Mac tests remain verified. 0.4.4 first increment: metadata-only synthetic reconciliation rehearsal (added/updated/unchanged/conflicts/missing), duplicate rejection, strict counts and UTC timestamps, zero writes/deletions/imports; 7/7 tests passed in Linux Node 22.16.0, Git blobs match tested files. No live adapter, network, runtime route, scheduler or DB changes. Existing Mambeno worker already has schedule/retry logic; do not duplicate or enable it. Actual ingestion remains blocked until source rights, active paid membership, private scope, retention and access are verified; companion software license does not grant content rights. No push workflow run returned for a918b199. Mac rehearsal tests pending; no service restart needed.
 

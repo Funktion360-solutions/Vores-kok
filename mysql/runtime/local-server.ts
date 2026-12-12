@@ -1,3 +1,4 @@
+import {createProviderAdmin} from './provider-admin.mjs';
 import {createDemoCatalog} from './recipe-catalog-demo.ts';
 import {searchLibrary} from './recipe-library.ts';
 import {createMambenoStatus} from './mambeno-status.ts';
@@ -41,6 +42,7 @@ try {
   const server=localServer({
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
+    providerAdmin:createProviderAdmin(db,(status:number,code:string)=>new RecipeError(status,code)),
     demoCatalog:createDemoCatalog(db),
     recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),
     recipeShopping:(actor,h,r,action,input)=>action==='preview'?shopping.previewRecipeShopping(db,actor,h,r,input):action==='append'?shopping.appendRecipeShopping(db,actor,h,r,input):shopping.generateRecipeShopping(db,actor,h,r,input),
