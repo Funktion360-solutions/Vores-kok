@@ -1,0 +1,49 @@
+# Vores Kok 2.0 — Architecture
+
+**Scope:** current local staging architecture, not the original Supabase/Vercel runtime described by older documents. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for deployment evidence.
+
+```mermaid
+flowchart TD
+    U[Authenticated local user] --> VK[Node / TypeScript staging :3100]
+    VK --> ID[Funktion360 ID / OIDC]
+    VK --> DB[(Simply MySQL / TLS)]
+    VK --> FS[Private local media]
+    VK --> KC[macOS Keychain]
+    VK -->|Catalog-only key, loopback| M[ASP.NET Core service :5105]
+    M --> S[(SQLite app and log databases)]
+    LA[User-session launchd] --> VK
+    LA --> M
+    B[Private backup tooling] --> DB
+    B --> FS
+    B --> S
+    VK -. Planned authorized source bridge .-> A[AkselsMad]
+```
+
+## Component boundaries
+
+| Component | Design |
+|---|---|
+| Vores Kok | `mysql/runtime` on Node 24, local HTTP/UI, TypeScript shared domain packages |
+| MySQL | Existing staging schema (30 tables at migration baseline), strict TLS, transactional household-scoped data |
+| Identity | Central Funktion360 ID via OIDC; verified identity linkage, session-only actor, household membership roles |
+| Media | Private filesystem behind authenticated access; no public storage URL assumed |
+| Mambeno | Separate ASP.NET Core 10 service, SQLite catalog/logs, no upstream sync by default |
+| Provider adapter | Existing empty catalog probe and owner status; synthetic provider pilot; pure common read model first increment committed; live catalog adapter is future work |
+| Operations | Separate user LaunchAgents, local logs, health and private reports; no external listener |
+| Web/mobile legacy | Next.js and Expo prototypes remain; do not mistake them for the current staging runtime |
+
+## Data and trust boundaries
+
+- Preserve household and personal scope in every query and mutation. Client-supplied actor IDs never authorize requests. Writer vs viewer/owner permissions and exact origin checks remain enforced.
+- Never store provider secrets in browser, Git, logs, plist or documentation. Credentials belong in private configuration/Keychain. No public ingress or tunnel of loopback endpoints.
+- External catalog access must be subject to explicit verified entitlements, attribution, retention, visibility and revocation rules. Local key authentication is not upstream authorization.
+- 0.4.2 first increment implements a pure common read model with namespaced local/fixture identity, units/ranges/unknown values, provenance and descriptive rights metadata. Mambeno SQLite IDs are installation-local, not stable upstream IDs; future adapters must enforce access independently. See [common model](docs/v2/f4-common-recipe.md). Avoid copying real provider content into household storage unless permitted.
+- MySQL remains authoritative for household recipes, plans, lists and pantry. Mambeno SQLite is a separate catalog; avoid duplication by default. Storage decisions for actual content depend on rights.
+- Existing schema installation and data migration are not repeated. Any new migration requires review, scoped backup, isolated rehearsal and explicit approval.
+- Backup excludes transient sessions/invites/cache as documented; media and historical archives have distinct recovery requirements.
+
+## References
+
+[Mac service](docs/v2/f3-macos-service.md) · [Server Manager](docs/v2/f3-server-manager.md) · [Mambeno 0.4.1](docs/v2/f4-mambeno-macos-service.md) · [Recipe library](docs/v2/f4-recipe-library.md) · [Recipe details](docs/v2/f4-recipe-detail.md) · [Shopping merge](docs/v2/f4-shopping-merge.md).
+
+Update on actual architectural changes; preserve legacy documentation as historical context.
