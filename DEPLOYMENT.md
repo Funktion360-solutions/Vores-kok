@@ -65,6 +65,10 @@ Run `node --test provider-history.test.mjs provider-admin.test.mjs catalog-sync-
 
 Detached test checkout: `npm run test:membership` (nonroot, disposable SQLite only); `node --check provider-membership-cli.mjs`. No server restart or MySQL migration. Operator-only optional `npm --prefix "$HOME/Funktion360/vores-kok-migration/mysql/runtime" run membership -- init` creates a private empty register outside Git on Mac; no actual membership approval or API key. Real profile identifiers and opaque evidence references must be independently reviewed privately before recording; never send them in chat. See [register runbook](docs/v2/f4-provider-membership.md). No automatic backup/purge yet.
 
+## 0.4.4 D.2 personal membership acceptance
+
+D.1 init confirmed; do not reinitialize. Detached test checkout: `npm run test:membership`, `node --test provider-membership-account.test.mjs`, `node --check ui/kitchen.js` and `node --check provider-membership-cli.mjs`. Controlled staging update with full npm test (port 3100 free), verify health and asset hash, empty probe. Browser: Min konto → Integrationer · Mambeno, verify status, submit only intended actual member request, confirm pending; operator queue `npm --prefix "$HOME/Funktion360/vores-kok-server/mysql/runtime" run membership -- pending` (private output, never paste identifiers in chat). Review remains manual CLI. Test cross-user isolation on disposable test accounts before wider rollout. No key issuance, sync or schema changes.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

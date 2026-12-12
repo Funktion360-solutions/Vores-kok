@@ -12,8 +12,8 @@ Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner
 | M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Synthetic reconciliation implemented, 7/7 isolated tests; operator reports Mac completion, exact output pending; actual content blocked by M-044-01 |
 | M-044-03 | P0 | Owner-only provider administration | Implemented; 6/6 mocked tests; operator reports rollout; exact full HTTP/TLS and browser evidence pending |
 | M-044-04 | P0 | Sync history and monitoring | Temporary synthetic journal implemented; 6/6 isolated tests; staging/UI pending; durable audit and real monitoring pending authorization |
-| M-044-05 | P0 | Per-person provider connection | Central API with per-person keys selected; private operator membership register implemented; 6/6 disposable SQLite tests on Mac; CLI syntax passed; private register init pending |
-| M-044-06 | P0 | Session-scoped personal membership request/status and platform-admin review | Pending; verify profile identity, separate platform-admin role, storage permissions and integration tests; no key issuance |
+| M-044-05 | P0 | Per-person provider connection | Central API with per-person keys selected; private operator membership register implemented; 6/6 disposable SQLite tests on Mac; CLI syntax passed; private register initialized and verified (mode 0600) |
+| M-044-06 | P0 | Session-scoped personal membership request/status and platform-admin review | First increment implemented: session-bound personal status/request, operator-only pending queue and existing CLI review; 6/6 mock tests, 7/7 SQLite tests; full HTTP/TLS and UI pending; distinct web admin review not implemented |
 | M-044-07 | P0 | Individual key provisioning and revocation | Pending; permission for central multiuser service, trusted membership verification and fail-closed companion authorization needed before activation |
 | M-050-01 | P0 | Complete 0.5.0 acceptance | Conditional on actual permitted catalog, verified nonzero results and operational/security tests |
 | OPS-01 | P0 | Record 0.4.1 actual Mac acceptance, restart/login and SQLite backup result | Logged-in acceptance and verified backup recorded; crash/reboot/login outstanding |
@@ -31,4 +31,4 @@ Code review, relevant tests, exact commit and CI evidence, local verification or
 
 ## Handover note
 
-Mac membership tests completed. Retry optional private register init using npm --prefix as documented; no need to repeat tests. Confirm 0.4.4 C local acceptance if installed. Implement session-bound account status/request and distinct platform-admin review, then guarded key binding; resolve M-044-01 permission scope before actual multiuser catalog access. Do not collect Mambeno passwords or enable live sync. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.
+Mac register initialization verified; do not reinitialize. Test and deploy D.2 using controlled staging update, verify personal request/status and operator queue on authorized accounts; add distinct web platform-admin review or keep OS operator review, then guarded key binding; resolve M-044-01 permission scope before actual multiuser catalog access. Do not collect Mambeno passwords or enable live sync. Read [HANDOVER.md](HANDOVER.md) and [AGENTS.md](AGENTS.md) first.

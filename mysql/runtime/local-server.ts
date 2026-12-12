@@ -1,3 +1,5 @@
+import {createMembershipAccount} from './provider-membership-account.mjs';
+import {openMembershipRegister,registerPath} from './provider-membership.mjs';
 import {createProviderHistory} from './provider-history.mjs';
 import {createProviderAdmin} from './provider-admin.mjs';
 import {createDemoCatalog} from './recipe-catalog-demo.ts';
@@ -46,6 +48,7 @@ try {
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
     providerAdmin,
+    membershipAccount:createMembershipAccount((token:string)=>resolveSession(db,token),()=>openMembershipRegister(registerPath()),providerError),
     providerHistory:createProviderHistory(providerAdmin,providerError),
     demoCatalog:createDemoCatalog(db),
     recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),

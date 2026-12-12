@@ -40,6 +40,7 @@ export interface LocalDependencies {
   mediaFile?(actor:string,h:string,r:string,m:string):Promise<{bytes:Buffer;mime:string}>;
   onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
+  membershipAccount?(actor:string,token:string,method:'GET'|'POST',input?:unknown):Promise<unknown>;
   health?():{status:string};
   mobilePilot?:boolean;
   provider:LoginProvider;
@@ -258,6 +259,14 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           }
           return json(res,405,{error:'method_not_allowed'});
         }
+      }
+      if(url.pathname==='/api/account/integrations/mambeno'){
+        if(policy.secure||!deps.membershipAccount)return json(res,404,{error:'not_found'});
+        if(req.method!=='GET'&&req.method!=='POST')return json(res,405,{error:'method_not_allowed'});
+        if(url.search)return json(res,400,{error:'invalid_request'});
+        if(req.method==='POST'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+        const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+        return json(res,200,{data:await deps.membershipAccount(actor,token,req.method,req.method==='POST'?await body(req,1024):undefined)});
       }
       if(deps.account){
         const m=/^\/api\/account(?:\/(sessions)(?:\/([a-f0-9]{64}|others))?)?$/.exec(url.pathname);

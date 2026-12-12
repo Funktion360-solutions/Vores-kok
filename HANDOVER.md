@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. 0.4.4 C local acceptance pending. Product owner selected central companion API with individual keys. D.1 local operator register implemented; Mac tests 6/6 passed; initialize register with explicit npm prefix, then proceed to session-scoped request/status and distinct admin review. Permission scope still required before central actual catalog access. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 deployment operator-reported; 0.4.4 A completion reported; 0.4.4 B deployment reported; 0.4.4 C temporary journal implemented. 0.4.4 C local acceptance pending. Product owner selected central companion API with individual keys. D.1 register initialized and verified on Mac; D.2 personal request/status and operator queue implemented; test and deploy before guarded key provisioning. Permission scope still required before central actual catalog access. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -15,6 +15,10 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
 ## Latest checkpoint
+
+2026-12-12: operator confirmed successful private register init on Mac at e693ce7: initialized true, api_access_enabled false, membership.sqlite 20K mode 0600. D.1 accepted for local register. D.2 first increment adds local-only authenticated personal GET/POST /api/account/integrations/mambeno, re-resolves session and uses actor from server, exact-origin POST with declaration and optimistic revision, no passwords or approval input; Danish account panel and operator-only pending queue (first 100, has_more). Existing CLI performs review, no new web platform admin yet. 6/6 account tests with mocked session/store and 7/7 disposable SQLite register tests passed on Linux Node 22.16.0 (nonroot SQLite); CLI syntax passed and five tested blob hashes verified. HTTP/TLS assertions added but not executed here; real MySQL/session integration, full suite, UI and deployment pending. No new schema or dependencies, no new API keys, no catalog activation. Existing register not modified by remote code/test execution. Prior C deployment still unconfirmed.
+
+## Previous membership checkpoint
 
 2026-12-12: operator verified detached checkout e693ce77e698d3515eb2d7ea9f9bb2e63e7d3f7d on Mac: membership tests 6/6 passed and CLI syntax check passed. Subsequent init invocation from home directory failed with npm ENOENT (package.json absent); CLI did not run. Retry with `npm --prefix "$HOME/Funktion360/vores-kok-migration/mysql/runtime" run membership -- init`. Register initialization not yet verified. No runtime or schema changes in this documentation update.
 

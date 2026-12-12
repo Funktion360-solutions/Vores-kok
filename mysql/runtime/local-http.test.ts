@@ -23,6 +23,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
    async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
    async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
+   async membershipAccount(actor,token,method,input){return {actor,method,input,valid:token==='S'.repeat(43)};},
    async account(actor,token,action,input){return {actor,action,input,valid:token==='S'.repeat(43)};},
    provider:{async start(){return {binding:tx,url:'https://issuer.example.invalid/login'};},async finish(binding){assert.equal(binding,tx);if(consumed)throw new Error('replay');consumed=true;return {issuer:'https://issuer.example.invalid',subject:'subject'};}},
    async issue(){return token;},async resolve(value){return value===token&&!revoked?actor:null;},async revoke(value){if(value===token)revoked=true;},
@@ -60,6 +61,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const headers={cookie:'vk_local_session='+token};
    assert.equal((await call('/api/account')).status,401);
    const account=await call('/api/account?actor=attacker',{headers});assert.equal(account.status,200);assert.equal((await account.json()).data.actor,actor);
+   const membership='/api/account/integrations/mambeno';
+   assert.equal((await call(membership)).status,401);
+   assert.equal((await call(membership+'?actor=attacker',{headers})).status,400);
+   const ownMembership=await call(membership,{headers});assert.equal(ownMembership.status,200);assert.equal((await ownMembership.json()).data.actor,actor);
+   const membershipPost={method:'POST',headers:{...headers,'content-type':'application/json'},body:'{"revision":0,"confirms_paid_membership":true}'};
+   assert.equal((await call(membership,membershipPost)).status,403);
+   const requested=await call(membership,{...membershipPost,headers:{...membershipPost.headers,origin:LOCAL_ORIGIN}});assert.equal(requested.status,200);assert.equal((await requested.json()).data.input.revision,0);
+   assert.equal((await call(membership,{method:'PATCH',headers})).status,405);
    const rename={method:'PATCH',headers:{...headers,'content-type':'application/json'},body:'{"display_name":"Test"}'};
    assert.equal((await call('/api/account',rename)).status,403);
    assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);

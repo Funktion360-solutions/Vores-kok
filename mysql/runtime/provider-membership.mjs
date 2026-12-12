@@ -53,5 +53,6 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
   return status(actor);
  }
  function audit(actor){id(actor);return db.prepare('SELECT revision,action,at FROM review_event WHERE actor=? ORDER BY seq DESC LIMIT 50').all(actor).map(r=>({...r}));}
- return {status,transition,audit,close:()=>db.close()};
+ function pending(){const rows=db.prepare("SELECT actor,revision,changed_at FROM membership WHERE state='pending' ORDER BY changed_at,actor LIMIT 101").all();return {items:rows.slice(0,100).map(r=>({...r})),has_more:rows.length>100};}
+ return {status,transition,audit,pending,close:()=>db.close()};
 }

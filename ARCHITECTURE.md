@@ -44,7 +44,7 @@ flowchart TD
 
 ## Planned per-person provider integration (not implemented)
 
-Product owner chose one centrally operated companion API with individually issued keys, conditional on permitted central catalog distribution. Keep Funktion360 ID as application identity; provider entitlement is separate. A local companion key is not proof of subscription. D.1 adds a standalone operator-only local SQLite review register; it is not connected to runtime authorization. Separate platform-admin review from household roles. Key issuance and companion enforcement remain pending. See [account model](docs/v2/f4-provider-account-model.md) for boundaries, planned data model and acceptance tests. No new ingress or storage migration approved.
+Product owner chose one centrally operated companion API with individually issued keys, conditional on permitted central catalog distribution. Keep Funktion360 ID as application identity; provider entitlement is separate. A local companion key is not proof of subscription. D.1 local private SQLite review register is initialized; D.2 adds session-bound personal request/status access and an operator-only pending queue. Manual reviews remain OS-operator CLI only; no web administrator role, no provider authorization grant. Separate platform-admin review from household roles. Key issuance and companion enforcement remain pending. See [account model](docs/v2/f4-provider-account-model.md) for boundaries, planned data model and acceptance tests. No new ingress or storage migration approved.
 
 ## References
 
