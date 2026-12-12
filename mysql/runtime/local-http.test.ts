@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async recipeLibrary(actor,h,params){return {actor,h,q:params.get('q')};},
    async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
    async homey(actor,h,action,input){return {actor,h,action};},
    async planner(actor,h,action,input){return {actor,h,action};},
@@ -125,6 +126,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(documentEndpoint,docReq)).status,403);
    const docRes=await call(documentEndpoint,{...docReq,headers:{...docReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(docRes.status,201);assert.equal((await docRes.json()).data.action,'save-document');
+   const libraryEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipe-library';
+   assert.equal((await call(libraryEndpoint)).status,401);
+   const library=await call(libraryEndpoint+'?q=pasta',{headers});assert.equal(library.status,200);assert.equal((await library.json()).data.q,'pasta');
+   assert.equal((await call(libraryEndpoint,{method:'POST',headers})).status,405);
    const providerEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipe-provider';
    assert.equal((await call(providerEndpoint+'/mambeno',{headers})).status,403);
    assert.equal((await call(providerEndpoint+'/mambeno/status')).status,401);

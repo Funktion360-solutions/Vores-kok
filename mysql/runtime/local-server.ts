@@ -1,3 +1,4 @@
+import {searchLibrary} from './recipe-library.ts';
 import {createMambenoStatus} from './mambeno-status.ts';
 import {createHomeyBridge,readHomeyConfig} from './homey-service.ts';
 import {createSmartScan} from './smartscan-service.ts';
@@ -39,6 +40,7 @@ try {
   const server=localServer({
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
+    recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),
     homey:createHomeyBridge(db,readHomeyConfig()),
     smartScan:createSmartScan(db),
     planner:(actor,h,action,input)=>action==='propose'?planner(actor,h,input):meals.approvePlannerWeek(db,actor,h,input),

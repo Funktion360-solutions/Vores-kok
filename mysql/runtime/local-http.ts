@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  recipeLibrary?(actor:string,h:string,params:URLSearchParams):Promise<unknown>;
   mambenoStatus?(actor:string,h:string):Promise<unknown>;
   homey?(actor:string,h:string,action:'status'|'emit',input?:unknown):Promise<unknown>;
   smartScan?(actor:string,h:string,action:'scan'|'approve',input:unknown):Promise<unknown>;
@@ -284,6 +285,14 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
           if(!uuidPattern.test(m[1])||url.search)return json(res,400,{error:'invalid_request'});
           return json(res,200,{data:await deps.mambenoStatus(actor,m[1])});
+        }
+      }
+      {
+        const m=/^\/api\/households\/([^/]+)\/recipe-library$/.exec(url.pathname);
+        if(m){
+          if(!deps.recipeLibrary)return json(res,404,{error:'not_found'});
+          if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+          return json(res,200,{data:await deps.recipeLibrary(actor,m[1],url.searchParams)});
         }
       }
       if(deps.recipeProvider){

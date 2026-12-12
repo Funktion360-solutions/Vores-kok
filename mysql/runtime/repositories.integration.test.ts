@@ -1,3 +1,4 @@
+import {searchLibrary} from './recipe-library.ts';
 import {createSmartScan} from './smartscan-service.ts';
 import {createPlanner} from './planner-service.ts';
 import * as offers from './offer-service.ts';
@@ -89,6 +90,10 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     await db.execute('INSERT INTO recipes(id,household_id,title,meal_types,created_at,updated_at) VALUES (?,?,?,JSON_ARRAY(),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',[r,h,'Æblekage']);
     assert.equal((await listRecipes(db,a,h))[0]?.title,'Æblekage');
     assert.equal((await listRecipes(db,b,h))[0]?.title,'Æblekage');
+    const library=await searchLibrary(db,b,h,new URLSearchParams({q:'Æble',source:'manual'}));
+    assert.equal(library.items[0]?.title,'Æblekage');assert.equal(library.items[0]?.favorite,false);
+    assert.deepEqual((await searchLibrary(db,a,h,new URLSearchParams({source:'legacy'}))).items,[]);
+    await assert.rejects(searchLibrary(db,a,other,new URLSearchParams()),{status:404});
     assert.deepEqual(await listRecipes(db,a,other),[]);
     assert.deepEqual(await listRecipes(db,missing,h),[]);
     await assert.rejects(listRecipes(db,a,h,101));
@@ -98,6 +103,8 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     const created=await createRecipe(db,a,h,{title:'Testpasta',servings:4,prep_minutes:10,cook_minutes:20,ingredients:[{name:'Pasta',quantity:'400',unit_code:'g'},{name:'Salt',quantity:'1',unit_code:'tsk',is_scalable:false}],steps:[{body:'Kog pasta',timer_seconds:600}]});
     const classified=await createRecipe(db,a,h,{title:'Kategori test',category_name:'Bagværk',tag_names:['Jul',' jul ','Familie'],ingredients:[{name:'Mel',quantity:'1.5',unit_code:'kg'}]});
     assert.equal(classified.category_name,'Bagværk');assert.equal(classified.tags.length,2);
+    const ingredientResult=await searchLibrary(db,a,h,new URLSearchParams({ingredient:'Mel'}));
+    assert.ok(ingredientResult.items.some(x=>x.id===classified.id&&x.category==='Bagværk'));
     const changedClass=await updateRecipe(db,a,h,classified.id,{title:'Kategori test',version:1,category_name:null,tag_names:['Familie']});
     assert.equal(changedClass.category_name,null);assert.equal(changedClass.tags.length,1);assert.equal(changedClass.ingredients.length,1);
     assert.deepEqual((await listRecipeVersions(db,b,h,classified.id)).map(v=>v.version),[2,1]);
