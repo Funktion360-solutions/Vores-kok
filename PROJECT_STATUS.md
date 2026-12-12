@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.3 — synthetic catalog navigation and search implemented; local tests and UI acceptance pending. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.3 — synthetic catalog navigation and search implemented; 20/20 targeted Mac tests passed; controlled staging deployment and UI acceptance pending. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -23,7 +23,11 @@ This document is the current status register, not a release certificate. Version
 
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
-## Latest work package
+## Current work package
+
+2026-12-12: operator detached test checkout `7bc97d167509d38b125556f73bda6c72ac0cf206`: all 20 targeted tests passed on Mac Node runtime; kitchen.js syntax, empty Keychain probe (zero recipes/categories, no imports, live integration false), Mambeno LaunchAgent loaded and loopback verified. This is not a staging deployment. Added read-only catalog deployment verifier and six mocked-response unit tests, 6/6 passed in Linux Node 22.16.0 (exact Git blob hashes checked); no new runtime routes, schema or dependencies. The verifier checks application/database readiness, served kitchen.js hash versus checkout, and four anonymous GET denials. It does not independently prove server code SHA or authenticated role/UI behavior. Full npm test, actual staging restart, real local verifier and authenticated UI acceptance remain pending. No push CI run was returned for d1a7164 at this check. Mambeno main remains 88bcc412; no actual content authorization.
+
+## Previous work package
 
 2026-12-12: operator verified 0.4.2 at 61b5f213dd05caf35fd3548604b49c80a35e15f4, 15/15 targeted tests, empty Keychain probe and LaunchAgent loaded. Checkout contains shopping 2.3; running SHA still not established. PR #3 merged at 04daada041d73a4001fbbf8f5e60e15011c3fdac. 0.4.3 first increment: read-only owner-only synthetic catalog UI/HTTP, filters, pagination, details and five new unit tests plus HTTP assertions. No live sync or imports; no schema/dependency changes. Code commit `d1a716496cebc8cea02a0b72d8857d4cdb3b4389`. Isolated Linux Node 22.16.0 run: 5/5 catalog tests passed using blob-hash-verified copies of catalog code/tests, common model, fixtures and unit registry; RecipeError class extracted verbatim from recipe-service (not full runtime). Mock membership DB. No full HTTP suite, real MySQL, browser or Node 24 Mac execution in this environment. No push workflow run returned at check. Staging deployment and local acceptance pending.
 

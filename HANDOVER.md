@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 first increment is implemented. Continue its test and controlled UI acceptance. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 and 0.4.2 are accepted for their tested scope; 0.4.3 first increment is implemented. Targeted Mac tests passed; continue controlled staging deployment and authenticated UI acceptance. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -15,6 +15,10 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 - Loopback only: Vores Kok `http://127.0.0.1:3100/app`; Mambeno `http://127.0.0.1:5105/swagger/index.html`.
 
 ## Latest checkpoint
+
+2026-12-12: operator detached test checkout `7bc97d167509d38b125556f73bda6c72ac0cf206`: all 20 targeted tests passed on Mac Node runtime; kitchen.js syntax, empty Keychain probe (zero recipes/categories, no imports, live integration false), Mambeno LaunchAgent loaded and loopback verified. This is not a staging deployment. Added read-only catalog deployment verifier and six mocked-response unit tests, 6/6 passed in Linux Node 22.16.0 (exact Git blob hashes checked); no new runtime routes, schema or dependencies. The verifier checks application/database readiness, served kitchen.js hash versus checkout, and four anonymous GET denials. It does not independently prove server code SHA or authenticated role/UI behavior. Full npm test, actual staging restart, real local verifier and authenticated UI acceptance remain pending. No push CI run was returned for d1a7164 at this check. Mambeno main remains 88bcc412; no actual content authorization.
+
+## Previous checkpoint
 
 2026-12-12: operator verified 0.4.2 at 61b5f213dd05caf35fd3548604b49c80a35e15f4, 15/15 targeted tests, empty Keychain probe and LaunchAgent loaded. Checkout contains shopping 2.3; running SHA still not established. PR #3 merged at 04daada041d73a4001fbbf8f5e60e15011c3fdac. 0.4.3 first increment: read-only owner-only synthetic catalog UI/HTTP, filters, pagination, details and five new unit tests plus HTTP assertions. No live sync or imports; no schema/dependency changes. Code commit `d1a716496cebc8cea02a0b72d8857d4cdb3b4389`. Isolated Linux Node 22.16.0 run: 5/5 catalog tests passed using blob-hash-verified copies of catalog code/tests, common model, fixtures and unit registry; RecipeError class extracted verbatim from recipe-service (not full runtime). Mock membership DB. No full HTTP suite, real MySQL, browser or Node 24 Mac execution in this environment. No push workflow run returned at check. Staging deployment and local acceptance pending.
 

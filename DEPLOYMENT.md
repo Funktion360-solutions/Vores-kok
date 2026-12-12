@@ -45,6 +45,10 @@ Do not deploy merely because a documentation commit exists. See [macOS service r
 
 Use the controlled staging update above: test new catalog in detached worktree first (`node --test recipe-catalog-demo.test.ts common-recipe.test.ts provider-service.test.ts mambeno-empty-probe.test.ts mambeno-status.test.ts`, `node --check ui/kitchen.js`); run `npm test` with port 3100 free before staging restart. Browser: owner opens Opskrifter → Åbn testkatalog, searches, filters, opens detail, returns; no import controls. Nonowner forbidden and Mambeno content still blocked. Confirm `/health/local` and empty probe. Do not restart Mambeno for this change. Record running SHA separately from checkout.
 
+### Deployment verification (0.4.3)
+
+Targeted Mac tests passed at `7bc97d1`. The additive `mysql/runtime/catalog-deployment-check.mjs` CLI checks real loopback application/database status, compares the exact served kitchen.js SHA-256 with the checked-out asset, and checks anonymous 401 for demo list/detail and real-provider list/status. Run `node catalog-deployment-check.mjs` in the active runtime after controlled restart. It does not use a session or prove the running backend SHA; record the checkout SHA separately and test the authenticated owner and nonowner browser flow. Its six mocked tests are in npm test. A failed check is not deployment acceptance. Do not start a second instance or reconfigure Mambeno.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:
