@@ -28,7 +28,7 @@ flowchart TD
 | Identity | Central Funktion360 ID via OIDC; verified identity linkage, session-only actor, household membership roles |
 | Media | Private filesystem behind authenticated access; no public storage URL assumed |
 | Mambeno | Separate ASP.NET Core 10 service, SQLite catalog/logs, no upstream sync by default |
-| Provider adapter | Existing empty catalog probe and owner status; synthetic provider pilot only, actual catalog adapter is future work |
+| Provider adapter | Existing empty catalog probe and owner status; synthetic provider pilot; pure common read model first increment committed; live catalog adapter is future work |
 | Operations | Separate user LaunchAgents, local logs, health and private reports; no external listener |
 | Web/mobile legacy | Next.js and Expo prototypes remain; do not mistake them for the current staging runtime |
 
@@ -37,7 +37,7 @@ flowchart TD
 - Preserve household and personal scope in every query and mutation. Client-supplied actor IDs never authorize requests. Writer vs viewer/owner permissions and exact origin checks remain enforced.
 - Never store provider secrets in browser, Git, logs, plist or documentation. Credentials belong in private configuration/Keychain. No public ingress or tunnel of loopback endpoints.
 - External catalog access must be subject to explicit verified entitlements, attribution, retention, visibility and revocation rules. Local key authentication is not upstream authorization.
-- Planned 0.4.2 model should distinguish source kind, stable provider identifier, canonical internal representation, units/ranges/unknown values, provenance and permissions. Avoid copying real provider content into household storage unless permitted.
+- 0.4.2 first increment implements a pure common read model with namespaced local/fixture identity, units/ranges/unknown values, provenance and descriptive rights metadata. Mambeno SQLite IDs are installation-local, not stable upstream IDs; future adapters must enforce access independently. See [common model](docs/v2/f4-common-recipe.md). Avoid copying real provider content into household storage unless permitted.
 - MySQL remains authoritative for household recipes, plans, lists and pantry. Mambeno SQLite is a separate catalog; avoid duplication by default. Storage decisions for actual content depend on rights.
 - Existing schema installation and data migration are not repeated. Any new migration requires review, scoped backup, isolated rehearsal and explicit approval.
 - Backup excludes transient sessions/invites/cache as documented; media and historical archives have distinct recovery requirements.

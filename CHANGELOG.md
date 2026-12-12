@@ -5,14 +5,18 @@ This is a release-oriented summary plus a historical commit index. A commit desc
 ## Unreleased — governance
 
 - Establish persistent project status, roadmap, handover, architecture, deployment runbook, next steps and AI development rules.
-- Record operator-reported 0.4.1 completion and distinguish local evidence, implementation and deployment.
+- Record 0.4.1 local acceptance and concurrent 0.4.2 implementation; distinguish local evidence, implementation and deployment.
+
+## Development Preview 0.4.2 — first increment, 2026-12-12
+
+- `61b5f21`: pure shared recipe read model (`vk-common-recipe-v1`), local and synthetic DTO mapping, explicit namespaced identity, provenance and descriptive rights metadata. Unknown values preserved. No live requests, imports, schema or UI changes. Tests registered; actual results not observed by governance at this checkpoint.
 
 ## Development Preview 0.4.1 — 2026-12-12
 
 - Mambeno: login-session LaunchAgent, operational tooling and private SQLite backup with quick_check; stopped-database journal-aware copy hotfix.
 - Existing loopback port and Keychain catalog-only key retained; sync remains disabled.
 - Vores Kok `50b0377`: cross-repository operating instructions and acceptance criteria; no runtime/schema change.
-- Operator reports 0.4.1 complete; detailed local acceptance belongs in the operational record. No assertion of actual catalog availability.
+- [Recorded local acceptance](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, explicit stop/start and catalog key probe. Accepted for current logged-in staging. Crash recovery and full reboot/login untested; no assertion of actual catalog availability.
 
 ## 0.4.0 baseline and shopping iterations
 

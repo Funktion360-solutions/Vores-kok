@@ -4,7 +4,7 @@ Start here when continuing this project in a new chat. Last initialized 2026-12-
 
 ## Current mission
 
-Continue from operator-reported Development Preview 0.4.1 to 0.4.2. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
+0.4.1 is accepted for logged-in staging; 0.4.2 first increment is already committed. Continue with its verification, then 0.4.3. The immediate objective is 0.5.0: actual permitted Mambeno recipes in Vores Kok. Pause unrelated shopping expansion. AkselsMad integration remains required later. Do not restart the migration or recreate credentials.
 
 ## Repositories and environment
 
@@ -16,7 +16,7 @@ Continue from operator-reported Development Preview 0.4.1 to 0.4.2. The immediat
 
 ## Last known checkpoints
 
-Vores Kok baseline `50b0377216775e86a227fe545004f8a07753b936`; latest targeted tested runtime `9e61104` (18/18); last log-confirmed installed `65fb347` (65/65, DB ok); `3f7ff3f` installation reported without exact runtime log. 0.4.1 service is reported complete in the separate development conversation; Git confirms implementation and backup hotfix. Revalidate exact local evidence before marking additional operational tests complete. Do not confuse checkout SHA with running SHA.
+Vores Kok latest observed development head `61b5f213dd05caf35fd3548604b49c80a35e15f4` (0.4.2 first increment); latest targeted tested runtime `9e61104` (18/18); last log-confirmed installed `65fb347` (65/65, DB ok); `3f7ff3f` installation reported without exact runtime log. 0.4.1 local acceptance is recorded in [the service runbook](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, explicit stop/start and existing key probe. Crash recovery and full reboot/login remain untested. 0.4.2 [common model](docs/v2/f4-common-recipe.md) is committed but test results were not observed in this governance update. Do not confuse checkout SHA with running SHA.
 
 Migration already reconciled successfully; preserve all data. Catalog is empty at last probe, sync disabled, key catalog-only and stored in macOS Keychain. No actual recipe content is authorized by the technical setup itself.
 
@@ -31,4 +31,4 @@ Migration already reconciled successfully; preserve all data. Catalog is empty a
 
 ## Remaining operational evidence
 
-Capture 0.4.1 restart and login/boot acceptance, key expiry/rotation, backup/restore, current deployed SHA; do not assume completion of unreported subtests. See [NEXT_STEPS.md](NEXT_STEPS.md). No secret material or actual paid recipes may be committed to this public repository.
+Capture 0.4.1 crash recovery and full login/boot acceptance, key expiry/rotation, isolated restore, current deployed SHA; do not assume completion of unreported subtests. See [NEXT_STEPS.md](NEXT_STEPS.md). No secret material or actual paid recipes may be committed to this public repository.

@@ -1,8 +1,8 @@
 # Vores Kok 2.0 — Project status
 
-**Baseline:** 2026-12-12 · Development Preview 0.4.1 (operator reports complete).  
+**Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Next milestone:** 0.4.2 — shared recipe model. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.2 — shared recipe model implemented in first increment, tests/acceptance to reconcile. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -14,7 +14,8 @@ This document is the current status register, not a release certificate. Version
 | Shopping 2.2 | `3f7ff3f`; 15/15 targeted tests | Operator reported installation; exact deployed SHA not independently verified |
 | Shopping 2.3 | `9e61104`; 18/18 targeted tests and empty Mambeno probe | Tested; deployment not confirmed; feature expansion paused |
 | 0.4.1 Vores Kok documentation | `50b0377` | GitHub implementation verified; documentation-only |
-| 0.4.1 Mambeno service | Service tooling and stopped-database SQLite backup hotfix exist in companion repository | Operator reports completion; retain local acceptance evidence there |
+| 0.4.1 Mambeno service | [Recorded local acceptance](docs/v2/f4-mambeno-macos-service.md): 7/7 service tests, verified SQLite backup, managed loopback, stop/start and existing key probe verified | Accepted for logged-in staging; crash and full reboot/login untested |
+| 0.4.2 common recipe model | `61b5f21`; [first increment](docs/v2/f4-common-recipe.md): pure local/fixture projection and tests | Committed; actual test results and local acceptance not yet observed in this governance update |
 | MySQL migration | Reconciliation returned verified; 319 core rows verified, five locations reused, one media object verified, one historical version archived | Complete for approved migration scope |
 | Funktion360 ID | Discovery verified at runtime startup; authenticated local workflows used | Not a continuous identity health or production certification |
 | Mambeno standard key | Lifecycle tests and Keychain-based empty probe passed | Active when last tested; expiry 2027-03-12; rotation pending |
@@ -32,7 +33,7 @@ No fresh Mac access or CI execution is implied by this documentation change. Che
 
 ## Open risks / technical debt
 
-Confirm current deployed SHA and Shopping 2.3 deployment decision; retain 0.4.1 local restart/login and backup evidence; verify encrypted post-import database/media bundle and isolated restore; verify Mambeno SQLite restore and key rotation; track OS security, sleep/login, disk/log rotation; document entitlement and content permission before actual sync; reconcile legacy README architecture with staging architecture. See [NEXT_STEPS.md](NEXT_STEPS.md).
+Confirm current deployed SHA and Shopping 2.3 deployment decision; retain 0.4.1 backup evidence and verify crash recovery and full reboot/login; verify encrypted post-import database/media bundle and isolated restore; verify Mambeno SQLite restore and key rotation; track OS security, sleep/login, disk/log rotation; document entitlement and content permission before actual sync; reconcile legacy README architecture with staging architecture. See [NEXT_STEPS.md](NEXT_STEPS.md).
 
 ## Update protocol
 

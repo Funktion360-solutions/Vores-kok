@@ -5,8 +5,8 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | Version | Scope | State / exit condition |
 |---|---|---|
 | 0.4.0 | Local staging, migration, library and recipe workspace | Foundation established; distinguish tested vs deployed |
-| 0.4.1 | Mambeno persistent local service and safe SQLite backup | Operator reports complete; retain restart, backup and local acceptance records |
-| 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | Next; validated synthetic fixtures, no real content |
+| 0.4.1 | Mambeno persistent local service and safe SQLite backup | Accepted for logged-in staging; crash recovery and full reboot/login pending |
+| 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | First increment committed at `61b5f21`; verify tests and acceptance; no real content |
 | 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic/authorized fixtures; no implicit imports |
 | 0.4.4 | Authorized content ingestion/sync | Conditional: independently establish entitlement, permission, scope and permitted retention before actual access/copy; guarded sync, audit, deduplication and recovery |
 | 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional acceptance below |
