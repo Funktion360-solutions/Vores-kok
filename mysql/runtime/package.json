@@ -1,0 +1,38 @@
+{
+  "name": "@vores-kok/mysql-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --check local-http.test.ts && node --check ui/kitchen.js && node --check ui/homey-panel.js && node --check ui/receipt-editor.js && node --check ui/receipt-parser.js && node --check ui/event-editor.js && node --check ui/recipe-editor.js && node --check ui/join.js && node --check ui/cook-center.js && node --check ui/cook-state.js && node --check ui/cook-workspace.js && node --check ui/cook-workspace-state.js && node --test config.test.ts local-http.test.ts bootstrap-owner.test.ts recipe-service.test.ts heritage-service.test.ts meal-plan-service.test.ts shopping-calculation.test.ts pantry-service.test.ts commerce-service.test.ts provider-service.test.ts assistant-service.test.ts cook-state.test.ts mobile-pairing.test.ts migration-preflight.test.ts macos-service.test.ts health.test.ts backup.test.ts https-rehearsal.test.ts account-service.test.ts invite-intent.test.ts recipe-editor.test.ts media-service.test.ts cook-workspace.test.ts event-service.test.ts akselsmad-bridge.test.ts offer-service.test.ts planner-service.test.ts smartscan.test.ts homey-service.test.ts release-readiness.test.ts migration-core.test.ts migration-target.test.ts migration-deferred.test.ts migration-operator.test.ts mambeno-empty-probe.test.ts mambeno-status.test.ts recipe-library.test.ts recipe-shopping.test.ts shopping-merge.test.ts common-recipe.test.ts recipe-catalog-demo.test.ts catalog-deployment-check.test.mjs catalog-sync-rehearsal.test.mjs provider-admin.test.mjs provider-history.test.mjs provider-membership-account.test.mjs",
+    "membership": "node provider-membership-cli.mjs",
+    "test:membership": "node --test provider-membership.test.mjs",
+    "catalog:verify-deployment": "node catalog-deployment-check.mjs",
+    "probe": "node probe.ts",
+    "test:integration": "node --test repositories.integration.test.ts",
+    "start:local": "node local-server.ts",
+    "bootstrap:owner": "node bootstrap-cli.ts",
+    "migration:preflight": "node migration-preflight-cli.ts",
+    "backup:create": "node backup-cli.ts create",
+    "backup:verify": "node backup-cli.ts verify",
+    "release:readiness": "node release-readiness-cli.ts",
+    "migration:convert": "node migration-core-cli.ts",
+    "migration:deferred": "node migration-deferred-cli.ts",
+    "migration:rehearse": "node migration-rehearsal-cli.ts",
+    "migration:install-rehearsal": "node migration-rehearsal-install-cli.ts",
+    "migration:save-export": "node migration-export-input-cli.ts",
+    "migration:rehearse-staging": "node migration-staging-rehearsal-cli.ts",
+    "migration:archive-source": "node migration-source-archive-cli.ts",
+    "migration:import-staging": "node migration-staging-import-cli.ts",
+    "migration:reconcile": "node migration-reconciliation-cli.ts",
+    "backup:bundle": "node backup-bundle-cli.ts",
+    "mambeno:probe-empty": "node mambeno-empty-probe-cli.ts"
+  },
+  "dependencies": {
+    "mysql2": "3.26.4",
+    "openid-client": "6.8.8"
+  }
+}

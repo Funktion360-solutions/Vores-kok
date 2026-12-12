@@ -1,0 +1,71 @@
+name: MySQL draft checks
+on:
+  pull_request:
+    paths:
+      - 'mysql/**'
+      - 'scripts/dev/prepare-mambeno-source.sh'
+      - 'scripts/dev/macos-service.ts'
+      - 'scripts/dev/server-manager.ts'
+      - '.github/workflows/mysql-draft.yml'
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: vk_test
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disposable schema and integrity tests
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          bash -n mysql/tests/identity.sh
+          bash mysql/tests/identity.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
+          bash -n mysql/tests/recipes.sh
+          bash mysql/tests/recipes.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
+          bash -n mysql/tests/kitchen.sh
+          bash mysql/tests/kitchen.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
+          bash -n mysql/tests/commerce.sh
+          bash mysql/tests/commerce.sh docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test
+          docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/005_sessions.sql
+          docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/006_collections.sql
+          docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/007_events.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Node MySQL adapter and tenant isolation tests
+        working-directory: mysql/runtime
+        env:
+          VK_TEST_PORT: ${{ job.services.mysql.ports[3306] }}
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          VK_TEST_CA: ${{ runner.temp }}/vk-fixture-ca.pem
+        run: |
+          docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/ca.pem > "$VK_TEST_CA"
+          npm install --ignore-scripts --no-audit --no-fund
+          bash -n ../../scripts/dev/prepare-mambeno-source.sh
+          npm test
+          npm run test:integration
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_restore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          for draft in ../drafts/00*.sql; do
+            docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_restore_test < "$draft"
+          done
+          node --test backup.integration.test.ts
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_voreskok_rehearsal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_voreskok_staging CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          for draft in ../drafts/00*.sql; do
+            docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_voreskok_staging < "$draft"
+          done
+          node --test migration-rehearsal.integration.test.ts

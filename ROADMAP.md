@@ -1,0 +1,43 @@
+# Vores Kok 2.0 — Roadmap
+
+Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in the product, not completion of every shopping feature. These are milestone labels, not guaranteed dates or published releases.
+
+| Version | Scope | State / exit condition |
+|---|---|---|
+| 0.4.0 | Local staging, migration, library and recipe workspace | Foundation established; distinguish tested vs deployed |
+| 0.4.1 | Mambeno persistent local service and safe SQLite backup | Accepted for logged-in staging; crash recovery and full reboot/login pending |
+| 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | Accepted at `61b5f21`; 15/15 targeted tests, no real content |
+| 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; deployment operator-reported, authenticated browser and exact verifier evidence pending; no implicit imports |
+| 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation tested (7/7); provider administration rollout reported; temporary synthetic journal implemented (6/6 isolated tests), staging pending; real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
+| 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional: central API with individually issued keys per verified Funktion360 ID; no inherited household entitlement or shared key; permission for central catalog distribution required |
+| 0.5.1 | Mambeno meal planning | Authorized references, portion rules and access checks |
+| 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |
+| 0.5.3 | Mambeno shopping calculations | Compatible units, unknown quantities preserved |
+| 0.6.0 | AkselsMad integration | Explicit source and visibility boundaries, blog sync/import tests |
+| 0.7.0 | Shopping Center expansion | Merge, units, costs, budget, offers, mobile shopping, history, receipts, pantry and replenishment |
+| 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
+| 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
+| 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.4.4 D increments
+
+D.1 accepted on Mac; D.2 personal requests/status and CLI operator queue implemented, hotfix rollout operator-reported working, exact UI evidence and web admin pending; D.3 guarded key provisioning; D.4 personal integration UI; D.5 key administration and analytics; D.6 authorization/revocation enforcement; D.7 authorized catalog activation. Later increments remain pending. No shared key or self-approved access.
+
+## 0.5.0 acceptance (all required)
+
+- Document permitted content source, account scope, access, copy/cache/display rules and retention; a paid account or source-code license alone is not evidence of permission for a bulk catalog.
+- Actual permitted recipe count is nonzero and verified against the authorized source; record reconciliation counts and failures, not recipe bodies in Git.
+- Authorized users can browse/search and open recipes with ingredients, steps, categories, portions and source attribution.
+- No unauthorized account/household access or public exposure; provider credentials remain server-side. Each user has a separately authorized provider connection; no access via another member's connection or an unverified local API key.
+- Sync is authorized, observable, repeatable and safe under interruption, duplicates and revocation.
+- Recipes remain available after service restart within the permitted storage scope; backup/recovery tested.
+- Relevant unit, integration, CI and Mac UI acceptance tests pass. Record exact code and deployed SHAs.
+- If permission/access cannot be established, mark 0.4.4/0.5.0 blocked, keep synthetic mode and offer a lawful authorized alternative. Never relabel fixtures as real recipes.
+
+## Deferred shopping work
+
+2.1 installed; 2.2 installation reported; 2.3 tested; 2.4–2.15 paused: advanced unit conversions, recipe/portion economics, offer optimization, budgets, shopping mode, store grouping, purchase history, SmartScan, pantry intake, consumption, replenishment. Preserve existing behavior during Mambeno work.
+
+## Change control
+
+Update this plan only with an explicit decision or a clearly documented dependency. Do not promise completion times based on external approvals. Version and scope changes must be reflected in status and handover.

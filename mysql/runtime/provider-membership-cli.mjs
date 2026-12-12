@@ -1,0 +1,14 @@
+// Local operator CLI. Never run through an HTTP endpoint.
+import {openMembershipRegister,registerPath} from './provider-membership.mjs';
+const [action,...args]=process.argv.slice(2);
+const help='Usage: npm run membership -- <init | pending | status ACTOR | audit ACTOR | request ACTOR REV | approve ACTOR REV VALID_UNTIL_UTC EVIDENCE_UUID | reject ACTOR REV | revoke ACTOR REV>';
+let register;
+try{
+ if(process.platform!=='darwin')throw Error('macOS operator only');
+ if(!Object.hasOwn({init:0,pending:0,status:1,audit:1,request:2,approve:4,reject:2,revoke:2},action)||args.length!==({init:0,pending:0,status:1,audit:1,request:2,approve:4,reject:2,revoke:2})[action])throw Error('invalid arguments');
+ if(args.length>=2&&!/^(0|[1-9]\d{0,14})$/.test(args[1]))throw Error('invalid revision');
+ register=openMembershipRegister(registerPath(),{initialize:action==='init'});
+ const result=action==='init'?{initialized:true,api_access_enabled:false}:action==='pending'?register.pending():action==='status'||action==='audit'?register[action](args[0]):register.transition(args[0],action,Number(args[1]),action==='approve'?{valid_until:args[2],evidence_ref:args[3]}:{});
+ console.log(JSON.stringify(result,null,2));
+}catch(e){const safe=['invalid_id','invalid_time','invalid_revision','invalid_review','invalid_review_expiry','invalid_transition','stale_revision','unsafe_register_path','unexpected_journal_mode','requires_nonroot_operator'];console.error(safe.includes(e.message)?e.message:'Membership register operation failed. Check local setup and arguments.');console.error(help);process.exitCode=1;}
+finally{register?.close();}

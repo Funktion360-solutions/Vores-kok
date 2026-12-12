@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {FIELDS,DEFERRED,convertCore,summarizeCore} from './migration-core.ts';
+const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const mapping={format:'vk-core-mapping-v1',source_household:id(1),target_household:id(2),source_owner:id(3),target_owner:id(4)};
+const timestamp='2026-12-11T12:34:56.123456Z';
+function fixture(){const tables=Object.fromEntries(Object.keys(FIELDS).map(t=>[t,[] as Record<string,unknown>[]]));tables.people.push({id:id(5),household_id:id(1),name:'Åse',relation:null,birth_year:null,death_year:null,bio:null,created_by:id(3),created_at:timestamp,updated_at:timestamp});return {format:'vk-core-export-v1',captured_at:timestamp,household:{id:id(1),name:'Familie'},members:[{id:id(3),role:'owner'}],tables,deferred_counts:Object.fromEntries(DEFERRED.map(t=>[t,0]))};}
+test('core conversion preserves exact microseconds and maps only explicit owner and household',()=>{const r=convertCore(fixture(),mapping);assert.deepEqual(r.issues,[]);assert.equal(r.tables.people[0].household_id,id(2));assert.equal(r.tables.people[0].created_by,id(4));assert.equal(r.tables.people[0].created_at,'2026-12-11 12:34:56.123456');assert.equal(summarizeCore(r).ready_for_import,false);});
+test('rejects unknown identity, cross-household, missing columns, duplicate and wrong owner',()=>{const f=fixture();f.tables.people[0].created_by=id(8);assert.equal(convertCore(f,mapping).issues[0].code,'unmapped_user_reference');const g=fixture();g.tables.people[0].household_id=id(9);assert.equal(convertCore(g,mapping).issues[0].code,'cross_household');const h=fixture();h.tables.people.push({...h.tables.people[0]});assert.equal(convertCore(h,mapping).issues[0].code,'duplicate_primary_key');assert.throws(()=>convertCore(fixture(),{...mapping,source_owner:id(99)}));});
+test('missing recipe relationship is detected',()=>{const f=fixture();f.tables.recipe_steps.push({id:id(10),recipe_id:id(11),household_id:id(1),position:0,section:null,body:'Rør',timer_seconds:null});assert.equal(convertCore(f,mapping).issues[0].code,'missing_recipe_id');});
