@@ -2,7 +2,7 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.4 D.2 — hotfix rollout reported working; D.1 local register accepted; 0.4.4 C included in reported rollout; actual ingestion awaits permission scope and access controls; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.4.4 D.2–D.5 first increments — combined batch prepared, not deployed; D.1 local register accepted; 0.4.4 C pending rollout; actual ingestion awaits permission scope and access controls; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
 
@@ -24,6 +24,10 @@ This document is the current status register, not a release certificate. Version
 No fresh Mac access or CI execution is implied by this documentation change. Check exact workflow event and SHA before recording CI results.
 
 ## Current work package
+
+2026-12-12: operator clarified that D.2 hotfix a116c370 has NOT been run/installed; earlier operator-acceptance checkpoint 2ccdb411 was a mistaken inference and is superseded. Last observed active checkout before failed deployment was 82a69b3, restart reported, health/running SHA unverified. D.1 init and 13/13 targeted Mac tests at 8ac88f46 remain verified. Owner requested a combined installation after returning to Mac. Batch includes C/D.2/hotfix and new D.3 preparation (read-only key policy caps prospective expiry at current reviewed membership, no key issued), D.4 personal audit history and pending-only withdrawal using exact-origin DELETE with optimistic revision, D.5 operator-only aggregate membership overview and deployment checks for six anonymous paths. Register schema unchanged; withdraw is audited as withdraw and uses existing revoked state. CLI overview and plan-key use existing private register. No real API provisioning, catalog access, companion changes, new dependencies or data writes by remote work. 4/4 new policy tests passed on Linux Node 22.16.0 and exact Git blob hashes checked; installer bash -n passed, exact blob checked. Other new/changed register/account/HTTP/verifier tests and browser acceptance remain pending Mac execution. Combined script tests and preflights before stopping, full suite before fast-forward, attempts previous checkout restart on pre-update error, no automatic reset after update. No actual deployment or new record creation. Next: run combined installation once, verify browser and operator workflow, then implement guarded issuance/revocation after central distribution scope and required safeguards are established.
+
+## Superseded operator-acceptance checkpoint (incorrect inference; see above)
 
 2026-12-12: operator replied that the D.2 hotfix works after the controlled retry instructions targeting a116c370961fb746e17bf165d07aa3dd7fec43e3. Record rollout/working behavior as operator-reported, not independently verified; corrected full-suite count, health/verifier output, precise running SHA, actual request/queue and cross-user browser results were not supplied. Earlier 13/13 targeted Mac tests and D.1 init remain verified. C included in the reported rollout. Do not repeat deployment or initialize the register. Next work is D.3 guarded individual key provisioning and revocation, with distinct operator approval, membership expiry, least privilege and central distribution permission scope. No new runtime code, keys, data changes or tests in this checkpoint.
 

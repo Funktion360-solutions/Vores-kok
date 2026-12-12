@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planPersonalKey} from './provider-key-policy.mjs';
+const now=Date.parse('2026-12-12T10:00:00.000Z');
+const approved={state:'approved',membership_review:'manually_approved',revision:2,valid_until:'2026-12-22T10:00:00.000Z'};
+test('current reviewed membership produces a bounded read-only plan, never an access grant',()=>{const p=planPersonalKey(approved,now);assert.equal(p.status,'awaiting_provisioning_prerequisites');assert.equal(p.scope,'catalog_read');assert.equal(p.latest_key_expiry,approved.valid_until);assert.equal(p.membership_revision,2);assert.equal(p.api_access_enabled,false);assert.equal(p.keys_issued,0);assert.equal(p.requires.length,6);});
+test('pending, revoked, rejected, expired and absent reviews cannot plan a key',()=>{for(const state of ['pending','revoked','rejected','expired','not_requested']){const p=planPersonalKey({...approved,state},now);assert.equal(p.status,'membership_review_required');assert.equal(p.latest_key_expiry,null);}assert.equal(planPersonalKey(null,now).status,'membership_review_required');});
+test('expired, noncanonical, excessive, unreviewed and malformed approvals fail closed',()=>{for(const r of [{...approved,valid_until:new Date(now).toISOString()},{...approved,valid_until:'2026-12-22'},{...approved,valid_until:'2027-01-22T10:00:00.000Z'},{...approved,membership_review:'not_currently_approved'},{...approved,revision:0}])assert.equal(planPersonalKey(r,now).status,'membership_review_required');});
+test('input cannot enable key access or leak private evidence',()=>{const p=planPersonalKey({...approved,api_access_enabled:true,keys_issued:3,evidence_ref:'private',actor:'private'},now);assert.equal(p.api_access_enabled,false);assert.equal(p.keys_issued,0);assert.equal(p.evidence_ref,undefined);assert.equal(p.actor,undefined);});

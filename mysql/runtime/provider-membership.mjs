@@ -34,7 +34,7 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
  function status(actor){id(actor);const r=row(actor),state=effective(r,time());return {state,revision:r?.revision??0,changed_at:r?.changed_at??null,valid_until:r?.valid_until??null,membership_review:state==='approved'?'manually_approved':'not_currently_approved',provider_live_verified:false,api_access_enabled:false};}
  function transition(actor,action,revision,review={}){
   id(actor);if(!Number.isSafeInteger(revision)||revision<0)fail('invalid_revision');
-  if(!['request','approve','reject','revoke'].includes(action))fail('invalid_action');
+  if(!['request','approve','reject','revoke','withdraw'].includes(action))fail('invalid_action');
   const keys=Object.keys(review);if(action==='approve'?(keys.length!==2||!keys.includes('valid_until')||!keys.includes('evidence_ref')):keys.length!==0)fail('invalid_review');
   db.exec('BEGIN IMMEDIATE');
   try{
@@ -43,6 +43,7 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
    if(action==='request'&&['not_requested','expired','rejected','revoked'].includes(state))next='pending';
    else if(action==='approve'&&state==='pending'){until=stamp(review.valid_until);evidence=id(review.evidence_ref);if(until<=at||Date.parse(until)-Date.parse(at)>maxAge)fail('invalid_review_expiry');next='approved';}
    else if(action==='reject'&&state==='pending')next='rejected';
+   else if(action==='withdraw'&&state==='pending')next='revoked';
    else if(action==='revoke'&&['pending','approved','expired'].includes(state))next='revoked';
    else fail('invalid_transition');
    const rev=revision+1;
@@ -54,5 +55,14 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
  }
  function audit(actor){id(actor);return db.prepare('SELECT revision,action,at FROM review_event WHERE actor=? ORDER BY seq DESC LIMIT 50').all(actor).map(r=>({...r}));}
  function pending(){const rows=db.prepare("SELECT actor,revision,changed_at FROM membership WHERE state='pending' ORDER BY changed_at,actor LIMIT 101").all();return {items:rows.slice(0,100).map(r=>({...r})),has_more:rows.length>100};}
- return {status,transition,audit,pending,close:()=>db.close()};
+ function snapshot(actor){
+  id(actor);db.exec('BEGIN');try{const result={...status(actor),history:audit(actor)};db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ function overview(){
+  const at=time();const rows=db.prepare("SELECT CASE WHEN state='approved' AND valid_until<=? THEN 'expired' ELSE state END AS effective_state, COUNT(*) AS n FROM membership GROUP BY effective_state").all(at);
+  const counts={pending:0,approved:0,rejected:0,revoked:0,expired:0};
+  for(const r of rows){if(!Object.hasOwn(counts,r.effective_state))fail('invalid_state');counts[r.effective_state]=Number(r.n);}
+  return {format:'vk-membership-overview-v1',as_of:at,counts,total:Object.values(counts).reduce((a,b)=>a+b,0),api_access_enabled:false};
+ }
+ return {status,transition,audit,pending,snapshot,overview,close:()=>db.close()};
 }

@@ -22,10 +22,10 @@ export async function verifyCatalogDeployment(expectedAsset,request=fetch){
  if(asset.status!==200||!asset.headers.get('content-type')?.toLowerCase().includes('javascript')){await asset.body?.cancel();throw Error('unexpected_asset_response');}
  const served=await bounded(asset,2*1024*1024);
  requireCheck(expectedAsset.includes('Åbn testkatalog')&&sha(served)===sha(expectedAsset),'catalog_asset_mismatch');
- for(const path of ['/catalog-demo','/catalog-demo/fixture:1','/mambeno','/mambeno/status']){
-  const denied=await json(PREFIX+path,401);requireCheck(denied.error==='authentication_required','anonymous_access_not_denied');
+ for(const path of [PREFIX+'/catalog-demo',PREFIX+'/catalog-demo/fixture:1',PREFIX+'/mambeno',PREFIX+'/mambeno/status',PREFIX+'/history','/api/account/integrations/mambeno']){
+  const denied=await json(path,401);requireCheck(denied.error==='authentication_required','anonymous_access_not_denied');
  }
- return {format:'vk-catalog-deployment-check-v1',status:'verified',health:'ok',database:'ok',asset_sha256:sha(served),anonymous_routes_denied:4,scope:'local_health_asset_and_anonymous_access_only',authenticated_browser_acceptance:'pending'};
+ return {format:'vk-catalog-deployment-check-v1',status:'verified',health:'ok',database:'ok',asset_sha256:sha(served),anonymous_routes_denied:6,scope:'local_health_asset_and_anonymous_access_only',authenticated_browser_acceptance:'pending'};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  try{console.log(JSON.stringify(await verifyCatalogDeployment(readFileSync(new URL('./ui/kitchen.js',import.meta.url))),null,2));}

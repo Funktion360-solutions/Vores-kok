@@ -69,6 +69,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(membership,membershipPost)).status,403);
    const requested=await call(membership,{...membershipPost,headers:{...membershipPost.headers,origin:LOCAL_ORIGIN}});assert.equal(requested.status,200);assert.equal((await requested.json()).data.input.revision,0);
    assert.equal((await call(membership,{method:'PATCH',headers})).status,405);
+   const withdrawal={method:'DELETE',headers:{...headers,'content-type':'application/json'},body:'{"revision":1}'};
+   assert.equal((await call(membership,withdrawal)).status,403);
+   const withdrawn=await call(membership,{...withdrawal,headers:{...withdrawal.headers,origin:LOCAL_ORIGIN}});assert.equal(withdrawn.status,200);assert.equal((await withdrawn.json()).data.method,'DELETE');
+   assert.equal((await call(membership+'?actor=attacker',{...withdrawal,headers:{...withdrawal.headers,origin:LOCAL_ORIGIN}})).status,400);
    const rename={method:'PATCH',headers:{...headers,'content-type':'application/json'},body:'{"display_name":"Test"}'};
    assert.equal((await call('/api/account',rename)).status,403);
    assert.equal((await call('/api/account',{...rename,headers:{...rename.headers,origin:LOCAL_ORIGIN}})).status,200);
