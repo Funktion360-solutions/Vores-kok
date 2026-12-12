@@ -41,6 +41,7 @@ try {
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
     recipeLibrary:(actor,h,params)=>searchLibrary(db,actor,h,params),
+    recipeCollectionState:(actor,h,r)=>{if(!status.collectionsReady)throw new RecipeError(503,'collections_schema_pending');return cookbook.recipeCollectionState(db,actor,h,r);},
     homey:createHomeyBridge(db,readHomeyConfig()),
     smartScan:createSmartScan(db),
     planner:(actor,h,action,input)=>action==='propose'?planner(actor,h,input):meals.approvePlannerWeek(db,actor,h,input),

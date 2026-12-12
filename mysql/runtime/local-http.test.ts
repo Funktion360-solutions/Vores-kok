@@ -8,6 +8,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
  let consumed=false,revoked=false,onboarded=0;
  const server=localServer({
    mobilePilot:true,
+   async recipeCollectionState(actor,h,r){return {actor,h,r,favorite:false,collections:[]};},
    async recipeLibrary(actor,h,params){return {actor,h,q:params.get('q')};},
    async mambenoStatus(actor,h){return {actor,h,state:'verified_empty'};},
    async homey(actor,h,action,input){return {actor,h,action};},
@@ -126,6 +127,11 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(documentEndpoint,docReq)).status,403);
    const docRes=await call(documentEndpoint,{...docReq,headers:{...docReq.headers,origin:LOCAL_ORIGIN}});
    assert.equal(docRes.status,201);assert.equal((await docRes.json()).data.action,'save-document');
+   const personalEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipes/00000000-0000-4000-8000-000000000090/personal-state';
+   assert.equal((await call(personalEndpoint)).status,401);
+   const personal=await call(personalEndpoint,{headers});assert.equal(personal.status,200);assert.equal((await personal.json()).data.actor,actor);
+   assert.equal((await call(personalEndpoint+'?actor=forged',{headers})).status,400);
+   assert.equal((await call(personalEndpoint,{method:'POST',headers})).status,405);
    const libraryEndpoint='/api/households/00000000-0000-4000-8000-000000000010/recipe-library';
    assert.equal((await call(libraryEndpoint)).status,401);
    const library=await call(libraryEndpoint+'?q=pasta',{headers});assert.equal(library.status,200);assert.equal((await library.json()).data.q,'pasta');

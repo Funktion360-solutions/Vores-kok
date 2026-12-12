@@ -92,3 +92,17 @@ export async function setFavorite(db:Pool,a:string,h:string,r:string,saved:boole
   return {recipe_id:r,saved};
  });
 }
+
+/** Personal state for exactly one active recipe, without the favorites list limit. */
+export async function recipeCollectionState(db:Pool,a:string,h:string,r:string){
+ id(a);id(h);id(r);
+ const [rows]=await db.execute<RowDataPacket[]>(`SELECT EXISTS(SELECT 1 FROM favorites f WHERE f.household_id=r.household_id AND f.recipe_id=r.id AND f.user_id=m.user_id) AS saved
+ FROM recipes r JOIN household_members m ON m.household_id=r.household_id AND m.user_id=?
+ WHERE r.household_id=? AND r.id=? AND r.archived_at IS NULL`,[a,h,r]);
+ if(!rows.length)throw missing();
+ const [collections]=await db.execute<RowDataPacket[]>(`SELECT c.id,c.name,EXISTS(SELECT 1 FROM recipe_collection_items i WHERE i.collection_id=c.id AND i.household_id=c.household_id AND i.user_id=c.user_id AND i.recipe_id=r.id) AS saved
+ FROM recipe_collections c JOIN household_members m ON m.household_id=c.household_id AND m.user_id=c.user_id
+ JOIN recipes r ON r.household_id=c.household_id AND r.id=? AND r.archived_at IS NULL
+ WHERE c.user_id=? AND c.household_id=? ORDER BY c.name,c.id LIMIT 100`,[r,a,h]);
+ return {favorite:Boolean(rows[0].saved),collections:collections.map(c=>({id:c.id,name:c.name,saved:Boolean(c.saved)}))};
+}

@@ -23,6 +23,7 @@ export type CommerceAction='save-document'|'get-document'|'spending'|'price-over
 export type ProviderAction='search'|'preview'|'import';
 export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
 export interface LocalDependencies {
+  recipeCollectionState?(actor:string,h:string,r:string):Promise<unknown>;
   recipeLibrary?(actor:string,h:string,params:URLSearchParams):Promise<unknown>;
   mambenoStatus?(actor:string,h:string):Promise<unknown>;
   homey?(actor:string,h:string,action:'status'|'emit',input?:unknown):Promise<unknown>;
@@ -496,6 +497,15 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if((action!=='invite-accept'&&!uuidPattern.test(h))||(target&&!uuidPattern.test(target)))return json(res,400,{error:'invalid_request'});
           const payload=req.method==='POST'||req.method==='PATCH'?await body(req):undefined;
           return json(res,action==='invite-create'?201:200,{data:await deps.household(actor,action,h,target,payload)});
+        }
+      }
+      {
+        const m=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/personal-state$/.exec(url.pathname);
+        if(m){
+          if(!deps.recipeCollectionState)return json(res,404,{error:'not_found'});
+          if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+          if(!uuidPattern.test(m[1])||!uuidPattern.test(m[2])||url.search)return json(res,400,{error:'invalid_request'});
+          return json(res,200,{data:await deps.recipeCollectionState(actor,m[1],m[2])});
         }
       }
       const versionsMatch=/^\/api\/households\/([^/]+)\/recipes\/([^/]+)\/versions$/.exec(url.pathname);

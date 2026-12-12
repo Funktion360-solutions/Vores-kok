@@ -190,6 +190,7 @@ test('real MySQL household isolation on disposable CI fixture only', async () =>
     assert.equal((await books.listCollectionItems(db,b,h,book.id)).length,1);
     assert.deepEqual(await books.listCollectionItems(db,a,h,book.id),[]);
     await books.setFavorite(db,b,h,created.id,true);
+
     await books.setFavorite(db,b,h,created.id,true);
     assert.equal((await books.listFavorites(db,b,h)).length,1);
     assert.deepEqual(await books.listFavorites(db,a,h),[]);
