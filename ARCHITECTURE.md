@@ -54,3 +54,6 @@ Update on actual architectural changes; preserve legacy documentation as histori
 
 
 D.6.9: Management Center clears protected list/case and invalidates outstanding UI responses on observed authorization denial; server endpoints remain authoritative. Review submissions serialized in each view. Deployment verification matches three served UI assets to checkout and checks eight anonymous denials; neither substitutes for authenticated browser/role acceptance or proof of backend SHA. No additional authorization grants.
+
+
+D.7A: owner-scoped synthetic catalog detail can return a separate read-only portion_preview via a single bounded servings query. The canonical recipe remains untouched. Fixed/unknown/linked quantities are not blindly scaled; no writes, actual provider calls or access grants. No new route or permission.

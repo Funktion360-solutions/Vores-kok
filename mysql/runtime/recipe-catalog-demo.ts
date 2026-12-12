@@ -3,6 +3,7 @@ import type {Pool,RowDataPacket} from 'mysql2/promise';
 import {RecipeError} from './recipe-service.ts';
 import {normalizeProviderRecipe} from './common-recipe.ts';
 import {FIXTURES} from './provider-fixtures.ts';
+import {previewServings,previewFixturePortions} from './catalog-portion-preview.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const invalid=()=>new RecipeError(400,'invalid_catalog_query');
 const fold=(s:string)=>s.normalize('NFC').toLocaleLowerCase('da-DK');
@@ -38,7 +39,11 @@ export function createDemoCatalog(db:Pool){
   const [rows]=await db.execute<RowDataPacket[]>('SELECT role FROM household_members WHERE user_id=? AND household_id=?',[actor,h]);
   if(!rows.length)throw new RecipeError(404,'not_found');
   if(rows[0].role!=='owner')throw new RecipeError(403,'forbidden');
-  if(key!==undefined){if(params.size!==0)throw invalid();return demoDetail(key);}
+  if(key!==undefined){
+   let target:number|null;try{target=previewServings(params);}catch{throw invalid();}
+   const detail=demoDetail(key);if(target===null)return detail;
+   try{return {...detail,portion_preview:previewFixturePortions(detail.recipe,target)};}catch(e){if(e instanceof Error&&e.message==='preview_servings_unknown')throw new RecipeError(409,'servings_unknown');throw e;}
+  }
   return demoCatalog(params);
  };
 }

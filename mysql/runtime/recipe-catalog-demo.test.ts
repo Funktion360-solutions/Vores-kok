@@ -34,3 +34,11 @@ test('membership and owner check are server side; no writes or upstream calls',a
  await assert.rejects(run('forged',h,p()),{status:400});assert.equal(calls,5);
  role='owner';await assert.rejects(run(a,h,p('q=x'),'fixture:1'),{status:400});
 });
+
+
+test('owner-only detail portion preview does not mutate base recipe or allow live source',async()=>{
+ let role='owner';const db={async execute(){return [[{role}]];}} as unknown as Pool;const run=createDemoCatalog(db);
+ const result=await run(a,h,p('servings=6'),'fixture:1') as ReturnType<typeof demoDetail>&{portion_preview:{items:{quantity:string}[],target_servings:number}};
+ assert.equal(result.recipe.ingredients[0].quantity,'400.0000');assert.equal(result.portion_preview.items[0].quantity,'600.0000');assert.equal(result.portion_preview.target_servings,6);assert.equal(result.live_integration_enabled,false);
+ await assert.rejects(run(a,h,p('servings=6&servings=4'),'fixture:1'),{status:400});await assert.rejects(run(a,h,p('servings=6'),'mambeno:1'),{status:400});role='member';await assert.rejects(run(a,h,p('servings=6'),'fixture:1'),{status:403});
+});

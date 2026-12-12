@@ -109,6 +109,10 @@ The combined installer includes verification and renewal tests in test:membershi
 
 The existing pinned combined installer now uses the extended `catalog:verify-deployment` script after restart. Require health/database ok, identity discovery verified at startup, `asset_sha256`, `management_asset_sha256`, `stylesheet_sha256` matching the three checked-out browser assets and `anonymous_routes_denied: 8`. This is a read-only local probe without cookies; it does not demonstrate authenticated functionality or running backend SHA. In browser, test role denial from list refresh, case open and review submit, ensure protected content clears, check pagination/filter clears case, repeated review clicks do not submit concurrently, and verify manual approval/renewal with disposable test accounts. No new configuration or production data writes by installer. Do not initialize membership register again. Full local acceptance pending.
 
+## D.7A synthetic catalog portion preview
+
+Existing combined installer includes catalog-portion-preview.test.mjs. After rollout verify Opskrifter → Åbn testkatalog → DEMO – Citronpasta: 4 to 6 portions should show 600 g pasta while original detail remains 400 g. Invalid and duplicate servings queries must be rejected; non-owner denied. No real Mambeno content is involved. Browser and integrated route test pending local acceptance.
+
 ## Mambeno operations (0.4.1)
 
 From companion repository root:

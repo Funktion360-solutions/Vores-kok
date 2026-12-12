@@ -224,8 +224,19 @@ async function go(next,detail){
   if(h.role!=='owner')throw new ApiError(403,'forbidden');
   const back=button('Tilbage til opskrifter',()=>go('recipes'));
   if(detail){
-   const data=await call('/recipe-provider/catalog-demo/'+detail),r=data.recipe;
-   nodes=[heading(r.title,'Syntetisk testopskrift · ikke Mambeno-indhold',button('Tilbage til testkatalog',()=>go('catalog-demo'))),card('Om opskriften',el('p','copy',r.description||''),el('p','subtle',[r.servings?r.servings+' portioner':'',r.timing.first_minutes==null?'':r.timing.first_minutes+' min. køkkentid',r.timing.second_minutes==null?'':r.timing.second_minutes+' min. ventetid'].filter(Boolean).join(' · '))),card('Ingredienser',list(r.ingredients,i=>item(i.name,[i.section,i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen ingredienser.')),card('Fremgangsmåde',...r.steps.map((s,i)=>item('Trin '+(i+1),s.body))),card('Kilde og adgang',el('p','copy','Syntetiske testdata. Kan ikke importeres, gemmes eller deles fra dette katalog.'),back)];
+   const endpoint='/recipe-provider/catalog-demo/'+detail;
+   const data=await call(endpoint),r=data.recipe;
+   const portions=field('Ønskede portioner','number',r.servings??'',{min:1,max:1000,step:1,required:true}),portionResult=el('div','stack');
+   portionResult.setAttribute('role','status');
+   const portionPanel=r.servings?card('Beregn portioner',el('p','subtle','Kun forhåndsvisning. Ukendte mængder og enheder bevares til manuel kontrol.'),form([portions.node],async()=>{
+    portionResult.replaceChildren(el('p','muted','Beregner portioner…'));
+    try{
+     const result=await call(endpoint+'?'+new URLSearchParams({servings:portions.input.value}));if(!current())return;
+     const p=result.portion_preview;if(p?.format!=='vk-catalog-portion-preview-v1'||!p.synthetic||p.live_integration_enabled!==false)throw Error('invalid_preview');
+     portionResult.replaceChildren(el('p','copy',p.base_servings+' → '+p.target_servings+' portioner'),list(p.items,i=>item(i.name,[i.section,i.status==='manual_review'?[i.original_amount,i.unit].filter(Boolean).join(' '):(i.quantity_max===null?qty(i.quantity,i.unit):qty(i.quantity,'')+'–'+qty(i.quantity_max,i.unit)),i.status==='manual_review'?'Original mængde · kontrollér manuelt':i.status==='fixed'?'Uændret mængde':'Beregnet mængde'].filter(Boolean).join(' · ')),'Ingen ingredienser.'),p.manual_review_count?el('p','subtle',p.manual_review_count+' ingredienser kræver manuel kontrol.'):null);
+    }catch(e){if(current()){portionResult.replaceChildren();throw e;}}
+   },'Beregn mængder'),portionResult):card('Portionsberegning',el('p','subtle','Grundportionerne er ukendte. Beregning er ikke tilgængelig.'));
+   nodes=[heading(r.title,'Syntetisk testopskrift · ikke Mambeno-indhold',button('Tilbage til testkatalog',()=>go('catalog-demo'))),card('Om opskriften',el('p','copy',r.description||''),el('p','subtle',[r.servings?r.servings+' portioner':'',r.timing.first_minutes==null?'':r.timing.first_minutes+' min. køkkentid',r.timing.second_minutes==null?'':r.timing.second_minutes+' min. ventetid'].filter(Boolean).join(' · '))),card('Ingredienser',list(r.ingredients,i=>item(i.name,[i.section,i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen ingredienser.')),portionPanel,card('Fremgangsmåde',...r.steps.map((s,i)=>item('Trin '+(i+1),s.body))),card('Kilde og adgang',el('p','copy','Syntetiske testdata. Kan ikke importeres, gemmes eller deles fra dette katalog.'),back)];
   }else{
    const q=field('Søg i testkatalog','search','',{maxLength:100}),ingredient=field('Ingrediens','search','',{maxLength:100}),minutes=field('Maks. minutter','number','',{min:1,max:40320}),category=el('select'),sort=el('select'),grid=el('div','grid'),summary=el('p','muted');
    summary.setAttribute('role','status');
