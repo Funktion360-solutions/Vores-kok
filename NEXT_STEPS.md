@@ -7,7 +7,7 @@ Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner
 | M-042-01 | P0 | Inspect actual provider DTOs and existing recipe model; define common contract | Implemented in `61b5f21`; see common model runbook |
 | M-042-02 | P0 | Implement synthetic provider-to-model adapter and tests | Accepted at `61b5f21`; no live fetch; 15/15 targeted tests |
 | M-042-03 | P0 | Verify adapter, access boundaries, no regression and update docs | Complete; 15/15 operator tests, empty probe and service status verified; no CI claim |
-| M-043-01 | P0 | Catalog navigation, search, filters and details | First increment implemented: owner-only demo route/UI, filters, pagination, details; local tests and UI acceptance pending |
+| M-043-01 | P0 | Catalog navigation, search, filters and details | First increment implemented: owner-only demo route/UI, filters, pagination, details; 5/5 isolated catalog tests passed; Mac tests and UI acceptance pending |
 | M-044-01 | P0 | Establish documented authorized source/access and content rights | External dependency; no bulk sync or sharing until resolved |
 | M-044-02 | P0 | Implement authorized ingestion/sync and reconciliation | Blocked for actual content by M-044-01; develop/test safely with fixtures |
 | M-050-01 | P0 | Complete 0.5.0 acceptance | Conditional on actual permitted catalog, verified nonzero results and operational/security tests |
