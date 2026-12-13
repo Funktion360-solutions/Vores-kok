@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "baseline": "bfc41436284e1ad1c0d4aa9ef62674f1c6bcf546",
+  "status": "pending_browser_acceptance",
+  "screens": [
+    {
+      "id": "home",
+      "title": "Overblik",
+      "primary": "home",
+      "scope": "Dashboard, dagens plan, opskriftsrail, genveje",
+      "states": [
+        "standard",
+        "empty",
+        "partial error",
+        "saved shortcuts"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "recipes",
+      "title": "Opskriftsbibliotek",
+      "primary": "recipes",
+      "scope": "Kort/liste, søgning, kategorier, lokale covers",
+      "states": [
+        "empty",
+        "filter",
+        "image failure",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "recipe-detail",
+      "title": "Egen opskrift",
+      "primary": "recipes",
+      "scope": "Detalje, portioner, ingredienser, favoritter, print",
+      "states": [
+        "ready",
+        "invalid portions",
+        "no media",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "edit-recipe",
+      "title": "Opskriftseditor",
+      "primary": "recipes",
+      "scope": "Opret/rediger, valider, forlad kladde",
+      "states": [
+        "validation",
+        "dirty draft",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "personal-catalog",
+      "title": "Personligt Mambeno-katalog",
+      "primary": "recipes",
+      "scope": "Søgning, kategori, side, medlemsadgang",
+      "states": [
+        "ready",
+        "empty",
+        "expired",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "personal-detail",
+      "title": "Personlig opskrift",
+      "primary": "recipes",
+      "scope": "Tider, portioner, ingredienser, trin, favorit, plan",
+      "states": [
+        "unknown time",
+        "manual quantity",
+        "changed revision",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "personal-collections",
+      "title": "Personlige samlinger og forslag",
+      "primary": "recipes",
+      "scope": "Favoritter, bøger, anbefalinger, referencer",
+      "states": [
+        "empty",
+        "removed reference",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "personal-week",
+      "title": "Personlig madplan",
+      "primary": "plan",
+      "scope": "Uge, datovalg, rediger/kopiér, privat indkøbsberegning",
+      "states": [
+        "empty",
+        "changed",
+        "manual",
+        "optional",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "catalog-demo",
+      "title": "Syntetisk testkatalog",
+      "primary": "recipes",
+      "scope": "Testopskrift og testplan adskilt fra provider",
+      "states": [
+        "fixture",
+        "empty",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "workspace",
+      "title": "Cooking Center / flere retter",
+      "primary": "workspace",
+      "scope": "Menu, tidslinje, flere retter, tilbage",
+      "states": [
+        "empty",
+        "timer",
+        "completion",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "cook",
+      "title": "Egen madlavning",
+      "primary": "workspace",
+      "scope": "Trin, afkrydsning, timer, portioner, wake lock",
+      "states": [
+        "ready",
+        "completion",
+        "no steps",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "personal-cook",
+      "title": "Personlig madlavning",
+      "primary": "workspace",
+      "scope": "Frisk adgang, revision, tilbagekontekst",
+      "states": [
+        "ready",
+        "revoked",
+        "changed",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "catalog-cook",
+      "title": "Syntetisk testmadlavning",
+      "primary": "workspace",
+      "scope": "Testdata, trin, timer",
+      "states": [
+        "fixture",
+        "completion",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "events",
+      "title": "Arrangementer",
+      "primary": "events",
+      "scope": "Kommende/tidligere, detaljer, menu, editor",
+      "states": [
+        "empty",
+        "validation",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "plan",
+      "title": "Fælles madplan",
+      "primary": "plan",
+      "scope": "Uge, slots, quick add, print",
+      "states": [
+        "empty",
+        "mobile rail",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "planner",
+      "title": "Madplanforslag",
+      "primary": "plan",
+      "scope": "Forslag, eksisterende godkendelsesflow",
+      "states": [
+        "empty",
+        "error",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "shopping",
+      "title": "Indkøb",
+      "primary": "shopping",
+      "scope": "Lister, detaljer, mængder, afkrydsning",
+      "states": [
+        "empty",
+        "incomplete",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "offers",
+      "title": "Tilbud",
+      "primary": "offers",
+      "scope": "Registrerede tilbud, prisvisning",
+      "states": [
+        "empty",
+        "unavailable"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "pantry",
+      "title": "Køkkenlager",
+      "primary": "pantry",
+      "scope": "Lokationer, søgning, dato, mængder",
+      "states": [
+        "empty",
+        "validation",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "books",
+      "title": "Mine kogebøger",
+      "primary": "books",
+      "scope": "Samlinger, favoritter, private links",
+      "states": [
+        "empty",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "heritage",
+      "title": "Madarv",
+      "primary": "heritage",
+      "scope": "Personer, historier, lokale medier",
+      "states": [
+        "empty",
+        "missing media",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "media",
+      "title": "Mediebibliotek",
+      "primary": "media",
+      "scope": "Filter, beskyttet filvisning",
+      "states": [
+        "empty",
+        "media failure",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "economy",
+      "title": "Madøkonomi",
+      "primary": "economy",
+      "scope": "Kendt forbrug, butik, dækning",
+      "states": [
+        "no data",
+        "partial",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "smartscan",
+      "title": "SmartScan",
+      "primary": "economy",
+      "scope": "Kvitteringsflow, OCR, manuel godkendelse",
+      "states": [
+        "validation",
+        "missing data",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "assistant",
+      "title": "Køkkenassistent",
+      "primary": "assistant",
+      "scope": "Lokale forslag og input",
+      "states": [
+        "empty",
+        "error",
+        "denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "homey",
+      "title": "Homey",
+      "primary": "homey",
+      "scope": "Forbindelse, manuelle signaler",
+      "states": [
+        "unconfigured",
+        "error",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "settings",
+      "title": "Husstand",
+      "primary": "settings",
+      "scope": "Medlemmer, roller, invitation",
+      "states": [
+        "empty",
+        "validation",
+        "role denied"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "account",
+      "title": "Min konto",
+      "primary": "account",
+      "scope": "Profil, genveje, sessioner, integration",
+      "states": [
+        "saved",
+        "empty shortcuts",
+        "conflict",
+        "unavailable",
+        "revoked"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "management",
+      "title": "Management Center",
+      "primary": "account",
+      "scope": "Interne faner, review, afgrænsede metrics",
+      "states": [
+        "empty",
+        "role denied",
+        "unavailable"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "provider-admin",
+      "title": "Provideradministration",
+      "primary": "account",
+      "scope": "Medlemskabs- og operatørkontrol",
+      "states": [
+        "denied",
+        "validation",
+        "unavailable"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "login",
+      "title": "Login / velkomst",
+      "primary": null,
+      "scope": "Funktion360 ID, retry, brand",
+      "states": [
+        "anonymous",
+        "error",
+        "success"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "join",
+      "title": "Invitation",
+      "primary": null,
+      "scope": "Invitation og korrekt identitetsbinding",
+      "states": [
+        "valid",
+        "expired",
+        "invalid",
+        "wrong identity"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "search",
+      "title": "Global søgning",
+      "primary": null,
+      "scope": "Dialog, keyboard, kildeadskilte resultater",
+      "states": [
+        "empty",
+        "partial error",
+        "Escape",
+        "cancellation"
+      ],
+      "status": "pending"
+    }
+  ]
+}
