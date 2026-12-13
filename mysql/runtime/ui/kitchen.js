@@ -12,6 +12,7 @@ import {shortcutOptions,defaultShortcuts,maxShortcuts,normalizeShortcuts,addShor
 // Local pilot. DOM text nodes only; no HTML interpolation or browser-stored credentials.
 const $=id=>document.getElementById(id);
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
+const brandMark=className=>{const img=el('img',className);img.src='/assets/brand-mark.svg';img.alt='';img.setAttribute('aria-hidden','true');img.width=64;img.height=64;return img;};
 const append=(parent,...nodes)=>{parent.append(...nodes.filter(Boolean));return parent;};
 const button=(text,fn,cls='secondary')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
 const fmtDate=d=>new Intl.DateTimeFormat('da-DK',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
@@ -224,9 +225,9 @@ async function go(next,detail){
   const todayMeals=plan?.filter(p=>p.plan_date===today)??[];
   const dayLabel=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
   const section=(kicker,title,description,action,...children)=>append(el('section','editorial-section'),append(el('div','editorial-heading'),append(el('div','stack'),el('p','eyebrow',kicker),el('h2','',title),description?el('p','muted',description):null),action),...children);
-  const tile=(r,n,open,meta)=>append(button('',open,'editorial-tile'),append(el('div','editorial-art tone-'+n%3),el('span','editorial-art-mark','VK'),el('span','editorial-art-label','Opskrift')),append(el('div','editorial-tile-body'),el('p','eyebrow',meta),el('h3','',r.title),el('span','subtle','Se opskrift →')));
+  const tile=(r,n,open,meta)=>append(button('',open,'editorial-tile'),append(el('div','editorial-art tone-'+n%3),brandMark('editorial-art-mark'),el('span','editorial-art-label','Opskrift')),append(el('div','editorial-tile-body'),el('p','eyebrow',meta),el('h3','',r.title),el('span','subtle','Se opskrift →')));
   const rail=(items,render)=>append(el('div','editorial-rail'),...items.map(render));
-  const hero=append(el('section','editorial-hero'),append(el('div','editorial-hero-copy'),el('p','eyebrow',dayLabel+' · '+h.name),el('h1','','Et godt måltid begynder her.'),el('p','','Find inspiration, saml dine yndlingsopskrifter og gør plads til gode stunder omkring bordet.'),append(el('div','editorial-actions'),button('Udforsk opskrifter',()=>go('recipes'),'primary'),button('Se ugens madplan',()=>go('plan'),'secondary'))),append(el('div','editorial-hero-art'),el('span','editorial-hero-monogram','VK'),el('span','eyebrow','MAD · MINDER · MENNESKER')));
+  const hero=append(el('section','editorial-hero'),append(el('div','editorial-hero-copy'),el('p','eyebrow',dayLabel+' · '+h.name),el('h1','','Et godt måltid begynder her.'),el('p','','Find inspiration, saml dine yndlingsopskrifter og gør plads til gode stunder omkring bordet.'),append(el('div','editorial-actions'),button('Udforsk opskrifter',()=>go('recipes'),'primary'),button('Se ugens madplan',()=>go('plan'),'secondary'))),append(el('div','editorial-hero-art'),brandMark('editorial-hero-monogram'),el('span','eyebrow','MAD · MINDER · MENNESKER')));
   const menu=append(el('section','editorial-today'),el('p','eyebrow','I DIT KØKKEN I DAG'),el('h2','','På menuen'),plan?list(todayMeals,p=>item(p.title,slots[p.slot]+' · '+(p.servings??'–')+' portioner'),'Ingen måltider planlagt i dag.'):empty('Madplanen kunne ikke hentes.'),button('Åbn madplan',()=>go('plan'),'secondary'));
   const explore=section('FRA DIT KØKKEN','Opskrifter til inspiration','Et udvalg fra dine gemte opskrifter.',button('Alle opskrifter',()=>go('recipes'),'linkbutton'),recipes?recipes.length?rail(recipes.slice(0,8),(r,n)=>tile(r,n,()=>go('recipes',r.id),r.total_minutes==null?'Gemt opskrift':r.total_minutes+' min.')):empty('Dit opskriftsbibliotek er tomt.'):empty('Opskrifter kunne ikke hentes.'));
   const shortcutDescriptions={plan:plan?plan.length+' måltider denne uge':'Status utilgængelig',shopping:shopping?shopping.length+' aktive lister':'Status utilgængelig',pantry:pantry?pantry.length+' registrerede poster':'Status utilgængelig',books:'Dine personlige samlinger',recipes:'Dit opskriftsbibliotek',workspace:'Tilberedning og timere',events:'Planlæg arrangementer',offers:'Registrerede tilbud',economy:'Køkkenets indkøb og økonomi',assistant:'Hjælp til køkkenet',heritage:'Familiens madarv',media:'Gemte medier'};
@@ -747,7 +748,7 @@ async function go(next,detail){
   }
   for(const [id,label] of [['cards','Kort'],['list','Liste']]){const b=button(label,()=>setView(id));viewButtons.push([id,b]);viewSwitch.append(b);}setView(viewMode);
   const recipeTile=(r,n,source,meta,open,fav=false,saved=false)=>{
-   const art=append(el('div','library-tile-art tone-'+n%3),el('span','editorial-art-mark','VK'),el('span','editorial-art-label','Opskrift'));
+   const art=append(el('div','library-tile-art tone-'+n%3),brandMark('editorial-art-mark'),el('span','editorial-art-label','Opskrift'));
    art.setAttribute('aria-hidden','true');
    // Only saved household recipes can load local images through the existing protected file route.
    if(saved&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.id)){
@@ -997,7 +998,7 @@ async function go(next,detail){
   search.input.addEventListener('input',renderStock);filter.addEventListener('change',renderStock);renderStock();
   nodes=[heading('Mit køkkenlager','Et overblik over dine registrerede råvarer.'),append(el('section','utility-summary'),...[[expiry.total,'Lagerposter'],[expiry.due_within_7_days,'Dato inden 7 dage'],[expiry.past_date,'Dato passeret']].map(([n,t])=>append(el('div','utility-stat'),el('p','eyebrow',t),el('strong','metric',n)))),card('Find i dit lager',append(el('div','two'),search.node,append(el('label','','Datofilter'),filter)),count,el('p','subtle','Registrerede datoer er ikke en vurdering af fødevaresikkerhed.')),result];
  }else if(next==='books'){
-  const bookTile=(name,meta,open,n=0)=>append(button('',open,'book-tile'),append(el('div','book-cover book-tone-'+n%3),el('span','eyebrow','VORES KOK · BIBLIOTEK'),el('h2','',name),el('span','book-monogram','VK')),append(el('div','book-caption'),el('strong','',name),el('span','subtle',meta),el('span','library-tile-link','Åbn samling →')));
+  const bookTile=(name,meta,open,n=0)=>append(button('',open,'book-tile'),append(el('div','book-cover book-tone-'+n%3),el('span','eyebrow','VORES KOK · BIBLIOTEK'),el('h2','',name),brandMark('book-monogram')),append(el('div','book-caption'),el('strong','',name),el('span','subtle',meta),el('span','library-tile-link','Åbn samling →')));
   const recipeTiles=rows=>rows.length?append(el('div','grid book-recipes'),...rows.map((r,n)=>append(button('',()=>go('recipes',r.id),'recipe-card'),el('span','eyebrow','OPSKRIFT '+String(n+1).padStart(2,'0')),el('h3','',r.title),el('span','library-tile-link','Læs opskrift →')))):empty('Ingen opskrifter i samlingen endnu.');
   if(detail){
    const rows=detail==='favorites'?await call('/favorites'):await call('/collections/'+encodeURIComponent(detail)+'/items');

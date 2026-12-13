@@ -105,6 +105,7 @@ const uiAssets=new Map([
  ['/assets/catalog-plan.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/catalog-plan.js',import.meta.url))}],
  ['/assets/personal-catalog-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/personal-catalog-state.js',import.meta.url))}],
  ['/assets/management-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/management-state.js',import.meta.url))}],
+ ['/assets/brand-mark.svg',{type:'image/svg+xml',body:readFileSync(new URL('./ui/brand-mark.svg',import.meta.url))}],
  ['/assets/kitchen.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/kitchen.js',import.meta.url))}],
  ['/assets/navigation-icons.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/navigation-icons.js',import.meta.url))}],
  ['/assets/shortcut-state.js',{type:'text/javascript; charset=utf-8',body:readFileSync(new URL('./ui/shortcut-state.js',import.meta.url))}],
