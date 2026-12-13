@@ -16,9 +16,10 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.5.4 | Private Mambeno favorites and cookbooks | Personal reference collections and durable account workspace implemented; combined CI/browser pending |
 | 0.5.5 | AI recipe recommendations | Local rule-based recommendations implemented; generative AI not connected; CI/browser pending |
 | 0.5.6 | Unified recipe library | Initial shared search and source tabs implemented early; grouped results, personal access and separate pagination; CI and browser acceptance pending |
-| 0.6.0 | Retire AkselsMad integration and clean repository | In progress; preserve existing user data |
+| 0.6.0 | Retire AkselsMad; comprehensive CSS and UI design overhaul | In progress; preserve existing user data and verify responsive UI |
 | 0.7.0 | Shopping Center expansion | Merge, units, costs, budget, offers, mobile shopping, history, receipts, pantry and replenishment |
-| 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
+| 0.7.5.0 | Owner-led full-site design and usability review | Mandatory explicit owner sign-off before 0.8.0; implement and retest agreed feedback |
+| 0.8.0 | Domain and HTTPS | Blocked until 0.7.5.0 approval; security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
 
@@ -91,3 +92,11 @@ Follow this order, reuse existing features, no additional work packages without 
 ## 2026-12-13 — 0.6.0 retirement, stage 1
 
 Owner explicitly retired AkselsMad from Vores Kok. 0.5.6 operator evidence: installed f54ab76, 102/102 membership and 229/229 runtime tests, encrypted archives verified and separate copy operator-confirmed, 5,098 recipes/47 categories, protected detail and current sync, anonymous/admin denial. Browser and independent provider rights verification still pending. Remove active local runtime blog UI, API dispatch and bridge, source selector and dedicated source classification; existing imported recipes remain in other saved sources with provenance unchanged. Add retired endpoint rejection assertions. No database or external deployment deletion, no history rewrite. Remaining: remove legacy web integration and standalone app from monorepo, review workspace manifests, CI, shared domain and historical migration compatibility. New CI/local rollout pending. 0.6.0 supersedes historical HOLD instructions; next product milestone Shopping Center.
+
+## 2026-12-13 — owner-approved design milestone and release gate
+
+0.6.0 now includes both permanent AkselsMad retirement and a comprehensive CSS/UI design overhaul of the active local app: inventory all screens and styles, consolidate brand tokens, typography, spacing, layout and reusable components; improve navigation, recipe cards/details, planning, collections, Cooking Center, forms, dialogs, tables, feedback/empty/loading/error states, management and account screens; review responsive desktop, tablet and phone layouts, keyboard/focus, contrast and reduced motion. Preserve working functionality, privacy and existing data. Verify actual browser rendering; do not infer visual acceptance from CI alone. Specific visual direction remains open to owner feedback.
+
+0.7.0 remains Shopping Center development, using the same design system.
+
+**0.7.5.0 — mandatory owner-led whole-product design and usability acceptance.** After Shopping Center is implemented and installed in private staging, prepare a screen inventory and feedback register (screen/route, device, observation, desired change, priority, status, verification). Owner personally reviews the entire app and records design feedback. Implement agreed corrections, retest affected workflows and show the revised product. Require explicit owner approval of the final design and usability review; unresolved issues must be resolved or expressly accepted by owner. Technical tests alone do not satisfy this gate. Do not start external access, domain/HTTPS rollout, public ingress or 0.8.0 implementation before this sign-off. Subsequent security review and separate deployment authorization remain mandatory. No new runtime or deployment changes in this planning checkpoint.
