@@ -51,6 +51,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.match(await app.text(),/Log ind med Funktion360 ID/);
    const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
    assert.equal((await call('/assets/tokens.css')).status,200);
+   const icons=await call('/assets/navigation-icons.js');assert.equal(icons.status,200);assert.match(icons.headers.get('content-type')??'',/javascript/);assert.match(await icons.text(),/navigationIcon/);
    assert.equal((await call('/assets/recipe-editor.js')).status,200);
    const personalCatalogAsset=await call('/assets/personal-catalog-state.js');assert.equal(personalCatalogAsset.status,200);assert.match(personalCatalogAsset.headers.get('content-type')??'',/javascript/);assert.match(await personalCatalogAsset.text(),/personalCatalogQuery/);
    for(const name of ['cook-center.js','cook-state.js','cook-workspace.js','cook-workspace-state.js']){

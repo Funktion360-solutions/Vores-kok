@@ -56,3 +56,7 @@ Runtime CSS adds semantic spacing, surface shadow, focus and warning tokens over
 ## 0.6.2.17 · Personlig madplan
 
 Den private ugeplan viser måltider klar til madlavning, semantiske datoer, tydelig dagsmarkering og to kolonner på brede skærme. Eksisterende opskriftsadgang, ændring, kopiering, fjernelse og privat indkøbsberegning genbruges. Ingen API-, data- eller installationsændring. Lokal JS-syntaks er kontrolleret. GitHub CI, browser- og stagingaccept dokumenteres på arbejds-PR'en. Næste arbejde er opskriftsdetaljen og browsertest af ugeplanen.
+
+## Navigation icon standard — 0.6.2
+
+Use original local outline SVG, 24 × 24 viewBox, 1.8 unit stroke, rounded caps/joins, inherited currentColor, no fill. Render at 20 px in desktop/drop-down navigation and 24 px in the mobile tab bar. Icons are decorative (aria-hidden, not focusable); preserve visible text and aria-current on destination buttons. Never encode status by icon or color alone. Geometry is selected from a closed route dictionary using DOM SVG APIs; no remote assets or arbitrary markup. Verify compact widths, dark theme, keyboard focus and actual iPad/iPhone/desktop rendering before final design acceptance. The Vores Kok logo is a separate pending owner design decision.
