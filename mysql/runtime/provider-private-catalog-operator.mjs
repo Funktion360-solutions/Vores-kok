@@ -69,7 +69,7 @@ export function createPrivateCatalogOperator({directory,readOwner,readPermit,rea
      const authorize=async(ctx,action)=>action==='revoke'&&await readOwner()===actor&&ctx.actor===actor&&ctx.installation===b.installation&&ctx.operation===b.operation&&ctx.key_id===b.key_id;
      const issuer=createCompanionKeyIssuer({readMaster,verifyInstallation:verify,authorizeOperation:authorize,request,now});
      const coordinator=createKeyLifecycleCoordinator({register,readReview,authorize,issuer,vault,directory,readInventory:inventory,now});
-     return coordinator.revoke(actor,b.installation,b.operation);
+     return await coordinator.revoke(actor,b.installation,b.operation);
     }finally{register.close();}
    });
   }
