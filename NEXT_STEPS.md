@@ -261,3 +261,7 @@ At inspection 1e7d132 passed CI 49158258781 and MySQL 49158258768; 23ee38c passe
 ## 2026-12-13 — 0.6.2.11 kitchen utilities, first increment
 
 At inspection 23ee38c passed both CI and MySQL; 829d559 passed MySQL, CI pending; 46eabcc workflows pending. Redesign pantry with local search and date filtering, registered offer cards and kitchen assistant composer with example prompts and result cards. Existing API/auth and local-only assistant preserved. No new backend, live offer feeds, or data persistence. Next media, economy, events and profile; exact-head tests and browser acceptance pending. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.11 economy and SmartScan
+
+46eabcc and 829d559 passed both workflows. c7c5513 MySQL 49159077549 failed at node --check kitchen.js:900 (extra closing parenthesis in stock renderer); fix by extracting intermediate tiles/panels. Add known monthly spending hero, coverage indicators, store amount comparison, receipt detail on demand and SmartScan three-phase visual header. Existing receipt approval/OCR and permissions unchanged. No new backend, external services or financial data. New exact-head CI and browser checks pending; next media/events. Owner gate unchanged.

@@ -897,7 +897,11 @@ async function go(next,detail){
    const sections=locs.map(l=>({name:l.name,items:matching.filter(r=>r.location_id===l.id)}));
    const known=new Set(locs.map(l=>l.id)),other=matching.filter(r=>!known.has(r.location_id));if(other.length)sections.push({name:'Uden registreret lagerområde',items:other});
    count.textContent=matching.length+' af '+rows.length+' viste lagerposter';
-   result.replaceChildren(...sections.filter(l=>l.items.length).map(l=>append(el('section','stock-location'),append(el('div','row'),el('h2','',l.name),el('span','pill',l.items.length+' poster')),append(el('div','grid stock-grid'),...l.items.map(r=>append(el('article','stock-tile'),el('strong','',r.name),el('span','stock-quantity',qty(r.quantity,r.unit||r.unit_code)),el('span',r.best_before&&r.best_before<today?'stock-date expired':'stock-date',r.best_before?'Dato: '+fmtDate(r.best_before):'Ingen dato'))))))));
+   const panels=sections.filter(l=>l.items.length).map(l=>{
+    const tiles=l.items.map(r=>append(el('article','stock-tile'),el('strong','',r.name),el('span','stock-quantity',qty(r.quantity,r.unit||r.unit_code)),el('span',r.best_before&&r.best_before<today?'stock-date expired':'stock-date',r.best_before?'Dato: '+fmtDate(r.best_before):'Ingen dato')));
+    return append(el('section','stock-location'),append(el('div','row'),el('h2','',l.name),el('span','pill',l.items.length+' poster')),append(el('div','grid stock-grid'),...tiles));
+   });
+   result.replaceChildren(...panels);
    if(!matching.length)result.append(empty('Ingen lagerposter matcher.'));
   }
   search.input.addEventListener('input',renderStock);filter.addEventListener('change',renderStock);renderStock();
@@ -952,7 +956,24 @@ async function go(next,detail){
   nodes=[heading('SmartScan','Aflæs og godkend kvitteringer.'),receiptEditor(locations,{today:localToday(),scan:input=>call('/smartscan/scan','POST',input),save:async input=>{await call('/smartscan/approve','POST',input);if(current()){editorDirty=false;notify('Kvittering gemt');go('economy');}},cancel:()=>go('economy'),onDirty:v=>{if(current())editorDirty=v;},onError:e=>welcome(message(e),true)})];
  }else if(next==='economy'){
   const d=localToday(),from=d.slice(0,7)+'-01',[summary,docs]=await Promise.all([call('/spending?from='+from+'&to='+d),call('/documents?kind=receipt')]);
-  nodes=[heading('Madøkonomi','Registrerede kvitteringer denne måned.',canWrite(h)?button('SmartScan · Ny kvittering',()=>go('smartscan'),'primary'):null),card('Kendt forbrug',el('strong','metric',currency(summary.known_total_ore)),el('p','subtle',summary.receipt_count+' kvitteringer i perioden · '+summary.missing_total_count+' mangler beløb · '+summary.undated_receipt_count+' uden dato')),card('Butikker',list(summary.stores,r=>item(r.store,r.count+' kvitteringer',el('strong','',currency(r.total_ore))),'Ingen registrerede beløb.')),card('Kvitteringsarkiv',list(docs,r=>item('Kvittering',r.created_at,button('Vis',async e=>{const b=e.currentTarget;b.disabled=true;try{const doc=await call('/documents/'+r.id);if(current())notify((doc.payload.store||'Ukendt butik')+' · '+(doc.payload.total_ore==null?'Beløb ukendt':currency(doc.payload.total_ore)));}catch(e){if(current())notify(message(e));}finally{b.disabled=false;}},'linkbutton')),'Ingen kvitteringer.'))];
+  if(!current())return;
+  const period=new Intl.DateTimeFormat('da-DK',{month:'long',year:'numeric'}).format(new Date());
+  const known=Number(summary.known_total_ore),stores=[...summary.stores].sort((a,b)=>b.total_ore-a.total_ore),max=Math.max(1,...stores.map(s=>Math.abs(s.total_ore)));
+  const hero=append(el('section','economy-hero'),append(el('div','stack'),el('p','eyebrow','MADØKONOMI · '+period),el('h1','',currency(known)),el('p','','Kendt registreret forbrug denne måned'),el('p','subtle','Ikke et fuldstændigt budget eller en bankafstemning.')),canWrite(h)?button('SmartScan · Ny kvittering',()=>go('smartscan'),'secondary'):null);
+  const stats=append(el('section','utility-summary'),...[[summary.receipt_count,'Kvitteringer i perioden'],[summary.missing_total_count,'Mangler beløb'],[summary.undated_receipt_count,'Uden dato']].map(([n,t])=>append(el('div','utility-stat'),el('span','eyebrow',t),el('strong','metric',n))));
+  const storeRows=stores.map(r=>{const meter=el('progress','economy-bar');meter.max=max;meter.value=Math.abs(r.total_ore);meter.setAttribute('aria-label','Absolut beløb for '+r.store+' i forhold til største registrerede butiksbeløb');return append(el('div','economy-store'),append(el('div','row'),append(el('div','stack'),el('strong','',r.store),el('span','subtle',r.count+' kvitteringer')),el('strong','',currency(r.total_ore))),meter);});
+  const archive=el('div','stack'),receiptDetail=el('section','card receipt-detail');receiptDetail.hidden=true;let receiptSequence=0;
+  async function openReceipt(id){
+   const ticket=++receiptSequence;receiptDetail.hidden=false;receiptDetail.replaceChildren(el('p','muted','Henter kvittering…'));
+   try{
+    const doc=await call('/documents/'+encodeURIComponent(id));if(!current()||ticket!==receiptSequence)return;
+    const p=doc.payload??{},lines=Array.isArray(p.lines)?p.lines:[];
+    const close=button('Luk kvittering',()=>{receiptSequence++;receiptDetail.hidden=true;receiptDetail.replaceChildren();});
+    receiptDetail.replaceChildren(append(el('div','row'),el('h2','',p.store||'Ukendt butik'),close),el('p','subtle',p.date?fmtDate(p.date):'Dato ikke registreret'),el('strong','metric',p.total_ore==null?'Beløb ukendt':currency(p.total_ore)),list(lines,r=>item(r.name||'Linje',r.kind==='deposit'?'Pant':r.kind==='discount'?'Rabat':'',el('strong','',r.price_ore==null?'–':currency(r.price_ore))),'Ingen registrerede linjer.'));
+   }catch(e){if(!current()||ticket!==receiptSequence)return;if(e.status===401)welcome(message(e),true);else receiptDetail.replaceChildren(el('p','error',message(e)),button('Luk',()=>{receiptSequence++;receiptDetail.hidden=true;receiptDetail.replaceChildren();}));}
+  }
+  archive.append(list(docs,r=>item('Kvittering',r.created_at,button('Åbn',()=>openReceipt(r.id),'linkbutton')),'Ingen kvitteringer.'));
+  nodes=[hero,stats,card('Forbrug fordelt på butikker',el('p','subtle','Registrerede beløb i den viste måned. Søjler viser beløbets størrelse, også ved negative beløb.'),storeRows.length?append(el('div','stack'),...storeRows):empty('Ingen registrerede beløb.')),card('Kvitteringsarkiv',el('p','subtle','Arkivet er ikke begrænset til den viste måned.'),archive),receiptDetail];
  }else if(next==='assistant'){
   const q=field('Hvad har du lyst til at lave?','textarea','',{required:true,maxLength:2000,placeholder:'Fx en nem pastaret til aftensmad…'}),stock=el('input');stock.type='checkbox';
   const result=el('div','stack');result.setAttribute('aria-live','polite');

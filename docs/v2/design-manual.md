@@ -31,3 +31,6 @@ Private saved cookbook shelf with typographic covers, separate favorites view, r
 
 ## Kitchen utilities, 0.6.2.11 (first increment)
 Pantry searchable location cards and date filters for loaded rows, registered offer cards, and local assistant composer with prompt shortcuts. Existing authorized endpoints and write boundaries retained; no live prices, external AI or food safety inference. Browser validation pending.
+
+## Economy and SmartScan
+Monthly known spending hero, coverage indicators, store comparison using native progress elements, separate on-demand receipt detail and a three-phase receipt workflow header. Existing OCR, reconciliation and explicit approval unchanged. No invented budget or bank data. Pantry renderer syntax corrected by extracting intermediate tiles and panels.
