@@ -542,3 +542,17 @@ textarea { min-height: 112px; }
 
 /* Session-local personal shortcut editor. */
 .shortcut-rows{display:grid;gap:8px}.shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--vk-line);border-radius:var(--vk-radius-md);background:var(--vk-paper)}.shortcut-name,.shortcut-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shortcut-name{min-width:0;overflow-wrap:anywhere}.shortcut-row-actions button{min-height:44px}.shortcut-add-row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.shortcut-add-row label{flex:1 1 200px;min-width:0}.shortcut-add-row button{min-height:44px}.editorial-tool .navigation-icon{width:26px;height:26px;color:var(--vk-sage)}@media(max-width:480px){.shortcut-row-actions{width:100%}.shortcut-row-actions button{flex:1}.shortcut-add-row label{flex-basis:100%}}
+
+/* Private Mambeno detail: no external media or export controls. */
+.personal-recipe-header{display:grid;gap:20px;padding:clamp(20px,4vw,48px);background:var(--vk-cream);border-radius:var(--vk-radius-xl)}
+.personal-recipe-header h1{font-size:clamp(1.9rem,4vw,3.2rem);overflow-wrap:anywhere}
+.personal-recipe-header .recipe-fact{background:var(--vk-paper);flex:1 1 125px;min-width:0}
+.personal-recipe-header .recipe-fact strong{font-size:clamp(1.15rem,2vw,1.55rem);overflow-wrap:anywhere}
+.personal-recipe-steps{display:grid;gap:20px;list-style:none;padding:0;margin:0}
+.personal-recipe-step{min-width:0;border-bottom:1px solid var(--vk-line);padding:0 0 16px}
+.personal-step-body{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.personal-step-number{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--vk-sage-soft);color:var(--vk-sage);font-weight:650}
+.personal-step-body .copy{white-space:pre-wrap;overflow-wrap:anywhere}
+.personal-recipe-tip{padding:16px;background:var(--vk-cream);border-radius:var(--vk-radius-md)}
+.personal-recipe-view .recipe-work-area>.card{min-width:0}
+@media(max-width:480px){.personal-step-body{grid-template-columns:30px minmax(0,1fr);gap:8px}.personal-step-number{width:30px;height:30px}}

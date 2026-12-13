@@ -64,3 +64,7 @@ Use original local outline SVG, 24 × 24 viewBox, 1.8 unit stroke, rounded caps/
 ## Personal shortcuts — 0.6.2.18
 
 Dashboard cards use the existing editorial-tool pattern, navigation SVG icon, visible heading and descriptive status. Min konto offers an accessible ordered editor, up/down buttons (no drag requirement), add/remove, explicit save, reset and an empty state; visible focus retained after reordering. Limit six from 12 public-to-authenticated-app navigation destinations; permissions remain server-side. Explicitly label the session-only lifetime and avoid localStorage/account data. Browser, keyboard, mobile and contrast acceptance pending. Durable account settings are not implemented.
+
+## Personal Mambeno detail — 0.6.2.19
+
+Editorial source-labelled header with original portions and three separate timing facts; unknown values are displayed as unknown, not zero. Reuse shared responsive recipe work area, checkboxes and transient ingredient count; preserve optional/fixed/manual quantities and original content. Number instructions in an ordered list and show registered timer hints without creating timers until Cooking Center. Use existing authorization, personal references and revision checks; invalid portion input prevents cooking or planning. No external imagery or export feature. Browser acceptance and contrast/device review pending.
