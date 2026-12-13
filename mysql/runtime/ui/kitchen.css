@@ -205,3 +205,16 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
 .cook-timeline .timeline-dish{background:var(--vk-cream);border-left:4px solid var(--vk-sage)}
 .cook-dish-tabs{justify-content:flex-start;overflow-x:auto;padding:4px}
 @media(max-width:750px){.cook-main{grid-template-columns:1fr}.cook-stage{grid-row:1;min-height:340px}.cook-step-index{width:48px;height:48px;font-size:1.5rem}.cook-header .cook-title{min-width:0}.cook-header .cook-portions{width:100%}.cook-step-nav button{min-width:0}}
+
+/* 0.6.2.10 private cookbook library and family heritage */
+.heritage-hero{display:grid;gap:16px;align-content:center;min-height:260px;padding:clamp(28px,5vw,64px);background:var(--vk-hero-bg);color:var(--vk-hero-text);border-radius:var(--vk-radius-xl)}
+.heritage-hero .eyebrow{color:#e8ebdf}.heritage-hero h1{max-width:20ch}.heritage-hero p{max-width:64ch}.heritage-hero .secondary{color:var(--vk-ink)}
+.book-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:22px;align-items:start}
+.book-tile{display:grid;gap:12px;background:transparent;border:0;text-align:left;color:var(--vk-ink);padding:4px;min-width:0}
+.book-cover{display:grid;grid-template-rows:auto 1fr auto;gap:18px;aspect-ratio:3/4;padding:clamp(16px,2vw,26px);border-radius:4px 14px 14px 4px;background:var(--vk-hero-bg);color:var(--vk-hero-text);border-left:8px solid #0003;box-shadow:5px 8px 18px #0002;overflow:hidden}
+.book-cover h2{align-self:center;overflow-wrap:anywhere;font-size:clamp(1.35rem,2.4vw,2rem)}.book-cover .eyebrow{color:#e8ebdf}.book-monogram{font:italic 1.8rem Georgia;justify-self:end}
+.book-tone-1{background:#854121}.book-tone-2{background:#55443b}.book-caption{display:grid;gap:4px;overflow-wrap:anywhere}.book-create{padding:18px;border:1px solid var(--vk-line);border-radius:var(--vk-radius-lg);background:var(--vk-paper)}.book-create summary{cursor:pointer;font-weight:650}.book-create form{margin-top:16px}
+.heritage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px}
+.heritage-person{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:18px;padding:24px;border:1px solid var(--vk-line);border-radius:var(--vk-radius-lg);background:var(--vk-paper);overflow-wrap:anywhere}.heritage-person .stack{gap:9px}.heritage-person .pill{justify-self:start}
+.heritage-person-mark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--vk-sage-soft);color:var(--vk-sage);font:1.55rem Georgia}
+@media(max-width:480px){.book-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.book-cover{padding:12px;gap:8px}.book-cover .eyebrow{font-size:.6rem}.heritage-person{padding:16px;gap:12px}.heritage-person-mark{width:46px;height:46px;font-size:1.15rem}}

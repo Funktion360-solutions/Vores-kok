@@ -338,3 +338,7 @@ Prior c011153 both CI 49157878602 and MySQL 49157877727 passed. Category/cover c
 ## 2026-12-13 — 0.6.2.9 Cooking Center design
 
 Prior 1e7d132 and 23ee38c MySQL workflows 49158258768 and 49158450616 passed; general CI still in progress at inspection. Redesign single-recipe full-screen header, explicit step numbering, progress panel, ingredient progress, touch controls and timer cards; align multi-dish workspace summary and timeline. Preserve timer lifecycle, access rechecks, scaling, keyboard/wake lock and existing Homey boundaries. No new persistence, external calls or hardware control. Exact-head tests and actual browser/tablet validation pending. Personal plan alignment and detail polish remain pending. Next cookbooks and heritage. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.10 cookbook and heritage presentation
+
+At inspection 1e7d132 passed CI 49158258781 and MySQL 49158258768; 23ee38c passed MySQL 49158450616, general CI pending; 829d559 workflows pending. Redesign saved cookbook shelf, favorites detail, collection creation, heritage hero and person cards with initials; preserve existing private collection and household media boundaries. No new sharing, data writes beyond existing creation, or external images. New exact-head CI and browser checks pending. Next remaining kitchen views and personal shortcuts. 0.7.5.0 gate unchanged.

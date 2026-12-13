@@ -25,3 +25,6 @@ Seven day columns, four meal slots, today indicator, weekly coverage summary, re
 
 ## Cooking Center, 0.6.2.9
 Dedicated full-screen work surface with branded header, explicit step marker, progress panel and ingredient progress, larger controls and timer cards. Multi-dish workspace gets culinary summary and timeline styling. Existing timers, portion scaling, wake lock, keyboard navigation, private catalog reauthorization and Homey behavior retained. No new hardware integration or persistence. Actual tablet/browser checks pending.
+
+## Cookbook and heritage design, 0.6.2.10
+Private saved cookbook shelf with typographic covers, separate favorites view, recipe cards and existing collection creation. Separate personal Mambeno collections remain authorization-bound. Family heritage uses registered people, initials (not invented portraits), existing biographies and private media navigation. No new sharing or database changes. Browser verification pending.
