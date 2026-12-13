@@ -14,3 +14,35 @@ test('workspace session and grant checked, body actor rejected, denied access ca
  grant={actor:b,scope:'catalog_read',revision:2,expires_at:'2026-12-14T00:00:00.000Z'};await assert.rejects(svc(a,token,'GET'),{status:403});
  assert.equal(writes,1);assert.equal(closed,2);
 });
+
+test('workspace requires current approved membership revision and rejects expired grants',async()=>{
+ let grant={actor:a,scope:'catalog_read',revision:4,expires_at:'2026-12-14T00:00:00.000Z'},revision=3,reads=0;
+ const svc=createPersonalWorkspaceService(async()=>a,async()=>grant,()=>({status:()=>({state:'approved',revision}),workspace:()=>{reads++;return {version:1};},close:()=>{}}),(status,message)=>Object.assign(Error(message),{status}),()=>now);
+ await assert.rejects(svc(a,token,'GET'),{status:403});
+ assert.equal(reads,0);
+ revision=4;
+ assert.equal((await svc(a,token,'GET')).version,1);
+ grant={...grant,expires_at:'2026-12-13T10:00:00.000Z'};
+ await assert.rejects(svc(a,token,'GET'),{status:403});
+ assert.equal(reads,1);
+});
+
+test('workspace surfaces optimistic concurrency conflict without silent overwrite',async()=>{
+ let version=2,stored=empty,closed=0;
+ const svc=createPersonalWorkspaceService(async()=>a,async()=>({actor:a,scope:'catalog_read',revision:1,expires_at:'2026-12-14T00:00:00.000Z'}),()=>({
+  status:()=>({state:'approved',revision:1}),
+  workspace:()=>({version,workspace:stored}),
+  saveWorkspace:(actor,expected,data)=>{
+   assert.equal(actor,a);
+   if(expected!==version)throw Error('workspace_conflict');
+   stored=data;version++;
+   return {version,workspace:stored};
+  },
+  close:()=>closed++
+ }),(status,message)=>Object.assign(Error(message),{status}),()=>now);
+ const changed={meals:[],collections:{favorites:[],books:[]}};
+ assert.equal((await svc(a,token,'PUT',{expected_version:2,workspace:changed})).version,3);
+ await assert.rejects(svc(a,token,'PUT',{expected_version:2,workspace:empty}),{status:409});
+ assert.equal((await svc(a,token,'GET')).version,3);
+ assert.equal(closed,3);
+});
