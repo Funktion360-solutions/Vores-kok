@@ -26,6 +26,7 @@ test('real loopback TLS rehearsal: verified certificate, secure cookies, exact o
   mobilePilot:true,health:()=>({status:'ok'}),
   async providerAdmin(){throw Error('must not reach local administration');},
   async providerHistory(){throw Error('must not reach local history');},
+  async personalCatalog(){throw Error('must not reach personal catalog');},
   async membershipAccount(){throw Error('must not reach local membership');},
   async membershipAdmin(){throw Error('must not reach local membership admin');},
   async membershipReview(){throw Error('must not reach local review');},
@@ -52,6 +53,8 @@ test('real loopback TLS rehearsal: verified certificate, secure cookies, exact o
  assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/administration','GET',cookie)).status,404);
  assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/history','GET',cookie)).status,404);
  assert.equal((await call('/api/households/00000000-0000-4000-8000-000000000010/recipe-provider/catalog-demo/shopping-preview','POST',{...cookie,'Content-Type':'application/json',Origin:HTTPS_REHEARSAL_ORIGIN},'{}')).status,404);
+ assert.equal((await call('/api/account/integrations/mambeno/catalog','GET',cookie)).status,404);
+ assert.equal((await call('/api/account/integrations/mambeno/catalog/mambeno:1','GET',cookie)).status,404);
  assert.equal((await call('/api/account/integrations/mambeno','GET',cookie)).status,404);
  assert.equal((await call('/api/account/integrations/mambeno/admin','GET',cookie)).status,404);
  assert.equal((await call('/api/account/integrations/mambeno/admin/cases/00000000-0000-4000-8000-000000000001','GET',cookie)).status,404);

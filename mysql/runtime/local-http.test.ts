@@ -24,6 +24,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
    async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
    async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
+   async personalCatalog(actor,token,selector,params){return {actor,selector,q:params.get('q'),valid:token==='S'.repeat(43)};},
    async membershipReview(actor,token,method,target,input){return {actor,method,target,input};},
    async membershipAdmin(actor,token,params){return {actor,state:params.get('state'),valid:token==='S'.repeat(43)};},
    async membershipAccount(actor,token,method,input){return {actor,method,input,valid:token==='S'.repeat(43)};},
@@ -64,6 +65,13 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const headers={cookie:'vk_local_session='+token};
    assert.equal((await call('/api/account')).status,401);
    const account=await call('/api/account?actor=attacker',{headers});assert.equal(account.status,200);assert.equal((await account.json()).data.actor,actor);
+   const personal='/api/account/integrations/mambeno/catalog';
+   assert.equal((await call(personal)).status,401);
+   const pCatalog=await call(personal+'?q=demo',{headers});assert.equal(pCatalog.status,200);assert.equal(pCatalog.headers.get('cache-control'),'no-store');assert.deepEqual((await pCatalog.json()).data,{actor,q:'demo',valid:true});
+   const pDetail=await call(personal+'/mambeno:1',{headers});assert.equal(pDetail.status,200);assert.equal((await pDetail.json()).data.selector,'mambeno:1');
+   const pCategories=await call(personal+'/categories',{headers});assert.equal(pCategories.status,200);assert.equal((await pCategories.json()).data.selector,'categories');
+   for(const suffix of ['?actor=forged','?household=forged','?q=a&q=b','/mambeno:1?q=x','/fixture:1','/categories?key=forged','/mambeno:1/import'])assert.equal((await call(personal+suffix,{headers})).status,400);
+   assert.equal((await call(personal,{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,405);
    const memberAdmin='/api/account/integrations/mambeno/admin';
    assert.equal((await call(memberAdmin)).status,401);
    const memberAdminResponse=await call(memberAdmin+'?state=pending',{headers});assert.equal(memberAdminResponse.status,200);assert.equal((await memberAdminResponse.json()).data.actor,actor);

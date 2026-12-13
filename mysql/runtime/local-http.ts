@@ -41,6 +41,7 @@ export interface LocalDependencies {
   mediaFile?(actor:string,h:string,r:string,m:string):Promise<{bytes:Buffer;mime:string}>;
   onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
+  personalCatalog?(actor:string,token:string,selector:string|undefined,params:URLSearchParams):Promise<unknown>;
   membershipAccount?(actor:string,token:string,method:'GET'|'POST'|'DELETE',input?:unknown):Promise<unknown>;
   membershipAdmin?(actor:string,token:string,params:URLSearchParams):Promise<unknown>;
   membershipReview?(actor:string,token:string,method:'GET'|'POST',target:string,input?:unknown):Promise<unknown>;
@@ -275,6 +276,23 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if(req.method==='POST'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
           const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
           return json(res,200,{data:await deps.membershipReview(actor,token,req.method,m[1],req.method==='POST'?await body(req,2048):undefined)});
+        }
+      }
+      {
+        const base='/api/account/integrations/mambeno/catalog';
+        if(url.pathname===base||url.pathname.startsWith(base+'/')){
+          // Personal catalog is independent of household membership and admin roles.
+          // Production must explicitly supply the trusted personal catalog dependency.
+          if(policy.secure||!deps.personalCatalog)return json(res,404,{error:'not_found'});
+          if(req.method!=='GET')return json(res,405,{error:'method_not_allowed'});
+          const selector=url.pathname===base?undefined:url.pathname.slice(base.length+1);
+          if(selector!==undefined&&selector!=='categories'&&!/^mambeno:[1-9][0-9]{0,9}$/.test(selector))return json(res,400,{error:'invalid_request'});
+          if(selector!==undefined&&url.search)return json(res,400,{error:'invalid_request'});
+          for(const k of url.searchParams.keys())if(!['q','ingredient','category','max_minutes','sort','page','page_size'].includes(k)||url.searchParams.getAll(k).length!==1)return json(res,400,{error:'invalid_request'});
+          const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+          const result=await deps.personalCatalog(actor,token,selector,url.searchParams);
+          if(await deps.resolve(token)!==actor)return json(res,401,{error:'authentication_required'});
+          return json(res,200,{data:result});
         }
       }
       if(url.pathname==='/api/account/integrations/mambeno/admin'){
