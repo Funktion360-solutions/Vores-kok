@@ -14,7 +14,6 @@ import {createHomeyBridge,readHomeyConfig} from './homey-service.ts';
 import {createSmartScan} from './smartscan-service.ts';
 import {createPlanner} from './planner-service.ts';
 import * as offers from './offer-service.ts';
-import {akselsmadBridge} from './akselsmad-bridge.ts';
 import * as events from './event-service.ts';
 import {RecipeError} from './recipe-service.ts';
 import * as media from './media-service.ts';
@@ -69,7 +68,6 @@ try {
     smartScan:createSmartScan(db),
     planner:(actor,h,action,input)=>action==='propose'?planner(actor,h,input):meals.approvePlannerWeek(db,actor,h,input),
     offers:(actor,h,action,target,input)=>action==='list'?offers.listOffers(db,actor,h,input):action==='register'?offers.registerOffer(db,actor,h,input):offers.optimizeOffers(db,actor,h,target!,input),
-    akselsmad:akselsmadBridge(db),
     events:(actor,action,h,key,input)=>{
       if(!status.eventsReady)throw new RecipeError(503,'events_schema_required');
       if(action==='list'||action==='get')return events.listEvents(db,actor,h,key);

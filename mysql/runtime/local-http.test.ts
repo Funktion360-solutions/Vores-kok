@@ -19,7 +19,6 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async homey(actor,h,action,input){return {actor,h,action};},
    async planner(actor,h,action,input){return {actor,h,action};},
    async offers(actor,h,action,target,input){return {actor,h,action,target};},
-   async akselsmad(actor,h,action,id,input){return {actor,h,action,id};},
    async events(actor,action,h,key,input){return {actor,action,h,key};},
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
    async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
@@ -126,9 +125,10 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.equal((await call(offerBase+'?as_of=2026-12-11',{headers})).status,200);
    assert.equal((await call(offerBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
    assert.equal((await call(offerBase,{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,201);
-   const amBase='/api/households/00000000-0000-4000-8000-000000000010/akselsmad';
-   assert.equal((await call(amBase)).status,401);assert.equal((await call(amBase,{headers})).status,200);
-   assert.equal((await call(amBase+'/00000000-0000-4000-8000-000000000091/import',{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
+   // Retired integration must not remain callable even by an authenticated user.
+   const retired='/api/households/00000000-0000-4000-8000-000000000010/akselsmad';
+   assert.equal((await call(retired,{headers})).status,404);
+   assert.equal((await call(retired+'/00000000-0000-4000-8000-000000000091/import',{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,404);
    const eventBase='/api/households/00000000-0000-4000-8000-000000000010/events';
    assert.equal((await call(eventBase)).status,401);assert.equal((await call(eventBase,{headers})).status,200);
    assert.equal((await call(eventBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);

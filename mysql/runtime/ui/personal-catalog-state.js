@@ -126,7 +126,7 @@ export function unifiedLibraryActiveFilters(input,categoryLabel=''){
 }
 export function unifiedLibraryQueries(input,pages={saved:1,mambeno:1}){
  const x=input??{},tab=x.tab??'all',source=x.source??'all',category=x.category??'',favorite=x.favorite===true;
- if(!['all','saved','mambeno'].includes(tab)||!['all','manual','legacy','akselsmad','demo','other'].includes(source)||typeof category!=='string')invalid();
+ if(!['all','saved','mambeno'].includes(tab)||!['all','manual','legacy','demo','other'].includes(source)||typeof category!=='string')invalid();
  const common={q:x.q??'',ingredient:x.ingredient??'',max_minutes:x.max_minutes??'',sort:x.sort??'title'};
  const savedPage=pages.saved??1,mambenoPage=pages.mambeno??1;
  if(![savedPage,mambenoPage].every(n=>Number.isInteger(n)&&n>=1&&n<=1000))invalid();

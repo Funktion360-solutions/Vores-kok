@@ -16,7 +16,7 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.5.4 | Private Mambeno favorites and cookbooks | Personal reference collections and durable account workspace implemented; combined CI/browser pending |
 | 0.5.5 | AI recipe recommendations | Local rule-based recommendations implemented; generative AI not connected; CI/browser pending |
 | 0.5.6 | Unified recipe library | Initial shared search and source tabs implemented early; grouped results, personal access and separate pagination; CI and browser acceptance pending |
-| 0.6.0 | AkselsMad integration | HOLD: do not start without new owner direction |
+| 0.6.0 | Retire AkselsMad integration and clean repository | In progress; preserve existing user data |
 | 0.7.0 | Shopping Center expansion | Merge, units, costs, budget, offers, mobile shopping, history, receipts, pantry and replenishment |
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
@@ -87,3 +87,7 @@ Update this plan only with an explicit decision or a clearly documented dependen
 | 0.5.0 | Authorized Mambeno catalog | Next milestone: combined acceptance, conditional on documented entitlement/rights, live enforcement and full acceptance |
 
 Follow this order, reuse existing features, no additional work packages without owner decision. Continue using synthetic data until authorized. One combined installation remains pending.
+
+## 2026-12-13 — 0.6.0 retirement, stage 1
+
+Owner explicitly retired AkselsMad from Vores Kok. 0.5.6 operator evidence: installed f54ab76, 102/102 membership and 229/229 runtime tests, encrypted archives verified and separate copy operator-confirmed, 5,098 recipes/47 categories, protected detail and current sync, anonymous/admin denial. Browser and independent provider rights verification still pending. Remove active local runtime blog UI, API dispatch and bridge, source selector and dedicated source classification; existing imported recipes remain in other saved sources with provenance unchanged. Add retired endpoint rejection assertions. No database or external deployment deletion, no history rewrite. Remaining: remove legacy web integration and standalone app from monorepo, review workspace manifests, CI, shared domain and historical migration compatibility. New CI/local rollout pending. 0.6.0 supersedes historical HOLD instructions; next product milestone Shopping Center.

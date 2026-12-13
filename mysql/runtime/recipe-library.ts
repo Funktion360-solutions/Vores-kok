@@ -2,10 +2,10 @@ import type {Pool,RowDataPacket} from 'mysql2/promise';
 import {RecipeError} from './recipe-service.ts';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const invalid=()=>new RecipeError(400,'invalid_library_query');
-const sources=['all','manual','legacy','akselsmad','demo','other'] as const;
+const sources=['all','manual','legacy','demo','other'] as const;
 const sorts=['recent','title','time'] as const;
 const allowed=['q','source','category','ingredient','max_minutes','favorite','sort','page'];
-const sourceSql="CASE WHEN r.source_type='manual' THEN 'manual' WHEN r.source_type='legacy_import' THEN 'legacy' WHEN r.source_type='other' AND BINARY r.source_name='AkselsMad' THEN 'akselsmad' WHEN r.source_type='other' AND BINARY r.source_name='Vores Kok synthetic provider' THEN 'demo' ELSE 'other' END";
+const sourceSql="CASE WHEN r.source_type='manual' THEN 'manual' WHEN r.source_type='legacy_import' THEN 'legacy' WHEN r.source_type='other' AND BINARY r.source_name='Vores Kok synthetic provider' THEN 'demo' ELSE 'other' END";
 export function libraryFilters(params:URLSearchParams){
  for(const k of params.keys())if(!allowed.includes(k)||params.getAll(k).length!==1)throw invalid();
  const str=(k:string,max:number)=>{const s=(params.get(k)??'').trim();if(s.length>max||/[\u0000-\u001f]/.test(s))throw invalid();return s;};

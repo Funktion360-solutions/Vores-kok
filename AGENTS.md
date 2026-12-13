@@ -6,7 +6,7 @@ These are repository working conventions. Apply them to every development sessio
 
 - Read the seven living project documents in the repository root: PROJECT_STATUS.md, ROADMAP.md, CHANGELOG.md, HANDOVER.md, ARCHITECTURE.md, DEPLOYMENT.md, NEXT_STEPS.md.
 - Use current `v2/f1-baseline` and inspect actual remote head, relevant code, recent commits and local evidence. Default main is not the staging branch. If docs PR is pending, read its branch and coordinate the merge; do not create competing copies.
-- Follow current priority: 0.4.2 → 0.4.3 → conditional 0.4.4 → 0.5.0. Preserve AkselsMad and existing features. Do not repeat completed setup.
+- Follow current priority: 0.6.0 retire AkselsMad, then Shopping Center. Preserve existing user data and other features. Do not repeat completed setup.
 - Coordinate concurrent chats. Use separate branches for overlapping work; inspect head before commit/ref update; fast-forward or reviewed PR only, no force push or blind overwrite. Stop on conflicts and reconcile.
 
 ## Implementation and security
@@ -35,3 +35,7 @@ Read all docs at start, update affected docs at end even if user only says “go
 ## Handover and acceptance
 
 End each package with implemented changes, commit/branch, tests and actual results, local commands if needed, deployment state, limitations and next task. When conversation length becomes a problem, point the next chat to HANDOVER.md; repository state is canonical and chat memory is supplementary. The repository owner decides product priorities and external permissions.
+
+## 2026-12-13 — 0.6.0 retirement, stage 1
+
+Owner explicitly retired AkselsMad from Vores Kok. 0.5.6 operator evidence: installed f54ab76, 102/102 membership and 229/229 runtime tests, encrypted archives verified and separate copy operator-confirmed, 5,098 recipes/47 categories, protected detail and current sync, anonymous/admin denial. Browser and independent provider rights verification still pending. Remove active local runtime blog UI, API dispatch and bridge, source selector and dedicated source classification; existing imported recipes remain in other saved sources with provenance unchanged. Add retired endpoint rejection assertions. No database or external deployment deletion, no history rewrite. Remaining: remove legacy web integration and standalone app from monorepo, review workspace manifests, CI, shared domain and historical migration compatibility. New CI/local rollout pending. 0.6.0 supersedes historical HOLD instructions; next product milestone Shopping Center.
