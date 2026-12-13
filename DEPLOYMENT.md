@@ -299,3 +299,7 @@ Owner explicitly retired AkselsMad from Vores Kok. 0.5.6 operator evidence: inst
 ## 0.6.2.21 — pending account shortcuts migration
 
 Do not apply automatically. Confirm MySQL 8.0.16+, exact approved integrated SHA, selected staging suffix, verified fresh encrypted backup and independent copy, maintenance stop and explicit release approval. Inspect column absence then run `mysql/install/staging-account-shortcuts.sql` in one connection using authorized DDL operator; confirm JSON nullable column and CHECK, test two account sessions, capture and verify a new encrypted backup after migration. Old backup uses old schema; never restore over live data without rehearsed compatible schema. Roll back application first retaining the additive column, not dropping saved preferences. CI fixture and browser results pending. Existing 0.5.6 upgrade tool does not automatically apply 008. No production change.
+
+## Integrated 0.6.3 candidate — release preparation only
+
+Use `release/0.6.3-rc1` exact reviewed SHA rather than any single feature branch. Parent tests are not integrated tests. Before installation, audit upgrade script scope, local assets, schema 008, verified encrypted backup/independent copy, disposable migration and restore rehearsal, safe rollback, and operator approval. Existing 0.5.6 installer must not be assumed compatible with 0.6.3. After approved private installation, verify exact asset hashes, anonymous denial and authenticated smoke tests; record the 33-screen QA evidence. No public ingress, Vercel release or domain/HTTPS change.

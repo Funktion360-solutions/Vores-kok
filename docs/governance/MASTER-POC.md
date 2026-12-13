@@ -18,3 +18,7 @@ Read `PROJECT_STATUS.md`, `ARCHITECTURE.md`, `HANDOVER.md` and `DEPLOYMENT.md`. 
 
 ## Boundary and acceptance
 Existing private local service remains authoritative for local runtime; Funk­tion360 ID authenticates, but resource-specific permission decisions remain in product. Mambeno catalog access is separately permissioned and membership-revalidated; do not copy paid bodies into Git or a shared household without rights. Do not deploy or migrate production while working on PoC. No feature is accepted solely on static source inspection or green CI: record SHA, tests, browser device coverage and operator acceptance in product status.
+
+## 0.6.3 candidate checkpoint
+
+The active release candidate branch is `release/0.6.3-rc1`, targeting `v2/f1-baseline`. It includes the personal plan, navigation icons, personal detail, account shortcuts with pending additive schema migration, visual identity candidate, CSS consolidation and Design System 1.0. See [design manual](../v2/design-manual.md), [acceptance register](../v2/design-acceptance.md) and root HANDOVER.md for exact integration and tests. The candidate is not installed or accepted; technical checks, migration/backup and browser evidence remain distinct. Remaining legacy retirement and provider rights review are not waived.
