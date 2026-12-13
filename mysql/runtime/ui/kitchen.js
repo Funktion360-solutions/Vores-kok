@@ -129,7 +129,11 @@ $('search-form').addEventListener('submit',async e=>{
 });
 async function go(next,detail){
  if(!home||!leaveEditor())return;closeMenus();closeSearch();closeCooking();page=next==='management'?'account':next==='catalog-cook'||next==='personal-cook'||next==='cook'||next==='edit-recipe'||next==='catalog-demo'||next==='personal-catalog'||next==='provider-admin'?'recipes':next==='edit-event'?'events':next==='planner'?'plan':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
- const root=$('view');root.className='stack';root.replaceChildren(el('p','muted','Henter dit køkken...'));
+ const root=$('view');root.className='stack';root.setAttribute('aria-busy','true');
+ const loadingText=el('p','muted','Henter dit køkken…');loadingText.setAttribute('role','status');
+ const skeleton=append(el('div','route-skeleton'),el('div','skeleton-heading'),el('div','skeleton-line'),append(el('div','grid'),...Array.from({length:3},()=>append(el('div','skeleton-card'),el('div','skeleton-line'),el('div','skeleton-line')))));
+ skeleton.setAttribute('aria-hidden','true');root.replaceChildren(loadingText,skeleton);
+ signal.addEventListener('abort',()=>{if(root.contains(skeleton))root.removeAttribute('aria-busy');},{once:true});
  const call=(s,m='GET',data)=>api(path(h.id,s),m,data,m==='GET'?signal:undefined);
  const current=()=>ticket===seq&&home?.id===h.id;
  const refresh=()=>{if(current())void go(next,detail);};
@@ -1115,8 +1119,9 @@ async function go(next,detail){
   const memberCards=members.map(m=>append(el('article','member-card'),el('span','member-avatar',String(m.display_name||'?').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()),append(el('div','stack'),el('strong','',m.display_name),el('span','pill',roleNames[m.role]||m.role))));
   nodes=[append(el('section','heritage-hero'),el('p','eyebrow','VORES FÆLLES KØKKEN'),el('h1','',h.name),el('p','',members.length+' registrerede medlemmer · Din rolle: '+(roleNames[h.role]||h.role))),card('Medlemmer',memberCards.length?append(el('div','grid member-grid'),...memberCards):empty('Ingen medlemmer.')),invitationPanel,card('Din adgang',el('p','',roleNames[h.role]||h.role),el('p','subtle','Funktion360 ID · Lokal pilot')),card('iOS-simulator',el('p','subtle','Kun til lokal udvikling. Opret en engangskode, og indsæt den i simulatoren inden to minutter.'),button('Opret parringskode',async e=>{const b=e.currentTarget;b.disabled=true;try{const result=await api('/api/mobile/pair','POST',{});if(!current())return;const code=field('Engangskode','text',result.code,{readOnly:true});b.parentElement.querySelector('.pair-code')?.remove();const area=append(el('div','pair-code'),code.node,el('p','subtle','Udløber efter 2 minutter. Del ikke koden.'));b.parentElement.append(area);setTimeout(()=>area.remove(),120000);}catch(e){if(current())notify(e.status===403?'Simulatorpiloten er ikke aktiveret.':message(e));}finally{b.disabled=false;}}))];
  }
- if(current())root.replaceChildren(...nodes.filter(Boolean));
+ if(current()){root.replaceChildren(...nodes.filter(Boolean));root.classList.add('route-enter');}
  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401){welcome(message(e),true);return;}if((e.status===403||e.status===404)&&['catalog-demo','catalog-cook','plan'].includes(next))demoMeals=[];root.replaceChildren(heading('Kunne ikke hente indhold',message(e),button('Prøv igen',refresh)));}
+ finally{if(current())root.removeAttribute('aria-busy');}
 }
 async function boot(){
  try{const rows=await api('/api/households');if(!Array.isArray(rows)||!rows.length){welcome('Din konto har endnu ingen tilknyttet husstand.');return;}demoMeals=[];personalMeals=[];personalWeekOffset=0;personalCollections=emptyPersonalCollections();libraryView=null;homes=rows;home=homes[0];$('house').replaceChildren(...homes.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('role').textContent=roleNames[home.role]||home.role;$('welcome').hidden=true;$('layout').hidden=false;go('home');}

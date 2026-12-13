@@ -267,3 +267,27 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
  .listrow>div{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.mobile-nav *, .search-dialog *{scroll-behavior:auto!important;transition:none!important}}
+
+/* 0.6.2.15 interaction feedback and reduced-motion-safe loading */
+:root{--vk-motion-fast:140ms;--vk-motion-standard:220ms;--vk-motion-ease:cubic-bezier(.2,.7,.25,1)}
+.route-skeleton{display:grid;gap:16px;max-width:100%;padding:12px 0}
+.skeleton-heading,.skeleton-line,.skeleton-card{border-radius:10px;background:var(--vk-sand,var(--vk-line));min-width:0}
+.skeleton-heading{height:42px;width:min(60%,350px)}
+.skeleton-line{height:14px;width:75%}
+.skeleton-card{display:grid;align-content:end;gap:12px;min-height:180px;padding:20px;background:var(--vk-paper);border:1px solid var(--vk-line)}
+.skeleton-card .skeleton-line:last-child{width:45%}
+@keyframes vk-route-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes vk-menu-enter{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes vk-loading{0%,100%{opacity:.65}50%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .route-enter{animation:vk-route-enter var(--vk-motion-standard) var(--vk-motion-ease) both}
+ .app-header details[open]>.menu-panel,.search-dialog[open]{animation:vk-menu-enter var(--vk-motion-fast) var(--vk-motion-ease) both}
+ .route-skeleton .skeleton-heading,.route-skeleton .skeleton-line{animation:vk-loading 1.4s ease-in-out infinite}
+ .primary,.secondary,.nav-link,.book-tile,.editorial-tile,.library-tile,.event-tile,.recipe-card{transition:background-color var(--vk-motion-fast) ease,color var(--vk-motion-fast) ease,border-color var(--vk-motion-fast) ease,box-shadow var(--vk-motion-fast) ease,transform var(--vk-motion-fast) var(--vk-motion-ease)}
+ @media(hover:hover) and (pointer:fine){.book-tile:hover,.editorial-tile:hover,.library-tile:hover,.event-tile:hover,.recipe-card:hover{transform:translateY(-2px)}}
+ :is(.primary,.secondary,.nav-link):not(:disabled):active{transform:scale(.985)}
+ #notice:not([hidden]){animation:vk-menu-enter var(--vk-motion-fast) var(--vk-motion-ease) both}
+}
+@media(prefers-reduced-motion:reduce){.route-enter,.route-skeleton *,.app-header .menu-panel,.search-dialog,#notice{animation:none!important;transition:none!important}}
+@media print{.route-enter{animation:none!important;transform:none!important;opacity:1!important}.route-skeleton{display:none!important}}
+summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}

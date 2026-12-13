@@ -46,3 +46,6 @@ Distinct administrative workspace with slate-blue banner, compact sans-serif hea
 
 ## Responsive shell, 0.6.2.14
 Five mobile tabs now include decorative glyphs and visible text, larger targets, active states and safe-area padding. Small-screen header wraps, search dialog scrolls, text inputs use 16px on narrow screens, cooking has separate bottom padding. Navigation closes menus and a delayed dialog close cannot reset a newly opened search. Device acceptance still pending; glyphs are interim, not a finished icon system.
+
+## Motion and interaction feedback, 0.6.2.15
+Shared 140/220 ms motion tokens; subtle route entrance, menu/dialog entrance, fine-pointer card hover, button press and notice feedback. Initial route loading has an accessible status and decorative skeletons; aria-busy clears on success/error/early return. Reduced motion disables new animations, print avoids animation. No artificial loading delays or changes to API authorization. Browser verification pending.
