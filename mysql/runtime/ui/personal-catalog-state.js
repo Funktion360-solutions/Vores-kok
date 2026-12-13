@@ -114,3 +114,52 @@ export function unifiedLibraryQueries(input,pages={saved:1,mambeno:1}){
  const mambeno=tab!=='saved'&&!catSaved&&!favorite&&source==='all';
  return {saved:saved?new URLSearchParams({q:common.q.trim(),ingredient:common.ingredient.trim(),max_minutes:common.max_minutes,sort:common.sort,source,category:catSaved?category.slice(6):'',favorite:favorite?'1':'0',page:String(savedPage)}):null,mambeno:mambeno?validated:null};
 }
+
+
+// Private projections of freshly authorized details. No recipe import, storage or shared list writes.
+export function personalCookingPreview(detail,target=null,expectedRevision=null){
+ const r=personalCatalogDetail(detail,detail?.key),version=revision(r);
+ if(expectedRevision!==null&&version!==expectedRevision)throw Error('personal_recipe_changed');
+ const servings=target??r.servings;
+ if(servings!==null)targetServings(servings);
+ if(r.servings===null&&target!==null)invalid();
+ const preview=servings===null?null:personalPortions(r,servings);
+ return {id:r.key,version,source:'mambeno',title:r.title,servings,timing:{...r.timing},total_minutes:r.timing.total_minutes,
+  ingredients:r.ingredients.map((i,n)=>{
+   const p=preview?.[n],manual=!p||p.status==='manual_review';
+   return {id:r.key+':ingredient:'+n,name:i.name,section:i.section,preparation:i.preparation,is_optional:i.is_optional,unit:i.unit,unit_code:i.unit_code,quantity:manual?null:p.quantity,quantity_max:manual?null:p.quantity_max,manual_review:manual,original_amount:i.original_amount};
+  }),
+  steps:r.steps.map((s,n)=>{if(typeof s.body!=='string'||!s.body.trim())invalid();return {id:r.key+':step:'+n,body:s.body,section:s.section,timer_seconds:s.timer_seconds};})};
+}
+const metricUnits={g:['g',1n],kg:['g',1000n],ml:['ml',1n],cl:['ml',10n],dl:['ml',100n],l:['ml',1000n],tsk:['ml',5n],spsk:['ml',15n]};
+const countUnits=new Set(['stk','fed','skive']);
+function exactAmount(s){
+ if(typeof s!=='string'||!/^\d{1,8}\.\d{4}$/.test(s)||Number(s)<=0)invalid();
+ const [w,f]=s.split('.');return BigInt(w)*10000n+BigInt(f);
+}
+function displayAmount(n){return (n/10000n).toString()+'.'+(n%10000n).toString().padStart(4,'0');}
+export function personalShoppingPreview(entries,from,to,details,includeOptional=false){
+ if(typeof includeOptional!=='boolean')invalid();
+ const planned=personalWeek(entries,from,to,details),items=new Map(),manual=[],unavailable=[];let calculated=0,optionalSkipped=0;
+ for(const meal of planned){
+  if(meal.status!=='ready'){unavailable.push({id:meal.id,date:meal.date,reason:meal.status});continue;}
+  const r=details.get(meal.key);
+  let ingredients;try{ingredients=personalPortions(r,meal.servings);}catch{unavailable.push({id:meal.id,date:meal.date,reason:'missing_basis'});continue;}
+  if(!ingredients.length){unavailable.push({id:meal.id,date:meal.date,reason:'missing_basis'});continue;}
+  calculated++;
+  for(const [index,i] of ingredients.entries()){
+   if(i.is_optional&&!includeOptional){optionalSkipped++;continue;}
+   const metric=Object.hasOwn(metricUnits,i.unit_code)?metricUnits[i.unit_code]:null;
+   const unit=metric?.[0]??i.unit_code;
+   // Unknown quantities, linked recipes and variable package sizes remain explicit manual rows.
+   if(i.status==='manual_review'||!metric&&!countUnits.has(unit)){
+    manual.push({id:meal.id+'|'+index,name:i.name,date:meal.date,original_amount:i.original_amount,unit:i.unit,reason:i.linked_recipe_key?'linked_recipe':'manual_quantity_or_unit'});continue;
+   }
+   const amount=exactAmount(i.quantity_max??i.quantity)*(metric?.[1]??1n);
+   const name=i.name.normalize('NFC').trim(),group=JSON.stringify([name.toLocaleLowerCase('da-DK'),unit]);
+   const old=items.get(group)??{id:group,name,unit,amount:0n,mealIds:new Set(),range:false};
+   old.amount+=amount;old.mealIds.add(meal.id);old.range ||= i.quantity_max!==null;items.set(group,old);
+  }
+ }
+ return {items:[...items.values()].map(i=>({id:i.id,name:i.name,unit:i.unit,quantity:displayAmount(i.amount),meal_count:i.mealIds.size,upper_bound:i.range})).sort((a,b)=>a.name.localeCompare(b.name,'da-DK')||a.unit.localeCompare(b.unit)),manual,unavailable,meal_count:planned.length,calculated_meals:calculated,optional_skipped:optionalSkipped,complete:manual.length===0&&unavailable.length===0};
+}

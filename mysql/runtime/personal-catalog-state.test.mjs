@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -75,4 +75,34 @@ test('unified source filters never send household categories or favorites to Mam
  assert.equal(unifiedLibraryQueries({tab:'saved'}).mambeno,null);
  assert.equal(unifiedLibraryQueries({tab:'mambeno'}).saved,null);
  for(const x of [{tab:'bad'},{category:'42'},{category:'mambeno:0'},{category:'saved:bad'},{sort:'bad'}])assert.throws(()=>unifiedLibraryQueries(x));
+});
+
+test('personal cooking adapts fresh details with stable step and ingredient IDs, portion scaling and source revision',()=>{
+ const r={...detail,steps:[{body:'Fixture step',section:null,timer_seconds:60}]};
+ const a=personalCookingPreview(r,4),b=personalCookingPreview(r,1);
+ assert.equal(a.id,r.key);assert.equal(a.version,r.source_modified_at);
+ assert.equal(a.ingredients[0].quantity,'200.0000');assert.equal(b.ingredients[0].quantity,'50.0000');
+ assert.equal(a.ingredients[0].id,b.ingredients[0].id);
+ assert.equal(a.ingredients[1].manual_review,true);assert.equal(a.ingredients[1].quantity,null);
+ assert.equal(a.steps[0].timer_seconds,60);assert.equal(a.timing.semantics,'kitchen_and_waiting');
+ assert.throws(()=>personalCookingPreview(r,4,'2026-01-02T00:00:00Z'),/personal_recipe_changed/);
+ assert.throws(()=>personalCookingPreview({...r,source:'fixture'}));
+ assert.equal(personalCookingPreview({...r,servings:null}).servings,null);
+});
+test('private shopping groups metric units and scales each meal once, leaving uncertain ingredients separate',()=>{
+ const r={...detail,ingredients:[...detail.ingredients,{...detail.ingredients[0],name:'Fixture',unit:'kg',unit_code:'kg',quantity:'0.2000',quantity_max:'0.3000'}]};
+ const a=addPersonalMeal([],r,'2026-12-14','dinner',4),b=addPersonalMeal(a,r,'2026-12-15','lunch',2);
+ const report=personalShoppingPreview(b,'2026-12-14','2026-12-20',new Map([[r.key,r]]));
+ assert.equal(report.items.length,1);assert.equal(report.items[0].quantity,'1200.0000');assert.equal(report.items[0].unit,'g');
+ assert.equal(report.items[0].meal_count,2);assert.equal(report.items[0].upper_bound,true);assert.equal(report.manual.length,4);assert.equal(report.complete,false);
+ assert.equal(r.ingredients[0].quantity,'100.0000');
+});
+test('private shopping never includes changed or absent recipes and handles optional and pack quantities conservatively',()=>{
+ const r={...detail,ingredients:[{...detail.ingredients[0],is_optional:true},{...detail.ingredients[0],name:'Package',unit:'pakke',unit_code:'pakke'}]};
+ const rows=addPersonalMeal([],r,'2026-12-14','dinner',2);
+ const preview=(d,optional=false)=>personalShoppingPreview(rows,'2026-12-14','2026-12-20',d,optional);
+ assert.equal(preview(new Map()).unavailable[0].reason,'unavailable');
+ const changed=preview(new Map([[r.key,{...r,source_modified_at:'2026-01-02T00:00:00Z'}]]));assert.equal(changed.items.length,0);assert.equal(changed.unavailable[0].reason,'changed');
+ const valid=preview(new Map([[r.key,r]]));assert.equal(valid.items.length,0);assert.equal(valid.optional_skipped,1);assert.equal(valid.manual.length,1);
+ assert.equal(preview(new Map([[r.key,r]]),true).items.length,1);
 });

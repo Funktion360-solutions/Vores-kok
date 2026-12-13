@@ -11,16 +11,20 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation tested (7/7); provider administration rollout reported; temporary synthetic journal implemented (6/6 isolated tests), staging pending; real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
 | 0.5.0 | Real Mambeno catalog available in Vores Kok | Local technical acceptance recorded: 5,098 recipes and 47 categories; private owner only; browser acceptance pending |
 | 0.5.1 | Mambeno meal planning | First private session-only reference and portion preview implemented; CI/local browser pending; durable private planning not yet implemented |
-| 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |
-| 0.5.3 | Mambeno shopping calculations | Compatible units, unknown quantities preserved |
+| 0.5.2 | Mambeno Cooking Center | Personal recipe detail, timers and portion flow implemented; CI/browser pending |
+| 0.5.3 | Mambeno shopping calculations | Personal weekly preview implemented; CI/browser pending; no persistent shared list |
 | 0.5.4 | Private Mambeno favorites and cookbooks | Planned; personal references and current grant checks |
 | 0.5.5 | AI recipe recommendations | Planned; no external provider content transfer without separate authorization |
 | 0.5.6 | Unified recipe library | Initial shared search and source tabs implemented early; grouped results, personal access and separate pagination; CI and browser acceptance pending |
-| 0.6.0 | AkselsMad integration | Explicit source and visibility boundaries, blog sync/import tests |
+| 0.6.0 | AkselsMad integration | HOLD: do not start without new owner direction |
 | 0.7.0 | Shopping Center expansion | Merge, units, costs, budget, offers, mobile shopping, history, receipts, pantry and replenishment |
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.5.2 / 0.5.3 — private cooking and shopping, 2026-12-13
+
+2026-12-13: 9720e87 MySQL PR workflow 49144472660 passed 12 installer, 215 runtime, 98 membership and 5 integration test executions (330, overlapping suites). Implement 0.5.2 personal Mambeno Cooking Center via existing component, stable recipe revision and portion projection, step/ingredient IDs, timers and 60-second authorization/detail recheck plus visibility recheck, no Homey or household writes. Implement first 0.5.3 personal shopping preview from current weekly references, fresh authenticated details, exact decimal metric-unit aggregation, upper range quantities, explicit manual rows for unknown/linked/package units, optional ingredient switch, transient checkmarks. No shared shopping-list writes, stock deduction, persisted plan or external transmission. Three additional synthetic tests pending. Owner expressly instructed to stop before further AkselsMad work at 0.6.0 until owner provides guidance; no AkselsMad changes. Next 0.5.4 favorites/cookbooks, 0.5.5 local recommendations, 0.5.6 completion and one combined user-facing update. No live Mac deployment or authenticated browser test in this increment.
 
 ## 0.5.6 unified library navigation — initial implementation, 2026-12-13
 
