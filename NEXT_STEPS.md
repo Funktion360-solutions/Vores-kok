@@ -237,3 +237,7 @@ Prior design shell 6b5ca82 passed CI 49154582440 and MySQL 49154582432. Replace 
 ## 2026-12-13 — 0.6.2.6 global search
 
 Prior a726d9c passed MySQL 49157099006; general CI 49157098886 in progress at inspection. Implement native modal global search with Cmd/Ctrl+K, Escape, function shortcuts, separate existing authenticated household and Mambeno recipe search, six previews per source and full library handoff. Explicit submit only, no query persistence or new endpoints, abort and discard stale results on change/navigation/logout. No search of arbitrary entity records, no browser/keyboard acceptance or new exact-head CI yet. Next recipe card/list design and authorized media review. Owner gate 0.7.5.0 unchanged.
+
+## 2026-12-13 — 0.6.2.7 recipe library presentation
+
+Prior ebbb665 passed CI 49157361117 and MySQL 49157361125; prior home a726d9c also passed both. Add shared editorial result tiles, card/list presentation preference, source and saved favorite badges, mobile two-column and single-column list layout. Existing access, search, separate source pagination and personal references preserved. No new endpoint, data migration, photo retrieval or external transfer. Decorative placeholders remain until authorized image solution. Exact-head tests and actual staging browser verification pending. Next categories, detail polish and visual review; owner gate unchanged.

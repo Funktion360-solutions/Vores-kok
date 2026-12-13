@@ -13,3 +13,6 @@ Branded hero, local date/household, today's plan, horizontal saved-recipe rail, 
 
 ## Global search, 0.6.2.6
 Native modal dialog with focus handling, Cmd/Ctrl+K, Escape, local function matches and explicit submitted recipe search against existing household and personal catalog endpoints. Six previews per source, independent errors, no saved query/history, abort on input/navigation/logout and reject stale responses. No full-text index of all household entities yet. Browser keyboard and mobile verification pending.
+
+## Recipe library, 0.6.2.7
+Shared editorial tiles for saved and personal catalog results, card/list switch stored only as a browser presentation preference, explicit source and saved favorite labels; existing independent pagination and filters retained. Decorative plates pending authorized recipe imagery. No actual provider image retrieval or data writes. Browser verification pending.

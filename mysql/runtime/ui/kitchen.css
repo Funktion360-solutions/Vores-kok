@@ -130,3 +130,21 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
 .search-dialog{width:min(680px,calc(100vw - 28px));max-height:min(80dvh,760px);margin: min(12dvh,100px) auto auto;padding:clamp(16px,3vw,30px);border:1px solid var(--vk-line);border-radius:var(--vk-radius-xl);background:var(--vk-paper);color:var(--vk-ink);box-shadow:0 24px 80px #0005;overflow:auto}
 .search-dialog::backdrop{background:#1c171480}.search-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.search-form{display:grid;gap:7px}.search-input-row{display:flex;gap:8px}.search-input-row input{min-width:0}.search-input-row button{flex:none}.search-results{display:grid;gap:16px;margin-top:12px}.search-group{display:grid;gap:6px}.search-group h3{font-size:1.15rem;margin:6px 0}.search-result{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;border:1px solid var(--vk-line);border-radius:var(--vk-radius-md);padding:12px;background:var(--vk-paper);color:var(--vk-ink);min-height:var(--vk-touch)}.search-result:hover{background:var(--vk-sand)}.search-result-copy{display:grid;gap:3px;overflow-wrap:anywhere;min-width:0}.search-arrow{color:var(--vk-terracotta);flex:none}#search-status{margin-top:12px}
 @media(max-width:600px){.search-trigger kbd{display:none}.search-dialog{margin:12px auto auto;max-height:calc(100dvh - 24px)}.header-tools{flex-wrap:wrap;justify-content:flex-end}.brand-row{align-items:flex-start}.search-trigger{min-width:44px}}
+
+/* 0.6.2.7 recipe library: shared visual cards and compact list alternative. */
+.library-view-switch{display:flex;gap:6px;flex-wrap:wrap}
+.library-visual-grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:18px}
+.library-visual-grid .library-tile{padding:0;gap:0;grid-template-rows:auto 1fr;min-width:0;overflow:hidden;border-radius:var(--vk-radius-lg);align-content:stretch;color:var(--vk-ink)}
+.library-tile-art{aspect-ratio:16/10;display:grid;place-content:center;justify-items:center;gap:6px;background:var(--vk-sage-soft);color:var(--vk-sage)}
+.library-tile-art.tone-1{background:var(--vk-terracotta-soft);color:var(--vk-terracotta)}
+.library-tile-art.tone-2{background:var(--vk-honey-soft);color:var(--vk-ink-soft)}
+.library-tile-body{padding:18px;display:grid;gap:10px;align-content:start;min-width:0;overflow-wrap:anywhere}
+.library-tile-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.library-tile-body h3{font-size:clamp(1.2rem,2vw,1.5rem)}
+.library-tile-link{color:var(--vk-terracotta);font-size:.84rem;font-weight:650}
+.library-visual-grid.library-list-mode{grid-template-columns:1fr;gap:9px}
+.library-list-mode .library-tile{grid-template-columns:minmax(92px,150px) minmax(0,1fr);grid-template-rows:1fr;min-height:110px}
+.library-list-mode .library-tile-art{aspect-ratio:auto;min-height:100%}
+.library-list-mode .library-tile-body{padding:14px 18px;gap:6px}
+.library-list-mode .editorial-art-mark{font-size:2rem}
+@media(max-width:480px){.library-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.library-tile-body{padding:12px;gap:7px}.library-tile-body h3{font-size:1.15rem}.library-tile-art .editorial-art-mark{font-size:2.2rem}.library-visual-grid>.empty,.library-visual-grid>.card:not(.library-tile){grid-column:1/-1}.library-list-mode .library-tile-body{padding:12px}}
