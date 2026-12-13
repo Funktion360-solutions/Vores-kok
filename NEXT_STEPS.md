@@ -289,3 +289,10 @@ Prior c93db50 and 6646b2e MySQL workflows 49161077556 and 49160904142 passed; ge
 ## 2026-12-13 — 0.6.2.16 culinary CSS finish, first pass
 
 Prior cba5b36 both CI 49161304359 and MySQL 49161304376 passed; df1bac4 workflows pending at inspection. Audit generated shared palette against runtime custom-property references, remove obsolete sidebar styles and duplicated motion rule, prevent persistent transformed route wrapper, add broad culinary surface, spacing, typography, controls, hero/card, planning, utilities, cooking, modal, responsive and distinct administrative refinements. Static token-reference and brace checks passed. No backend or external assets. Exact-head tests and actual visual/contrast/device acceptance pending; personal views, customizable shortcuts and final identity remain outstanding. Owner gate unchanged.
+
+## 2026-12-13 — governance and current work queue
+
+1. Review governance contract PR on `feat/governance-continuity-check`: verify Python checker, three synthetic tests and dedicated CI are green; merge without losing subsequent changes on `v2/f1-baseline`. This is a proposed change, not a completed release.
+2. Reconcile open week-plan PR #4 targeting `v2/f1-baseline`; CI and MySQL are green for its last inspected head, but interactive browser/print acceptance is pending. Do not silently duplicate its kitchen.js/CSS changes.
+3. Continue 0.6.0: private Mambeno detail/plan polish, configurable account shortcuts and real browser audit across devices/contrast. Preserve resource authorization and data; record exact checks. Finish retiring remaining AkselsMad legacy workspace only after compatibility review.
+4. 0.7.0 Shopping Center implementation once 0.6.0 gates are met; 0.7.5.0 owner sign-off before 0.8.0. No external ingress or deployment authorization implied.
