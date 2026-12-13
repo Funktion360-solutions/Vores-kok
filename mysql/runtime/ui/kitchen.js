@@ -63,7 +63,7 @@ function navGroup(label,ids,mobile=false){
  if(mobile){summary.replaceChildren(navigationIcon('more'),el('span','mobile-nav-label',label));}
  if(ids.includes(page))summary.classList.add('nav-active');
  const panel=append(el('div','menu-panel'),...ids.map(id=>navLink(id)));
- d.addEventListener('toggle',()=>{if(d.open)closeMenus(d);});
+
  return append(d,summary,panel);
 }
 function nav(){
@@ -76,8 +76,17 @@ let theme='system';try{const saved=localStorage.getItem('vk-theme');if(themeMode
 function applyTheme(){document.documentElement.dataset.theme=theme;$('theme').textContent='Tema: '+themeLabels[theme];$('theme').setAttribute('aria-label','Farvetema: '+themeLabels[theme]+'. Skift tema');}
 $('theme').addEventListener('click',()=>{theme=themeModes[(themeModes.indexOf(theme)+1)%themeModes.length];try{localStorage.setItem('vk-theme',theme);}catch{}applyTheme();});
 $('profile').addEventListener('click',()=>{closeMenus();go('account');});
-document.addEventListener('click',e=>{if(!e.target.closest('.app-header details'))closeMenus();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){const opened=document.querySelector('.app-header details[open]');if(opened){opened.querySelector('summary')?.focus();closeMenus();}}});
+// Close siblings synchronously before native summary activation, including the static profile.
+document.addEventListener('click',e=>{
+ const disclosure=e.target.closest('.app-header details');
+ if(!disclosure){closeMenus();return;}
+ if(e.target.closest('summary')?.parentElement===disclosure&&!disclosure.open)closeMenus(disclosure);
+});
+document.querySelector('.app-header').addEventListener('toggle',e=>{
+ if(e.target.matches('details')&&e.target.open)closeMenus(e.target);
+},true);
+window.matchMedia('(max-width: 900px)').addEventListener('change',()=>closeMenus());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const opened=document.querySelector('.app-header details[open]');if(opened){e.preventDefault();closeMenus();opened.querySelector('summary')?.focus();}}});
 applyTheme();
 // Global search: only existing authenticated reads; no persisted search history.
 const searchDialog=$('search-dialog'),searchInput=$('search-query'),searchResults=$('search-results'),searchStatus=$('search-status');

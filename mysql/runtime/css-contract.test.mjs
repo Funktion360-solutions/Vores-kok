@@ -25,3 +25,12 @@ test('shared focus, responsive and accessibility contracts remain present',()=>{
  assert.match(css,/\.mark\.vk-brand-mark\s*\{[^}]*padding:0/);
  assert.doesNotMatch(css,/\.mark span\s*\{/);
 });
+
+test('header disclosure styles isolate top-level links and keep closed panels hidden',()=>{
+ assert.match(css,/\.app-header details:not\(\[open\]\)>\.menu-panel\{display:none\}/);
+ assert.match(css,/\.app-header details\[open\]>\.menu-panel\{display:grid\}/);
+ assert.match(css,/\.main-nav>\.nav-link\[aria-current=page\]/);
+ assert.doesNotMatch(css,/\.main-nav\s+\.nav-link\[aria-current=page\]/);
+ assert.match(css,/\.app-header details\[open\]>summary::after\{transform:rotate\(225deg\)/);
+ assert.match(css,/@keyframes vk-menu-fade\{from\{opacity:0\}to\{opacity:1\}\}/);
+});
