@@ -2,6 +2,10 @@
 
 This is a release-oriented summary plus a historical commit index. A commit describes code or documentation, not proof of installation. Dates and milestone labels describe the project record; the Git history is authoritative for exact author dates and diffs.
 
+## Combined installer final test repair, 2026-12-13
+
+Companion fe65d67 passed contract workflow 49138595880. Correct the malformed test assertion line from previous installer revision (use length plus existing canonical UUID roundtrip checks); final combined installer CI pending. No local deployment. One install only; do not run before CI green.
+
 ## 0.5.0 combined installation — authorization confirmed and activation integrated, 2026-12-13
 
 2026-12-13: owner expressly confirmed developer authorization for Funktion360 to use existing source method to retrieve, store and display recipes; oral owner report, not independent provider verification. No more isolated work packages. Companion branch fe65d67 adds bounded local source authorization, existing 03:30 worker, loopback managed-key-only recipe/category reads and expiry cancellation; tests pending. Combined installer now supports final install path: exact pinned code, all backup stages, local operator attestation, current membership, separate wrapping key recovery copy, local private permit, key issue and proof, source enable, first sync health and nonzero catalog verification, browser acceptance remains local. Fix prior c8871ab Python test syntax failure (workflow 49137976715), previous e72d740 MySQL suite 319 passed. Source authorization bounded by current paid membership (maximum 30 days), owner-only pilot, no multiuser/public access. Keychain security -i first-time setup is unverified on actual Mac; no secret in argv or output; verify recovered bytes. Existing sync scheduler unchanged in timing/rate; no external source calls from development. Final candidate still needs both CI checks and actual Mac acceptance, no installation performed. Never run old install-disabled package. Do not claim release before nonempty catalog and browser acceptance.
