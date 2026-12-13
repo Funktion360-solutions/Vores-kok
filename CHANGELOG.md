@@ -488,3 +488,7 @@ Prior c93db50 and 6646b2e MySQL workflows 49161077556 and 49160904142 passed; ge
 ## 2026-12-13 — 0.6.2.16 culinary CSS finish, first pass
 
 Prior cba5b36 both CI 49161304359 and MySQL 49161304376 passed; df1bac4 workflows pending at inspection. Audit generated shared palette against runtime custom-property references, remove obsolete sidebar styles and duplicated motion rule, prevent persistent transformed route wrapper, add broad culinary surface, spacing, typography, controls, hero/card, planning, utilities, cooking, modal, responsive and distinct administrative refinements. Static token-reference and brace checks passed. No backend or external assets. Exact-head tests and actual visual/contrast/device acceptance pending; personal views, customizable shortcuts and final identity remain outstanding. Owner gate unchanged.
+
+## 0.6.2.17 · Personlig madplan
+
+Den private ugeplan viser måltider klar til madlavning, semantiske datoer, tydelig dagsmarkering og to kolonner på brede skærme. Eksisterende opskriftsadgang, ændring, kopiering, fjernelse og privat indkøbsberegning genbruges. Ingen API-, data- eller installationsændring. Lokal JS-syntaks er kontrolleret. GitHub CI, browser- og stagingaccept dokumenteres på arbejds-PR'en. Næste arbejde er opskriftsdetaljen og browsertest af ugeplanen.

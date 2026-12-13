@@ -523,3 +523,13 @@ textarea { min-height: 112px; }
   .card,.recipe-card,.plan-day { box-shadow: none !important; }
   .route-enter { transform: none !important; }
 }
+
+/* Personal weekly planner */
+.personal-week-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vk-gutter, 16px); align-items: start; }
+.personal-week-grid .personal-plan-day { min-width: 0; }
+.personal-week-grid .personal-plan-today { border-color: var(--vk-sage); background: var(--vk-sage-soft); }
+.personal-day-heading { justify-content: space-between; align-items: start; }
+.personal-day-title { display: grid; gap: 4px; text-transform: capitalize; }
+.personal-day-title time { font: inherit; font-size: .75em; text-transform: none; }
+.personal-week-controls button { min-height: 44px; }
+@media (max-width: 900px) { .personal-week-grid { grid-template-columns: 1fr; } }

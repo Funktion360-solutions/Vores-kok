@@ -52,3 +52,7 @@ Shared 140/220 ms motion tokens; subtle route entrance, menu/dialog entrance, fi
 
 ## Culinary finish and CSS audit, 0.6.2.16 (first pass)
 Runtime CSS adds semantic spacing, surface shadow, focus and warning tokens over the generated shared palette; consistent card rhythm, controls, typography, navigation, editorial surfaces, recipe cards, planning, utilities, cooking, modal and admin refinements. Remove obsolete sidebar styles and duplicated motion rule; route entrance no longer retains a transformed ancestor after completion. Preserve responsive and dark palette, reduced motion and forced-colors focus. Static custom-property reference and brace checks passed; these are not visual or full CSS parser tests. No external fonts or images. Remaining browser-based audit and personal views/identity outstanding.
+
+## 0.6.2.17 · Personlig madplan
+
+Den private ugeplan viser måltider klar til madlavning, semantiske datoer, tydelig dagsmarkering og to kolonner på brede skærme. Eksisterende opskriftsadgang, ændring, kopiering, fjernelse og privat indkøbsberegning genbruges. Ingen API-, data- eller installationsændring. Lokal JS-syntaks er kontrolleret. GitHub CI, browser- og stagingaccept dokumenteres på arbejds-PR'en. Næste arbejde er opskriftsdetaljen og browsertest af ugeplanen.
