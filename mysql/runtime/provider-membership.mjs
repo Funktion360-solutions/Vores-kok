@@ -1,5 +1,6 @@
 // Operator-only membership review register. No provider calls, credentials or grants.
 import {DatabaseSync} from 'node:sqlite';
+import {emptyPersonalWorkspace,validatePersonalWorkspace,personalWorkspaceSnapshot} from './ui/personal-catalog-state.js';
 import {verificationStatus} from './provider-membership-verification.mjs';
 import {membershipAnalytics} from './provider-membership-analytics.mjs';
 import {mkdirSync,lstatSync,openSync,closeSync} from 'node:fs';
@@ -76,5 +77,26 @@ export function openMembershipRegister(directory,{initialize=false,now=Date.now}
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  function analytics(){db.exec('BEGIN');try{const result=membershipAnalytics(db,time());db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
- return {status,transition,audit,pending,snapshot,overview,adminPage,analytics,close:()=>db.close()};
+ // Additive schema only on explicit authorized save; existing backups remain readable.
+ function workspace(actor){
+  id(actor);
+  const exists=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='personal_workspace'").get();
+  const stored=exists?db.prepare('SELECT version,payload FROM personal_workspace WHERE actor=?').get(actor):null;
+  if(!stored)return {format:'vk-personal-workspace-v1',version:0,workspace:emptyPersonalWorkspace()};
+  if(typeof stored.payload!=='string'||Buffer.byteLength(stored.payload)>65536)fail('invalid_workspace_payload');
+  return personalWorkspaceSnapshot({format:'vk-personal-workspace-v1',version:stored.version,workspace:JSON.parse(stored.payload)});
+ }
+ function saveWorkspace(actor,expected,input){
+  id(actor);if(!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER)fail('invalid_workspace_revision');
+  const next=validatePersonalWorkspace(input),payload=JSON.stringify(next);if(Buffer.byteLength(payload)>65536)fail('invalid_workspace_payload');
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   if(status(actor).state!=='approved')fail('workspace_denied');
+   if(workspace(actor).version!==expected)fail('workspace_conflict');
+   db.exec('CREATE TABLE IF NOT EXISTS personal_workspace(actor TEXT PRIMARY KEY REFERENCES membership(actor),version INTEGER NOT NULL CHECK(version>0),payload TEXT NOT NULL CHECK(length(payload)<=65536)) STRICT');
+   db.prepare('INSERT INTO personal_workspace(actor,version,payload) VALUES(?,?,?) ON CONFLICT(actor) DO UPDATE SET version=excluded.version,payload=excluded.payload').run(actor,expected+1,payload);
+   db.exec('COMMIT');return {format:'vk-personal-workspace-v1',version:expected+1,workspace:next};
+  }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ return {status,transition,audit,pending,snapshot,overview,adminPage,analytics,workspace,saveWorkspace,close:()=>db.close()};
 }

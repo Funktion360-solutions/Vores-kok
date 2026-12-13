@@ -22,3 +22,16 @@ test('operator overview groups effective states without personal identifiers and
 test('administrator listing is bounded, filtered and excludes evidence with consistent expiry',t=>{const s=setup(t),db=s.open(true);for(let i=1;i<=21;i++)db.transition('00000000-0000-4000-8000-'+String(i).padStart(12,'0'),'request',0);db.transition(a,'approve',1,s.review());const p=db.adminPage('all',1);assert.equal(p.items.length,20);assert.equal(p.has_more,true);assert.equal(p.total,21);assert.equal(db.adminPage('all',2).items.length,1);assert.equal(db.adminPage('pending',1).items.length,20);const approved=db.adminPage('approved',1);assert.equal(approved.items[0].actor,a);assert.equal(approved.items[0].evidence_ref,undefined);s.advance(day);assert.equal(db.adminPage('expired',1).items[0].state,'expired');assert.equal(db.adminPage('approved',1).items.length,0);assert.throws(()=>db.adminPage('all',0),/invalid_admin_filter/);assert.throws(()=>db.adminPage('invalid',1),/invalid_admin_filter/);});
 
 test('analytics uses real register transitions and same admin snapshot',t=>{const s=setup(t),db=s.open(true);db.transition(a,'request',0);db.transition(a,'approve',1,s.review());db.transition(b,'request',0);const r=db.analytics(),p=db.adminPage('all',1);assert.deepEqual(r.events,{request:2,approve:1,renew:0,reject:0,revoke:0,withdraw:0});assert.deepEqual(p.analytics,r);assert.equal(r.provider.verified_subscriptions,null);assert.equal(r.provider.request_count,null);});
+
+test('workspace persists, is isolated by actor and rejects stale versions or extra content',t=>{
+ const s=setup(t);let db=s.open(true);
+ db.transition(a,'request',0);db.transition(a,'approve',1,s.review());db.transition(b,'request',0);db.transition(b,'approve',1,s.review());
+ const payload={meals:[{id:'2026-12-14|dinner|mambeno:1',date:'2026-12-14',slot:'dinner',key:'mambeno:1',revision:'2026-12-12T10:00:00.000Z',servings:4}],collections:{favorites:['mambeno:1'],books:[]}};
+ assert.equal(db.workspace(a).version,0);
+ assert.equal(db.saveWorkspace(a,0,payload).version,1);assert.equal(db.workspace(b).version,0);
+ assert.throws(()=>db.saveWorkspace(a,0,payload),/workspace_conflict/);
+ assert.throws(()=>db.saveWorkspace(a,1,{...payload,actor:b}));
+ assert.throws(()=>db.saveWorkspace(a,1,{...payload,meals:[{...payload.meals[0],title:'not a reference'}]}));
+ s.close();db=s.open();assert.deepEqual(db.workspace(a).workspace,payload);assert.equal(db.workspace(a).version,1);
+ db.transition(a,'revoke',2);assert.throws(()=>db.saveWorkspace(a,1,payload),/workspace_denied/);
+});

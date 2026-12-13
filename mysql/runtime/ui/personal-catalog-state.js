@@ -219,3 +219,33 @@ export function rankPersonalRecommendations(candidates,{maxMinutes=null,servings
  }
  return rows.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title,'da-DK')||a.key.localeCompare(b.key)).slice(0,12);
 }
+
+
+// Private durable workspace accepts references and user-created book names, never recipe bodies.
+export const personalWorkspacePath='/api/account/integrations/mambeno/workspace';
+const exactFields=(v,fields)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===fields.length&&fields.every(k=>Object.hasOwn(v,k));
+export const emptyPersonalWorkspace=()=>({meals:[],collections:emptyPersonalCollections()});
+export function validatePersonalWorkspace(v){
+ if(!exactFields(v,['meals','collections'])||!Array.isArray(v.meals)||v.meals.length>84||!exactFields(v.collections,['favorites','books']))invalid();
+ const ids=new Set(),counts=new Map();
+ const meals=v.meals.map(m=>{
+  if(!exactFields(m,['id','date','slot','key','revision','servings'])||!key(m.key)||!mealSlots.includes(m.slot)||m.id!==[m.date,m.slot,m.key].join('|')||ids.has(m.id))invalid();
+  mealDate(m.date);targetServings(m.servings);revision({source_modified_at:m.revision});ids.add(m.id);
+  const k=m.date+'|'+m.slot,n=(counts.get(k)??0)+1;if(n>12)invalid();counts.set(k,n);
+  return {id:m.id,date:m.date,slot:m.slot,key:m.key,revision:m.revision,servings:m.servings};
+ });
+ const keys=(rows,max)=>{if(!Array.isArray(rows)||rows.length>max||rows.some(k=>!key(k))||new Set(rows).size!==rows.length)invalid();return [...rows];};
+ const favorites=keys(v.collections.favorites,200),bookIds=new Set(),names=new Set();
+ if(!Array.isArray(v.collections.books)||v.collections.books.length>20)invalid();
+ const books=v.collections.books.map(b=>{
+  if(!exactFields(b,['id','name','keys']))invalid();
+  bookId(b.id);const name=bookName(b.name),fold=name.toLocaleLowerCase('da-DK');
+  if(bookIds.has(b.id)||names.has(fold))invalid();bookIds.add(b.id);names.add(fold);
+  return {id:b.id,name,keys:keys(b.keys,100)};
+ });
+ return {meals,collections:{favorites,books}};
+}
+export function personalWorkspaceSnapshot(v){
+ if(!exactFields(v,['format','version','workspace'])||v.format!=='vk-personal-workspace-v1'||!Number.isSafeInteger(v.version)||v.version<0)invalid();
+ return {format:v.format,version:v.version,workspace:validatePersonalWorkspace(v.workspace)};
+}

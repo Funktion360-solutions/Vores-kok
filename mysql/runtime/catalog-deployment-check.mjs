@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 const ORIGIN='http://127.0.0.1:3100';
 const PREFIX='/api/households/00000000-0000-4000-8000-000000000001/recipe-provider';
 const routes=[PREFIX+'/catalog-demo',PREFIX+'/catalog-demo/fixture:1',PREFIX+'/mambeno',PREFIX+'/mambeno/status',PREFIX+'/history','/api/account/integrations/mambeno','/api/account/integrations/mambeno/admin','/api/account/integrations/mambeno/admin/cases/00000000-0000-4000-8000-000000000001'];
-routes.push('/api/account/integrations/mambeno/catalog','/api/account/integrations/mambeno/catalog/categories','/api/account/integrations/mambeno/catalog/mambeno:1');
+routes.push('/api/account/integrations/mambeno/workspace','/api/account/integrations/mambeno/catalog','/api/account/integrations/mambeno/catalog/categories','/api/account/integrations/mambeno/catalog/mambeno:1');
 const assets=[['kitchen.js','javascript','Åbn testkatalog','catalog_asset_mismatch'],['management-state.js','javascript','managementSummary','management_asset_mismatch'],['kitchen.css','text/css','.management-tabs','stylesheet_asset_mismatch'],['catalog-plan.js','javascript','addDemoMeal','catalog_plan_asset_mismatch'],['cook-center.js','javascript','mountCooking','cook_center_asset_mismatch'],['cook-timing.js','javascript','timingOverview','cook_timing_asset_mismatch']];
 assets.push(['personal-catalog-state.js','javascript','personalCatalogQuery','personal_catalog_asset_mismatch']);
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');

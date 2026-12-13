@@ -80,7 +80,7 @@ export async function rehearsePrivateCatalogBackup(bytes,passphrase,{vault,now=D
  try{
   for(const [name,raw] of files)writeFileSync(join(dir,name),raw,{mode:0o600,flag:'wx'});
   const memberships=checkedDatabase(join(dir,'membership.sqlite'),'SELECT actor FROM membership');
-  const m=openMembershipRegister(dir,{now});try{m.overview();for(const r of memberships)m.status(r.actor);}finally{m.close();}
+  const m=openMembershipRegister(dir,{now});try{m.overview();for(const r of memberships){m.status(r.actor);m.workspace(r.actor);}}finally{m.close();}
   const owner=readOperator(dir),reviewer=readReviewer(dir);
   if(reviewer!==null&&reviewer!==owner)fail('backup_role_mismatch');
   let bindings=[];

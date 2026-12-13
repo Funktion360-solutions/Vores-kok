@@ -24,6 +24,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    async media(actor,action,h,r,m,body){return {actor,action,h,r,m};},
    async mediaFile(){return {bytes:Buffer.from('%PDF-1.4\n%%EOF'),mime:'application/pdf'};},
    async onboard(identity,intent){assert.equal(identity.subject,'subject');assert.equal(intent.display_name,'Ny bruger');assert.match(intent.digest,/^[a-f0-9]{64}$/);onboarded++;return token;},
+   async personalWorkspace(actor,token,method,input){return {actor,method,input,valid:token==='S'.repeat(43)};},
    async personalCatalog(actor,token,selector,params){return {actor,selector,q:params.get('q'),valid:token==='S'.repeat(43)};},
    async membershipReview(actor,token,method,target,input){return {actor,method,target,input};},
    async membershipAdmin(actor,token,params){return {actor,state:params.get('state'),valid:token==='S'.repeat(43)};},
@@ -73,6 +74,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const pCategories=await call(personalCatalogPath+'/categories',{headers});assert.equal(pCategories.status,200);assert.equal((await pCategories.json()).data.selector,'categories');
    for(const suffix of ['?actor=forged','?household=forged','?q=a&q=b','/mambeno:1?q=x','/fixture:1','/categories?key=forged','/mambeno:1/import'])assert.equal((await call(personalCatalogPath+suffix,{headers})).status,400);
    assert.equal((await call(personalCatalogPath,{method:'POST',headers:{...headers,origin:LOCAL_ORIGIN}})).status,405);
+   const workspace='/api/account/integrations/mambeno/workspace';
+   assert.equal((await call(workspace)).status,401);
+   assert.equal((await call(workspace+'?actor=forged',{headers})).status,400);
+   const getWorkspace=await call(workspace,{headers});assert.equal(getWorkspace.status,200);assert.equal((await getWorkspace.json()).data.actor,actor);
+   const workspacePut={method:'PUT',headers:{...headers,'content-type':'application/json'},body:'{"expected_version":0,"workspace":{"meals":[],"collections":{"favorites":[],"books":[]}}}'};
+   assert.equal((await call(workspace,workspacePut)).status,403);
+   const saveWorkspace=await call(workspace,{...workspacePut,headers:{...workspacePut.headers,origin:LOCAL_ORIGIN}});assert.equal(saveWorkspace.status,200);assert.equal((await saveWorkspace.json()).data.method,'PUT');
+   assert.equal((await call(workspace,{method:'DELETE',headers})).status,405);
    const memberAdmin='/api/account/integrations/mambeno/admin';
    assert.equal((await call(memberAdmin)).status,401);
    const memberAdminResponse=await call(memberAdmin+'?state=pending',{headers});assert.equal(memberAdminResponse.status,200);assert.equal((await memberAdminResponse.json()).data.actor,actor);

@@ -12,8 +12,8 @@ function mock(override=()=>undefined){return async(url,options)=>{
  const path=new URL(url).pathname;
  return override(path)??(path==='/health/local'?healthy():path==='/assets/kitchen.js'?js():path==='/assets/management-state.js'?js(assets['management-state.js']):path==='/assets/kitchen.css'?css():Object.hasOwn(assets,path.slice('/assets/'.length))&&path.startsWith('/assets/')?js(assets[path.slice('/assets/'.length)]):json({error:'authentication_required'},401));
 };}
-test('verifies seven matching assets, ready health and eleven anonymous denials',async()=>{
- const report=await verifyCatalogDeployment(assets,mock());assert.equal(report.status,'verified');assert.equal(report.anonymous_routes_denied,11);for(const k of ['asset_sha256','management_asset_sha256','stylesheet_sha256','catalog_plan_asset_sha256','cook_center_asset_sha256','cook_timing_asset_sha256','personal_catalog_asset_sha256'])assert.match(report[k],/^[a-f0-9]{64}$/);assert.equal(report.authenticated_browser_acceptance,'pending');
+test('verifies seven matching assets, ready health and twelve anonymous denials',async()=>{
+ const report=await verifyCatalogDeployment(assets,mock());assert.equal(report.status,'verified');assert.equal(report.anonymous_routes_denied,12);for(const k of ['asset_sha256','management_asset_sha256','stylesheet_sha256','catalog_plan_asset_sha256','cook_center_asset_sha256','cook_timing_asset_sha256','personal_catalog_asset_sha256'])assert.match(report[k],/^[a-f0-9]{64}$/);assert.equal(report.authenticated_browser_acceptance,'pending');
 });
 test('refuses unhealthy database even with HTTP 200',async()=>{await assert.rejects(verifyCatalogDeployment(assets,mock(p=>p==='/health/local'?json({status:'ok',database:'unavailable'}):undefined)),/health_not_ready/);});
 test('refuses old or different served UI',async()=>{await assert.rejects(verifyCatalogDeployment(assets,mock(p=>p==='/assets/kitchen.js'?js('old'):undefined)),/catalog_asset_mismatch/);await assert.rejects(verifyCatalogDeployment({...assets,'kitchen.js':Buffer.from('old')},mock(p=>p==='/assets/kitchen.js'?js('old'):undefined)),/catalog_asset_mismatch/);});
@@ -36,5 +36,5 @@ test('requires exact D.7 browser modules and rejects missing or stale modules',a
 
 test('requires new personal catalog asset and anonymous denial for all personal routes',async()=>{
  await assert.rejects(verifyCatalogDeployment(assets,mock(p=>p==='/assets/personal-catalog-state.js'?js('old'):undefined)),/personal_catalog_asset_mismatch/);
- for(const path of ['/api/account/integrations/mambeno/catalog','/api/account/integrations/mambeno/catalog/categories','/api/account/integrations/mambeno/catalog/mambeno:1'])await assert.rejects(verifyCatalogDeployment(assets,mock(p=>p===path?json({},200):undefined)),/unexpected_http_contract/);
+ for(const path of ['/api/account/integrations/mambeno/workspace','/api/account/integrations/mambeno/catalog','/api/account/integrations/mambeno/catalog/categories','/api/account/integrations/mambeno/catalog/mambeno:1'])await assert.rejects(verifyCatalogDeployment(assets,mock(p=>p===path?json({},200):undefined)),/unexpected_http_contract/);
 });

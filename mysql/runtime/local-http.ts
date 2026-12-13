@@ -41,6 +41,7 @@ export interface LocalDependencies {
   mediaFile?(actor:string,h:string,r:string,m:string):Promise<{bytes:Buffer;mime:string}>;
   onboard?(identity:VerifiedIdentity,intent:InviteIntent):Promise<string>;
   account?(actor:string,token:string,action:AccountAction,input:unknown):Promise<unknown>;
+  personalWorkspace?(actor:string,token:string,method:'GET'|'PUT',input?:unknown):Promise<unknown>;
   personalCatalog?(actor:string,token:string,selector:string|undefined,params:URLSearchParams):Promise<unknown>;
   membershipAccount?(actor:string,token:string,method:'GET'|'POST'|'DELETE',input?:unknown):Promise<unknown>;
   membershipAdmin?(actor:string,token:string,params:URLSearchParams):Promise<unknown>;
@@ -295,6 +296,16 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
           if(await deps.resolve(token)!==actor)return json(res,401,{error:'authentication_required'});
           return json(res,200,{data:result});
         }
+      }
+      if(url.pathname==='/api/account/integrations/mambeno/workspace'){
+        if(policy.secure||!deps.personalWorkspace)return json(res,404,{error:'not_found'});
+        if(req.method!=='GET'&&req.method!=='PUT')return json(res,405,{error:'method_not_allowed'});
+        if(url.search)return json(res,400,{error:'invalid_request'});
+        if(req.method==='PUT'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+        const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+        const result=await deps.personalWorkspace(actor,token,req.method,req.method==='PUT'?await body(req,65536):undefined);
+        if(await deps.resolve(token)!==actor)return json(res,401,{error:'authentication_required'});
+        return json(res,200,{data:result});
       }
       if(url.pathname==='/api/account/integrations/mambeno/admin'){
         if(policy.secure||!deps.membershipAdmin)return json(res,404,{error:'not_found'});

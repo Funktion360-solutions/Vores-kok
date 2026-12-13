@@ -1,3 +1,4 @@
+import {createPersonalWorkspaceService} from './provider-personal-workspace.mjs';
 import {createMembershipReview} from './provider-membership-review.mjs';
 import {createPersonalCatalogService} from './mambeno-personal-catalog.ts';
 import {createLocalPrivateCatalogResolver} from './provider-private-catalog-access.mjs';
@@ -48,11 +49,13 @@ try {
   const mediaStore=media.createMediaStore(media.localMediaRoot());
   const providerError=(status:number,code:string)=>new RecipeError(status,code);
   const providerAdmin=createProviderAdmin(db,providerError);
+  const catalogGrant=createLocalPrivateCatalogResolver(registerPath());
   const server=localServer({
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
     providerAdmin,
-    personalCatalog:createPersonalCatalogService((token:string)=>resolveSession(db,token),createLocalPrivateCatalogResolver(registerPath()),fetch),
+    personalCatalog:createPersonalCatalogService((token:string)=>resolveSession(db,token),catalogGrant,fetch),
+    personalWorkspace:createPersonalWorkspaceService((token:string)=>resolveSession(db,token),catalogGrant,()=>openMembershipRegister(registerPath()),providerError),
     membershipReview:createMembershipReview((token:string)=>resolveSession(db,token),()=>readOperator(registerPath()),()=>readReviewer(registerPath()),()=>openMembershipRegister(registerPath()),providerError),
     membershipAdmin:createMembershipAdmin((token:string)=>resolveSession(db,token),()=>readOperator(registerPath()),()=>openMembershipRegister(registerPath()),providerError),
     membershipAccount:createMembershipAccount((token:string)=>resolveSession(db,token),()=>openMembershipRegister(registerPath()),providerError),
