@@ -484,3 +484,7 @@ Prior c93db50 and 6646b2e MySQL workflows 49161077556 and 49160904142 passed; ge
 ## 2026-12-13 — 0.6.2.15 motion and loading feedback
 
 6646b2e and c93db50 both CI/MySQL passed; cba5b36 MySQL 49161304376 passed, general CI in progress at inspection. Add accessible route loading skeletons and busy lifecycle, shared motion timing, subtle route/menu/dialog/notice transitions and pointer-aware card feedback with reduced-motion and print support. No artificial delays, new backend or data storage. Syntax parsed; exact-head tests/browser acceptance pending. Next CSS audit/cleanup plus outstanding personal recipe/plan/shortcut and identity work. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.16 culinary CSS finish, first pass
+
+Prior cba5b36 both CI 49161304359 and MySQL 49161304376 passed; df1bac4 workflows pending at inspection. Audit generated shared palette against runtime custom-property references, remove obsolete sidebar styles and duplicated motion rule, prevent persistent transformed route wrapper, add broad culinary surface, spacing, typography, controls, hero/card, planning, utilities, cooking, modal, responsive and distinct administrative refinements. Static token-reference and brace checks passed. No backend or external assets. Exact-head tests and actual visual/contrast/device acceptance pending; personal views, customizable shortcuts and final identity remain outstanding. Owner gate unchanged.

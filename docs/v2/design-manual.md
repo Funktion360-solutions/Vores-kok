@@ -49,3 +49,6 @@ Five mobile tabs now include decorative glyphs and visible text, larger targets,
 
 ## Motion and interaction feedback, 0.6.2.15
 Shared 140/220 ms motion tokens; subtle route entrance, menu/dialog entrance, fine-pointer card hover, button press and notice feedback. Initial route loading has an accessible status and decorative skeletons; aria-busy clears on success/error/early return. Reduced motion disables new animations, print avoids animation. No artificial loading delays or changes to API authorization. Browser verification pending.
+
+## Culinary finish and CSS audit, 0.6.2.16 (first pass)
+Runtime CSS adds semantic spacing, surface shadow, focus and warning tokens over the generated shared palette; consistent card rhythm, controls, typography, navigation, editorial surfaces, recipe cards, planning, utilities, cooking, modal and admin refinements. Remove obsolete sidebar styles and duplicated motion rule; route entrance no longer retains a transformed ancestor after completion. Preserve responsive and dark palette, reduced motion and forced-colors focus. Static custom-property reference and brace checks passed; these are not visual or full CSS parser tests. No external fonts or images. Remaining browser-based audit and personal views/identity outstanding.
