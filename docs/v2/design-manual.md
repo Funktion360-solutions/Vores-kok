@@ -72,3 +72,7 @@ Editorial source-labelled header with original portions and three separate timin
 ## Personal week finish — 0.6.2.20
 
 Use four responsive metric cards, Monday–Sunday date navigation, semantic day headings, slot groups and explicit unavailable-reference warning. Shopping progress is transient and resets when recalculated; display excluded optional rows, incomplete/manual quantities and empty lists. Keep private plan separate from shared plan, no new export or print action. Browser keyboard, mobile, contrast and access-denial review pending.
+
+## Account shortcuts — 0.6.2.21
+
+Supersedes session-only persistence. Save explicitly to the account, indicate loading/save failure and disable editing when preferences cannot be loaded. On another-device conflict reload saved settings rather than overwrite silently. Default and intentionally empty states remain distinct. No browser storage or identity changes; confirm on two authenticated devices before acceptance.
