@@ -264,3 +264,7 @@ Confirm current deployed SHA and Shopping 2.3 deployment decision; retain 0.4.1 
 ## Update protocol
 
 For every completed work package record date, milestone, code SHA, test counts and failures, CI evidence, deployment SHA or unknown, acceptance result, limitations and next step. Do not upgrade a status merely because code was committed. Keep historical details in [CHANGELOG.md](CHANGELOG.md) and current handover in [HANDOVER.md](HANDOVER.md).
+
+## 0.5.6 workspace regression coverage — 2026-12-13
+
+Commit `b04b711` adds two provider-personal-workspace regression tests for revoked/stale membership revisions, expired grants, and optimistic concurrency conflict (409) without overwrite. Tests were committed; local Mac execution, current CI result and browser acceptance are not implied. No runtime, schema, deployment or provider content changes. AkselsMad remains on HOLD.
