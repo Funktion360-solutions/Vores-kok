@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {discoverFixtures} from './catalog-discovery.mjs';
+const cat=(id,name)=>({id,name,icon:null});
+const a=cat('1','Pasta'),b=cat('2','Salat');
+const recipe=(id,title,categories,names,time,date='2026-12-01T00:00:00Z')=>({key:'fixture:'+id,source:'fixture',access:'synthetic_only',title,description:'Syntetisk test',categories,primary_category:categories[0],ingredients:names.map(name=>({name})),timing:{total_minutes:time},servings:4,source_modified_at:date});
+const records=[recipe(1,'Citronpasta',[a],['Citron','Pasta'],25),recipe(2,'Tomatsalat',[b],['Tomat','Basilikum'],10),recipe(3,'Grøn pastasalat',[a,b],['Pasta','Tomat'],null,'2026-12-02T00:00:00Z')];
+const filters={q:'',ingredient:'',category:'',max_minutes:null,sort:'title',page:1,page_size:12};
+const run=f=>discoverFixtures(records,{...filters,...f});
+test('all search words match across title, category and description, NFC and case insensitive',()=>{assert.equal(run({q:'CITRON syntetisk pasta'}).items[0].key,'fixture:1');assert.equal(run({q:'gro\u0308n SALAT'}).total,0);assert.equal(run({q:'grøn SALAT'}).total,1);assert.equal(run({q:'citron tomat'}).total,0);});
+test('ingredient words may match distinct ingredients, all required',()=>{assert.equal(run({ingredient:'tomat pasta'}).items[0].key,'fixture:3');assert.equal(run({ingredient:'tomat citron'}).total,0);});
+test('category facets count after other filters but before category, includes zero counts',()=>{const r=run({max_minutes:10,category:'1'});assert.equal(r.total,0);assert.equal(r.total_available,3);assert.equal(r.category_candidate_count,1);assert.deepEqual(r.categories.map(c=>[c.id,c.count]),[['1',0],['2',1]]);});
+test('multi-category recipes counted once in results and in each applicable facet',()=>{const r=run({ingredient:'pasta'});assert.equal(r.total,2);assert.deepEqual(r.categories.map(c=>c.count),[2,1]);});
+test('time sorting puts unknown last and maximum time excludes unknown',()=>{assert.deepEqual(run({sort:'time'}).items.map(x=>x.key),['fixture:2','fixture:1','fixture:3']);assert.equal(run({max_minutes:25}).total,2);assert.equal(run({sort:'recent'}).items[0].key,'fixture:3');});
+test('stable pagination, empty pages, no mutation or ingredient leakage in summaries',()=>{const before=JSON.stringify(records),first=run({page_size:1}),second=run({page_size:1,page:2});assert.notEqual(first.items[0].key,second.items[0].key);assert.equal(first.has_more,true);assert.equal(run({page_size:1,page:4}).items.length,0);assert.equal(first.items[0].ingredients,undefined);assert.equal(JSON.stringify(records),before);});
+test('rejects non-fixture records',()=>{assert.throws(()=>discoverFixtures([{...records[0],source:'mambeno'}],filters),/invalid_discovery_source/);});

@@ -17,6 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Self-host readiness and staging guard
+        run: |
+          bash -n scripts/dev/self-host-preflight.sh scripts/dev/self-host-web.sh
+          bash -n scripts/dev/self-host-web.sh
+          bash scripts/dev/self-host-preflight.sh
+          set +e
+          VK_STAGING_CONFIRMED=no bash scripts/dev/self-host-web.sh
+          status=$?
+          set -e
+          test "$status" -eq 2
       - name: Typecheck, lint, unit tests
         run: pnpm turbo run typecheck lint test
       - name: Database migrations + RLS/storage policy tests

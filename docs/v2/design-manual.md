@@ -1,0 +1,54 @@
+# Vores Kok — design manual (draft 0.6.2)
+Owner decisions: retain sage, cream and terracotta; exclusive editorial culinary identity; no sidebar or notification center; horizontal grouped dropdowns; bottom mobile navigation; serif headings and sans-serif body; automatic/light/dark theme; image-led recipe cards and list alternative; category carousels; global search with Cmd+K; personal shortcuts; full-screen Cooking Center; distinct Management Center. Final approval in 0.7.5.0 before external access.
+ 
+## Initial implementation
+Use shared packages/ui tokens and local kitchen.css semantic shell variables. Interim typographic VK monogram, Georgia/system fallback, existing palette, non-sticky desktop header (owner undecided), fixed mobile navigation below 900px. No external fonts or images loaded. Theme preference stores only system/light/dark on this browser, no credentials. Dropdowns use native details/summary and keyboard focus; actual accessibility and mobile browser testing pending.
+ 
+## Screen inventory
+Overblik; Opskrifter (saved, personal catalog, detail, editor, collections, recommendations); Madplan and planner; Cooking Center and recipe cooking; Arrangementer; Indkøb and Tilbud; Køkkenlager; Kogebøger; Madarv; Mediebibliotek; Madøkonomi; Køkkenassistent; Homey; Husstand; Min konto; Management Center; sign-in and join. Review loading, empty, denied, error and editing states for each. 
+Next: editorial home, search, recipe image/card/list behavior with authorized media only, distinct management layout, shortcuts, remaining screen polish. No visual acceptance claimed until rendered and reviewed.
+
+## Editorial home, 0.6.2.5
+Branded hero, local date/household, today's plan, horizontal saved-recipe rail, personal authorized rule-based quick suggestions and kitchen tools. Independent household read failures show unavailable rather than fabricated counts. No external images; decorative monograms explicitly represent recipes, not actual dish photography. Personal suggestions are bounded to one fresh authorized page and workspace, default four servings, never sent to household APIs. Actual browser verification pending.
+
+## Global search, 0.6.2.6
+Native modal dialog with focus handling, Cmd/Ctrl+K, Escape, local function matches and explicit submitted recipe search against existing household and personal catalog endpoints. Six previews per source, independent errors, no saved query/history, abort on input/navigation/logout and reject stale responses. No full-text index of all household entities yet. Browser keyboard and mobile verification pending.
+
+## Recipe library, 0.6.2.7
+Shared editorial tiles for saved and personal catalog results, card/list switch stored only as a browser presentation preference, explicit source and saved favorite labels; existing independent pagination and filters retained. Decorative plates pending authorized recipe imagery. No actual provider image retrieval or data writes. Browser verification pending.
+
+## Recipe categories and local covers
+Source-specific horizontal category tiles use the existing validated category filters. Saved recipe tiles lazily request existing authenticated local media only when visible; cover images use the existing protected file route. No external Mambeno image retrieval, no import or new storage. Decorative fallback retained when no local photo is available. Browser verification pending.
+
+## Weekly household plan, 0.6.2.8
+Seven day columns, four meal slots, today indicator, weekly coverage summary, recipe and cooking links, quick add focusing the existing manual meal form with chosen date and slot, horizontal mobile scrolling, print-only calendar styling, separate personal Mambeno plan link. Existing write permissions and shopping preview retained; no new shared move/copy API or image fetch. Actual browser and print checks pending.
+
+## Cooking Center, 0.6.2.9
+Dedicated full-screen work surface with branded header, explicit step marker, progress panel and ingredient progress, larger controls and timer cards. Multi-dish workspace gets culinary summary and timeline styling. Existing timers, portion scaling, wake lock, keyboard navigation, private catalog reauthorization and Homey behavior retained. No new hardware integration or persistence. Actual tablet/browser checks pending.
+
+## Cookbook and heritage design, 0.6.2.10
+Private saved cookbook shelf with typographic covers, separate favorites view, recipe cards and existing collection creation. Separate personal Mambeno collections remain authorization-bound. Family heritage uses registered people, initials (not invented portraits), existing biographies and private media navigation. No new sharing or database changes. Browser verification pending.
+
+## Kitchen utilities, 0.6.2.11 (first increment)
+Pantry searchable location cards and date filters for loaded rows, registered offer cards, and local assistant composer with prompt shortcuts. Existing authorized endpoints and write boundaries retained; no live prices, external AI or food safety inference. Browser validation pending.
+
+## Economy and SmartScan
+Monthly known spending hero, coverage indicators, store comparison using native progress elements, separate on-demand receipt detail and a three-phase receipt workflow header. Existing OCR, reconciliation and explicit approval unchanged. No invented budget or bank data. Pantry renderer syntax corrected by extracting intermediate tiles and panels.
+
+## Media and events
+Private media gallery with type and text filtering over loaded metadata, protected existing previews and file links, no filtering of editable recipe-specific forms. Event discovery separates upcoming and past by local date with calendar-style tiles. Existing editor, archive and cooking actions unchanged. Browser acceptance pending.
+
+## Homey, household and account
+Homey connection card with manual signal tiles and configured/unavailable presentation; no automatic device control. Household member cards with initials and role badges; existing invitation and simulator constraints unchanged. Personal account hero with existing display name and fixed household/cookbook shortcuts. No new identity fields, persistent shortcut settings or permissions. Browser acceptance pending.
+
+## Management Center, 0.6.2.13
+Distinct administrative workspace with slate-blue banner, compact sans-serif headings, dedicated four-area navigation and scoped real membership metrics. No invented user, household, telemetry or server dashboard. Local registry does not establish personal catalog operational status. Existing review forms, confirmations and authorization preserved. Browser acceptance pending.
+
+## Responsive shell, 0.6.2.14
+Five mobile tabs now include decorative glyphs and visible text, larger targets, active states and safe-area padding. Small-screen header wraps, search dialog scrolls, text inputs use 16px on narrow screens, cooking has separate bottom padding. Navigation closes menus and a delayed dialog close cannot reset a newly opened search. Device acceptance still pending; glyphs are interim, not a finished icon system.
+
+## Motion and interaction feedback, 0.6.2.15
+Shared 140/220 ms motion tokens; subtle route entrance, menu/dialog entrance, fine-pointer card hover, button press and notice feedback. Initial route loading has an accessible status and decorative skeletons; aria-busy clears on success/error/early return. Reduced motion disables new animations, print avoids animation. No artificial loading delays or changes to API authorization. Browser verification pending.
+
+## Culinary finish and CSS audit, 0.6.2.16 (first pass)
+Runtime CSS adds semantic spacing, surface shadow, focus and warning tokens over the generated shared palette; consistent card rhythm, controls, typography, navigation, editorial surfaces, recipe cards, planning, utilities, cooking, modal and admin refinements. Remove obsolete sidebar styles and duplicated motion rule; route entrance no longer retains a transformed ancestor after completion. Preserve responsive and dark palette, reduced motion and forced-colors focus. Static custom-property reference and brace checks passed; these are not visual or full CSS parser tests. No external fonts or images. Remaining browser-based audit and personal views/identity outstanding.

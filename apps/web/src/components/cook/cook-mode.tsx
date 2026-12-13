@@ -116,7 +116,13 @@ export function CookMode({ recipe, servings }: { recipe: RecipeDocument; serving
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target;
-      if (target instanceof HTMLElement && (target.closest('input, textarea, select, button, a, summary') || target.isContentEditable)) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (target instanceof HTMLElement) {
+        // Arrow navigation remains available after clicking a timer button.
+        // Keep native editing and Space activation of interactive controls intact.
+        if (target.closest('input, textarea, select, [role="slider"], [role="spinbutton"]') || target.isContentEditable) return;
+        if (e.key === ' ' && target.closest('button, a, summary, [role="button"]')) return;
+      }
       if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(index + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
     };

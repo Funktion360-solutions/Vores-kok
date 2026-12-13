@@ -3,7 +3,7 @@ begin;
 select set_config('test.edition_owner',gen_random_uuid()::text,true),set_config('test.edition_other',gen_random_uuid()::text,true),set_config('test.chapter',gen_random_uuid()::text,true);
 insert into auth.users(id,email) values(current_setting('test.edition_owner')::uuid,'edition-owner-'||current_setting('test.edition_owner')||'@example.invalid'),(current_setting('test.edition_other')::uuid,'edition-other-'||current_setting('test.edition_other')||'@example.invalid');
 insert into public.am_publishers(user_id) values(current_setting('test.edition_owner')::uuid);
-select set_config('request.jwt.claim.sub',current_setting('test.edition_owner'),true);
+select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.edition_owner'),'role','authenticated')::text,true);
 set local role authenticated;
 do $$
 declare c jsonb; v_id uuid; saved jsonb; key text=current_setting('test.chapter');
@@ -25,7 +25,7 @@ begin
  perform public.am_edit_edition(v_id,'course',(select slug from public.am_edition_drafts d where d.id=v_id),c,2,'save',false);
  begin perform public.am_edit_edition(v_id,null,null,null,3,'publish',true);raise exception 'private recipe accepted';exception when sqlstate 'VK422' then null;end;
 end $$;
-select set_config('request.jwt.claim.sub',current_setting('test.edition_other'),true);
+select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.edition_other'),'role','authenticated')::text,true);
 do $$ declare affected integer;begin
  if exists(select 1 from public.am_edition_drafts) then raise exception 'other user can read drafts';end if;
  if exists(select 1 from public.am_course_progress) then raise exception 'other user can read progress';end if;
@@ -38,7 +38,7 @@ do $$ declare affected integer;begin
  delete from public.am_course_progress where user_id=auth.uid();get diagnostics affected=row_count;if affected<>1 then raise exception 'ordinary reader cannot clear progress';end if;
 end $$;
 reset role;
-select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{"role":"anon"}',true);
 set local role anon;
 do $$ begin
  if not exists(select 1 from public.am_editions where id=current_setting('test.edition_id')::uuid) then raise exception 'public edition unavailable';end if;
