@@ -13,11 +13,18 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.5.1 | Mambeno meal planning | First private session-only reference and portion preview implemented; CI/local browser pending; durable private planning not yet implemented |
 | 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |
 | 0.5.3 | Mambeno shopping calculations | Compatible units, unknown quantities preserved |
+| 0.5.4 | Private Mambeno favorites and cookbooks | Planned; personal references and current grant checks |
+| 0.5.5 | AI recipe recommendations | Planned; no external provider content transfer without separate authorization |
+| 0.5.6 | Unified recipe library | Initial shared search and source tabs implemented early; grouped results, personal access and separate pagination; CI and browser acceptance pending |
 | 0.6.0 | AkselsMad integration | Explicit source and visibility boundaries, blog sync/import tests |
 | 0.7.0 | Shopping Center expansion | Merge, units, costs, budget, offers, mobile shopping, history, receipts, pantry and replenishment |
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.5.6 unified library navigation — initial implementation, 2026-12-13
+
+2026-12-13: ad6561a MySQL PR workflow 49143992596 passed 12 installer, 213 runtime, 98 membership and 5 integration test executions (328, overlapping suites). Owner requested version 0.5.6 unified recipe catalog and prominent filtering; implement the navigation portion early alongside 0.5.1. Main Opskrifter screen defaults to all sources, has All / household / Mambeno source tabs, shared search/time/ingredient/sort, source-namespaced categories and advanced filters, separate result groups with independent pagination and honest source-specific sort, direct personal detail navigation, filter preservation in browser memory, no content copy or new data access. Personal endpoints independently enforce current entitlement; denied provider panel cannot affect saved recipes. AkselsMad saved copies remain in household results, public blog remains linked. Two additional synthetic query tests pending. No new Mac deployment; no companion change, schema change or full installer. Remaining 0.5.6 scope: browser acceptance, optional globally ordered federated results (not claimed), coherent favorites/collections and navigation after further features. Personal meal planning still session-only.
 
 ## 0.5.0 technical acceptance / 0.5.1 private meal planning, 2026-12-13
 

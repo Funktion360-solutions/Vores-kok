@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -57,4 +57,22 @@ test('portion preview retains fixed amounts and ranges; does not invent underflo
  const d={...detail,servings:1000,ingredients:[row,{...row,quantity:'2.0000',quantity_max:'3.0000',is_scalable:false}]};
  const p=personalPortions(d,1);
  assert.equal(p[0].status,'manual_review');assert.equal(p[1].quantity,'2.0000');assert.equal(p[1].status,'fixed');
+});
+
+test('unified library routes common search with independent pagination and source specific parameters',()=>{
+ const q=unifiedLibraryQueries({tab:'all',q:' pasta ',ingredient:'tomat',max_minutes:'30',sort:'time'},{saved:2,mambeno:3});
+ assert.equal(q.saved.get('q'),'pasta');assert.equal(q.mambeno.get('q'),'pasta');
+ assert.equal(q.saved.get('page'),'2');assert.equal(q.mambeno.get('page'),'3');
+ assert.equal(q.saved.get('favorite'),'0');assert.equal(q.mambeno.has('favorite'),false);
+ assert.equal(q.mambeno.has('source'),false);assert.equal(q.mambeno.get('max_minutes'),'30');
+});
+test('unified source filters never send household categories or favorites to Mambeno',()=>{
+ const h='00000000-0000-4000-8000-000000000001';
+ const s=unifiedLibraryQueries({category:'saved:'+h});assert.equal(s.saved.get('category'),h);assert.equal(s.mambeno,null);
+ const m=unifiedLibraryQueries({category:'mambeno:42'});assert.equal(m.saved,null);assert.equal(m.mambeno.get('category'),'42');
+ assert.equal(unifiedLibraryQueries({favorite:true}).mambeno,null);
+ assert.equal(unifiedLibraryQueries({source:'manual'}).mambeno,null);
+ assert.equal(unifiedLibraryQueries({tab:'saved'}).mambeno,null);
+ assert.equal(unifiedLibraryQueries({tab:'mambeno'}).saved,null);
+ for(const x of [{tab:'bad'},{category:'42'},{category:'mambeno:0'},{category:'saved:bad'},{sort:'bad'}])assert.throws(()=>unifiedLibraryQueries(x));
 });

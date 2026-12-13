@@ -95,3 +95,22 @@ export function personalPortions(detail,target){
   return {...original,quantity,quantity_max:max,status:'scaled'};
  });
 }
+
+
+// Shared library filters route only the compatible source-specific selectors.
+// Separate pagination avoids false global ordering or incomplete merged results.
+export function unifiedLibraryQueries(input,pages={saved:1,mambeno:1}){
+ const x=input??{},tab=x.tab??'all',source=x.source??'all',category=x.category??'',favorite=x.favorite===true;
+ if(!['all','saved','mambeno'].includes(tab)||!['all','manual','legacy','akselsmad','demo','other'].includes(source)||typeof category!=='string')invalid();
+ const common={q:x.q??'',ingredient:x.ingredient??'',max_minutes:x.max_minutes??'',sort:x.sort??'title'};
+ const savedPage=pages.saved??1,mambenoPage=pages.mambeno??1;
+ if(![savedPage,mambenoPage].every(n=>Number.isInteger(n)&&n>=1&&n<=1000))invalid();
+ const catSaved=category.startsWith('saved:'),catMambeno=category.startsWith('mambeno:');
+ if(category&&!catSaved&&!catMambeno)invalid();
+ if(catSaved&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(category.slice(6)))invalid();
+ if(catMambeno&&(!/^[1-9]\d{0,9}$/.test(category.slice(8))||!id(Number(category.slice(8)))))invalid();
+ const validated=personalCatalogQuery({...common,page:mambenoPage,category:catMambeno?category.slice(8):''});
+ const saved=tab!=='mambeno'&&!catMambeno;
+ const mambeno=tab!=='saved'&&!catSaved&&!favorite&&source==='all';
+ return {saved:saved?new URLSearchParams({q:common.q.trim(),ingredient:common.ingredient.trim(),max_minutes:common.max_minutes,sort:common.sort,source,category:catSaved?category.slice(6):'',favorite:favorite?'1':'0',page:String(savedPage)}):null,mambeno:mambeno?validated:null};
+}
