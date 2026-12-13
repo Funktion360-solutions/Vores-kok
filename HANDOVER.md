@@ -266,3 +266,7 @@ Capture 0.4.1 crash recovery and full login/boot acceptance, key expiry/rotation
 ## 2026-12-13 — workspace tests checkpoint
 
 After `bafb3ee` passed CI and MySQL workflows, commit `b04b711` added two tests for workspace grant invalidation and CAS conflict. Code-only test coverage, not a local staging deployment. Confirm exact CI run and Mac/browser acceptance; do not repeat existing installer blindly. AkselsMad HOLD.
+
+## 2026-12-13 — 0.5.6 cookbook management
+
+Previous checkpoint `51e1118` passed CI 49147064197 and MySQL draft checks 49147064149. Added private cookbook rename through existing workspace CAS save, preserving ID, recipe references and favorites; case-insensitive duplicate checks and two synthetic regression tests. No new endpoint, schema, dependencies, provider calls or deployment. New tests and browser acceptance pending. Next: verify CI, then meal-plan editing and combined non-destructive staging acceptance. AkselsMad HOLD.

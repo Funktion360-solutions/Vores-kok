@@ -268,3 +268,7 @@ For every completed work package record date, milestone, code SHA, test counts a
 ## 0.5.6 workspace regression coverage — 2026-12-13
 
 Commit `b04b711` adds two provider-personal-workspace regression tests for revoked/stale membership revisions, expired grants, and optimistic concurrency conflict (409) without overwrite. Tests were committed; local Mac execution, current CI result and browser acceptance are not implied. No runtime, schema, deployment or provider content changes. AkselsMad remains on HOLD.
+
+## 2026-12-13 — 0.5.6 cookbook management
+
+Previous checkpoint `51e1118` passed CI 49147064197 and MySQL draft checks 49147064149. Added private cookbook rename through existing workspace CAS save, preserving ID, recipe references and favorites; case-insensitive duplicate checks and two synthetic regression tests. No new endpoint, schema, dependencies, provider calls or deployment. New tests and browser acceptance pending. Next: verify CI, then meal-plan editing and combined non-destructive staging acceptance. AkselsMad HOLD.

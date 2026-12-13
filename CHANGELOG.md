@@ -380,3 +380,7 @@ Latest 100 commits reachable from the recorded baseline `50b0377216775e86a227fe5
 ### 2026-12-13 — Private workspace regression tests (`b04b711`)
 
 Added focused grant-expiry/revision-denial and optimistic-concurrency conflict tests for personal reference-only workspace. Test-only change; do not infer runtime deployment, production acceptance or access to paid content.
+
+## 2026-12-13 — 0.5.6 cookbook management
+
+Previous checkpoint `51e1118` passed CI 49147064197 and MySQL draft checks 49147064149. Added private cookbook rename through existing workspace CAS save, preserving ID, recipe references and favorites; case-insensitive duplicate checks and two synthetic regression tests. No new endpoint, schema, dependencies, provider calls or deployment. New tests and browser acceptance pending. Next: verify CI, then meal-plan editing and combined non-destructive staging acceptance. AkselsMad HOLD.

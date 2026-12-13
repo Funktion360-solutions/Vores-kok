@@ -176,6 +176,13 @@ export function createPersonalBook(state,id,name){
  if(state.books.length>=20||state.books.some(b=>b.id===id||b.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK')))throw Error('personal_book_limit_or_duplicate');
  return {...state,books:[...state.books,{id,name,keys:[]}]};
 }
+export function renamePersonalBook(state,id,name){
+ bookId(id);name=bookName(name);
+ const book=state.books.find(b=>b.id===id);
+ if(!book)invalid();
+ if(state.books.some(b=>b.id!==id&&b.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK')))throw Error('personal_book_limit_or_duplicate');
+ return book.name===name?state:{...state,books:state.books.map(b=>b.id===id?{...b,name}:b)};
+}
 export function removePersonalBook(state,id){bookId(id);return {...state,books:state.books.filter(b=>b.id!==id)};}
 export function togglePersonalFavorite(state,detail){
  const r=personalCatalogDetail(detail,detail?.key);

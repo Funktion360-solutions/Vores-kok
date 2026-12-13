@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -136,4 +136,20 @@ test('local recommendations favor matching portions and favorites, exclude plann
  assert.deepEqual(rankPersonalRecommendations(candidates,{maxMinutes:30,excludeKeys:['mambeno:1']}).map(r=>r.key),['mambeno:2']);
  assert.throws(()=>rankPersonalRecommendations(Array(37).fill(candidates[0])));
  assert.throws(()=>rankPersonalRecommendations([{...candidates[0],key:'fixture:1'}]));
+});
+
+test('rename personal cookbook preserves identity, references and favorites without mutating input',()=>{
+ const id='00000000-0000-4000-8000-000000000001';
+ const original=addPersonalBookRecipe(togglePersonalFavorite(createPersonalBook(emptyPersonalCollections(),id,'Pasta'),detail),id,detail);
+ const renamed=renamePersonalBook(original,id,' Italiensk ');
+ assert.deepEqual(renamed,{favorites:[detail.key],books:[{id,name:'Italiensk',keys:[detail.key]}]});
+ assert.equal(original.books[0].name,'Pasta');
+ assert.equal(renamePersonalBook(renamed,id,'Italiensk'),renamed);
+});
+test('rename rejects duplicate names, absent books and invalid names',()=>{
+ const id='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002';
+ const state=createPersonalBook(createPersonalBook(emptyPersonalCollections(),id,'Pasta'),other,'Salater');
+ for(const name of ['salater',' ', 'x'.repeat(81),'a\nb'])assert.throws(()=>renamePersonalBook(state,id,name));
+ assert.throws(()=>renamePersonalBook(state,'00000000-0000-4000-8000-000000000003','Ny'));
+ assert.equal(renamePersonalBook(state,id,'PASTA').books[0].name,'PASTA');
 });

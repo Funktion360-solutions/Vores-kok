@@ -181,3 +181,7 @@ All D.7A–F implementation increments are complete for synthetic scope. Do not 
 ## Follow-up — workspace acceptance, 2026-12-13
 
 At `b04b711`, add targeted tests checking stale membership revision/expired grant and version conflict (409). Confirm GitHub CI for exact head, then run combined Mac staging tests and verify authenticated user browser flows, rejected/expired account, saved meal references/favorites/cookbooks, multi-session conflict and isolated restore before non-destructive upgrade. No installer rerun yet. AkselsMad remains HOLD.
+
+## 2026-12-13 — 0.5.6 cookbook management
+
+Previous checkpoint `51e1118` passed CI 49147064197 and MySQL draft checks 49147064149. Added private cookbook rename through existing workspace CAS save, preserving ID, recipe references and favorites; case-insensitive duplicate checks and two synthetic regression tests. No new endpoint, schema, dependencies, provider calls or deployment. New tests and browser acceptance pending. Next: verify CI, then meal-plan editing and combined non-destructive staging acceptance. AkselsMad HOLD.
