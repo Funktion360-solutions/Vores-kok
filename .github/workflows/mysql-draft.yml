@@ -81,3 +81,10 @@ jobs:
             docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_voreskok_staging < "$draft"
           done
           node --test migration-rehearsal.integration.test.ts
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_upgrade_voreskok_staging CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE vk_upgrade_restore_voreskok_staging CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          for schema in vk_upgrade_voreskok_staging vk_upgrade_restore_voreskok_staging; do
+            for draft in ../drafts/00[1-7]_*.sql; do
+              docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database="$schema" < "$draft"
+            done
+          done
+          node --test shortcut-upgrade.integration.test.ts
