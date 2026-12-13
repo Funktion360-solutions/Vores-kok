@@ -43,3 +43,6 @@ Homey connection card with manual signal tiles and configured/unavailable presen
 
 ## Management Center, 0.6.2.13
 Distinct administrative workspace with slate-blue banner, compact sans-serif headings, dedicated four-area navigation and scoped real membership metrics. No invented user, household, telemetry or server dashboard. Local registry does not establish personal catalog operational status. Existing review forms, confirmations and authorization preserved. Browser acceptance pending.
+
+## Responsive shell, 0.6.2.14
+Five mobile tabs now include decorative glyphs and visible text, larger targets, active states and safe-area padding. Small-screen header wraps, search dialog scrolls, text inputs use 16px on narrow screens, cooking has separate bottom padding. Navigation closes menus and a delayed dialog close cannot reset a newly opened search. Device acceptance still pending; glyphs are interim, not a finished icon system.

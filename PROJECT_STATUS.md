@@ -364,3 +364,7 @@ c7c5513 general CI passed; a0c8147 both workflows in progress at inspection. Add
 ## 2026-12-13 — 0.6.2.13 Management Center presentation
 
 Prior 6646b2e workflows in progress at inspection. Redesign administrative workspace with separate navigation, four existing functional sections, compact slate-blue styling and explicit local membership-register scope. Remove misleading static claim that personal catalog synchronization is disabled from this status panel; operational status not verified by membership register. No new administrator permissions, endpoints, telemetry or fake metrics. Existing reviews, approval confirmations and authorization retained. Syntax parsed; exact-head CI and browser acceptance pending. Customizable personal shortcuts still outstanding. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.14 responsive shell
+
+Prior c93db50 and 6646b2e MySQL workflows 49161077556 and 49160904142 passed; general CI in progress at inspection. Improve mobile tab icons/text, active states, touch targets, iOS safe areas, narrow header/search/form layout, menu dismissal and cooking padding. Guard delayed global-search close callback. No new backend, credentials or external access. Syntax parsed; exact-head CI and actual device validation pending. Interim glyphs, personal shortcuts, personal plan/detail polish and CSS cleanup remain outstanding. Owner gate unchanged.

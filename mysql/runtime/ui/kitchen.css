@@ -233,3 +233,37 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
 
 /* 0.6.2.13 Dedicated administration workspace */
 .management-view{--admin-accent:#31536a;--admin-surface:var(--vk-paper);--admin-border:var(--vk-line);gap:20px}.management-view h1,.management-view h2,.management-view h3{font-family:system-ui,sans-serif;letter-spacing:-.025em}.management-view h1{font-size:clamp(1.7rem,3vw,2.4rem)}.management-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.management-top .stack{gap:5px}.management-view .management-banner{background:#243c4d;color:#f5f8fa;border:0;border-radius:12px;padding:26px}.management-view .management-banner :is(.eyebrow,.muted){color:#d5e0e8}.management-view .management-banner .pill{background:#e8eff4;color:#243c4d}.management-shell{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:18px;align-items:start}.management-sidebar{display:grid;gap:14px;padding:16px;background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:12px;min-width:0}.management-view .management-tabs{display:grid;gap:6px;border:0;padding:0;background:transparent}.management-view .management-nav-item{display:flex;align-items:center;gap:10px;text-align:left;background:var(--admin-surface);border:1px solid transparent;color:var(--vk-ink);padding:12px;min-width:0;justify-content:flex-start;border-radius:8px}.management-nav-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.management-nav-number{font-variant-numeric:tabular-nums;font-size:.75rem;opacity:.8}.management-view .management-nav-item[aria-current=page]{background:var(--admin-accent);color:#fff;border-color:var(--admin-accent)}.management-view .management-nav-item[aria-current=page] .subtle{color:#e0eaf0}.management-scope{font-size:.78rem;color:var(--vk-ink-muted);line-height:1.55}.management-content{display:grid;gap:16px;min-width:0}.management-view .card,.management-view .management-metric{border-radius:10px;box-shadow:none}.management-view .management-metric .metric{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}.management-view .primary{background:var(--admin-accent);border-color:var(--admin-accent);color:#fff}.management-view .management-section-title{font-size:1.35rem}@media(max-width:850px){.management-shell{grid-template-columns:1fr}.management-view .management-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.management-sidebar{padding:10px}.management-view .management-nav-item{padding:9px}}@media(max-width:420px){.management-nav-number{display:none}.management-nav-copy .subtle{display:none}}
+
+/* 0.6.2.14 responsive shell, touch navigation and safe areas */
+@media(max-width:900px){
+ .app-header .brand-row{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-top:max(12px,env(safe-area-inset-top))}
+ .mobile-nav{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+ .mobile-nav>.nav-link,.mobile-nav>.nav-group>summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;border-radius:10px;border-bottom:0}
+ .mobile-nav>.nav-group>summary::after{display:none}
+ .mobile-nav-icon{font:1.35rem/1.1 system-ui,sans-serif}
+ .mobile-nav-label{font-size:.72rem;line-height:1.15;overflow-wrap:anywhere}
+ .mobile-nav>.nav-link[aria-current=page],.mobile-nav>.nav-group>summary.nav-active{background:var(--vk-sage-soft);color:var(--vk-sage)}
+ .mobile-nav .menu-panel{bottom:calc(100% + 8px);right:0;max-height:min(65dvh,520px);overscroll-behavior:contain}
+ .mobile-nav .menu-panel .nav-link{min-height:44px}
+ #content{padding-bottom:calc(104px + env(safe-area-inset-bottom));min-width:0}
+ #notice{bottom:calc(88px + env(safe-area-inset-bottom))}
+ #layout.cooking #content{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ .header-tools button,.profile-menu summary{min-height:44px}
+ .search-dialog{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:520px){
+ .brand-row{flex-wrap:wrap;gap:8px}
+ .header-tools{width:100%;display:flex;justify-content:space-between;flex-wrap:wrap}
+ .header-tools .search-trigger{flex:1}
+ .header-tools kbd{display:none}
+ .search-input-row{display:flex;flex-wrap:wrap}
+ .search-input-row input{min-width:0;flex:1 1 160px}
+ .search-input-row button{min-height:44px}
+ #content :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.search-dialog input,.profile-menu select{font-size:16px;max-width:100%;min-width:0}
+ .page-head{align-items:flex-start;flex-wrap:wrap}
+ .page-head>.row{width:100%}
+ .card,.editorial-section,.plan-overview,.heritage-hero{min-width:0}
+ .listrow{overflow-wrap:anywhere}
+ .listrow>div{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.mobile-nav *, .search-dialog *{scroll-behavior:auto!important;transition:none!important}}
