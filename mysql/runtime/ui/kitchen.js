@@ -8,6 +8,7 @@ import {mountWorkspace} from './cook-workspace.js';
 import {mountRecipeEditor} from './recipe-editor.js';
 import {mountCooking} from './cook-center.js';
 import {navigationIcon} from './navigation-icons.js';
+import {shortcutOptions,defaultShortcuts,maxShortcuts,normalizeShortcuts,addShortcut,removeShortcut,moveShortcut} from './shortcut-state.js';
 // Local pilot. DOM text nodes only; no HTML interpolation or browser-stored credentials.
 const $=id=>document.getElementById(id);
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
@@ -24,6 +25,7 @@ const roleNames={owner:'Ejer',admin:'Administrator',member:'Medlem',viewer:'Læs
 const slots={breakfast:'Morgenmad',lunch:'Frokost',dinner:'Aftensmad',snack:'Mellemmåltid'};
 let homes=[],home=null,page='home',seq=0,controller=null,week=0,noticeTimer,cookCleanup=null;
 let editorDirty=false,demoMeals=[],personalMeals=[],personalWeekOffset=0,libraryView=null,personalCollections=emptyPersonalCollections();
+let personalShortcuts=[...defaultShortcuts];
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
@@ -36,7 +38,7 @@ async function api(url,method='GET',data,signal){
 }
 function notify(text){const n=$('notice');n.textContent=text;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true;},4500);}
 function message(e){if(e?.status===401)return 'Din session er udløbet. Log ind igen.';if(e?.status===403)return 'Du har ikke adgang til denne handling.';if(e?.status===409)return 'Ændringen kunne ikke gemmes. Opdatér siden og prøv igen.';if(e?.status===400)return 'Kontrollér oplysningerne.';if(e?.status===503)return 'Funktionen er ikke tilgængelig lige nu.';return 'Der opstod en fejl. Prøv igen.';}
-function welcome(text,login=false){closeSearch();demoMeals=[];personalMeals=[];personalWeekOffset=0;personalCollections=emptyPersonalCollections();libraryView=null;closeCooking();controller?.abort();seq++;home=null;$('layout').hidden=true;$('welcome').hidden=false;$('welcome-message').textContent=text;$('login').hidden=!login;$('retry').hidden=login;}
+function welcome(text,login=false){personalShortcuts=[...defaultShortcuts];closeSearch();demoMeals=[];personalMeals=[];personalWeekOffset=0;personalCollections=emptyPersonalCollections();libraryView=null;closeCooking();controller?.abort();seq++;home=null;$('layout').hidden=true;$('welcome').hidden=false;$('welcome-message').textContent=text;$('login').hidden=!login;$('retry').hidden=login;}
 function canWrite(h=home){return h&&['owner','admin','member'].includes(h.role);}
 function heading(title,sub,action){return append(el('div','page-head'),append(el('div','stack'),el('h1','',title),el('p','muted',sub)),action);}
 function card(title,...children){return append(el('section','card'),el('h2','',title),...children);}
@@ -225,12 +227,11 @@ async function go(next,detail){
   const hero=append(el('section','editorial-hero'),append(el('div','editorial-hero-copy'),el('p','eyebrow',dayLabel+' · '+h.name),el('h1','','Et godt måltid begynder her.'),el('p','','Find inspiration, saml dine yndlingsopskrifter og gør plads til gode stunder omkring bordet.'),append(el('div','editorial-actions'),button('Udforsk opskrifter',()=>go('recipes'),'primary'),button('Se ugens madplan',()=>go('plan'),'secondary'))),append(el('div','editorial-hero-art'),el('span','editorial-hero-monogram','VK'),el('span','eyebrow','MAD · MINDER · MENNESKER')));
   const menu=append(el('section','editorial-today'),el('p','eyebrow','I DIT KØKKEN I DAG'),el('h2','','På menuen'),plan?list(todayMeals,p=>item(p.title,slots[p.slot]+' · '+(p.servings??'–')+' portioner'),'Ingen måltider planlagt i dag.'):empty('Madplanen kunne ikke hentes.'),button('Åbn madplan',()=>go('plan'),'secondary'));
   const explore=section('FRA DIT KØKKEN','Opskrifter til inspiration','Et udvalg fra dine gemte opskrifter.',button('Alle opskrifter',()=>go('recipes'),'linkbutton'),recipes?recipes.length?rail(recipes.slice(0,8),(r,n)=>tile(r,n,()=>go('recipes',r.id),r.total_minutes==null?'Gemt opskrift':r.total_minutes+' min.')):empty('Dit opskriftsbibliotek er tomt.'):empty('Opskrifter kunne ikke hentes.'));
-  const quick=section('DIN HVERDAG','Gør det nemt i køkkenet','De vigtigste værktøjer samlet ét sted.',null,append(el('div','editorial-tools'),...[
-   ['01','Madplan',plan?plan.length+' måltider denne uge':'Status utilgængelig','plan'],
-   ['02','Indkøb',shopping?shopping.length+' aktive lister':'Status utilgængelig','shopping'],
-   ['03','Køkkenlager',pantry?pantry.length+' registrerede poster':'Status utilgængelig','pantry'],
-   ['04','Kogebøger','Dine personlige samlinger','books']
-  ].map(([n,title,sub,target])=>append(button('',()=>go(target),'editorial-tool'),el('span','eyebrow',n),el('h3','',title),el('p','muted',sub),el('span','subtle','Åbn →')))));
+  const shortcutDescriptions={plan:plan?plan.length+' måltider denne uge':'Status utilgængelig',shopping:shopping?shopping.length+' aktive lister':'Status utilgængelig',pantry:pantry?pantry.length+' registrerede poster':'Status utilgængelig',books:'Dine personlige samlinger',recipes:'Dit opskriftsbibliotek',workspace:'Tilberedning og timere',events:'Planlæg arrangementer',offers:'Registrerede tilbud',economy:'Køkkenets indkøb og økonomi',assistant:'Hjælp til køkkenet',heritage:'Familiens madarv',media:'Gemte medier'};
+  const quick=section('DIN HVERDAG','Mine genveje','Vælg de funktioner, du bruger mest.',button('Tilpas genveje',()=>go('account','shortcuts'),'linkbutton'),personalShortcuts.length?append(el('div','editorial-tools'),...personalShortcuts.map(target=>{
+   const entry=pages.find(p=>p[0]===target);
+   return append(button('',()=>go(target),'editorial-tool'),navigationIcon(target),el('h3','',entry[2]),el('p','muted',shortcutDescriptions[target]),el('span','subtle','Åbn →'));
+  })):empty('Ingen genveje valgt. Tilpas dit overblik for at tilføje genveje.'));
   const inspiration=el('div','stack');inspiration.setAttribute('aria-live','polite');
   const personalSection=section('PERSONLIG INSPIRATION','Udvalgt til dig','Et lokalt udvalg fra dit personlige Mambeno-katalog.',button('Tilpas forslag',()=>go('personal-catalog',{recommend:true}),'linkbutton'),inspiration);
   inspiration.append(el('p','muted','Henter personlige forslag…'));
@@ -1132,7 +1133,37 @@ async function go(next,detail){
   const time=v=>new Date(v).toLocaleString('da-DK');
   async function revoke(selector){if(!window.confirm(selector==='others'?'Log ud af alle andre Vores Kok-sessioner?':'Tilbagekald denne Vores Kok-session?'))return;try{await api('/api/account/sessions/'+selector,'DELETE');if(current()){notify('Session tilbagekaldt');refresh();}}catch(e){if(current()){if(e.status===401)welcome(message(e),true);else notify(message(e));}}}
   const profileHero=append(el('section','account-hero'),el('span','account-avatar',String(profile.display_name||'?').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()),append(el('div','stack'),el('p','eyebrow','MIN KONTO · FUNKTION360 ID'),el('h1','',profile.display_name||'Min konto'),el('p','','Din personlige Vores Kok-profil.')),append(el('div','row'),button('Min husstand',()=>go('settings')),button('Mine kogebøger',()=>go('books'))));
-  nodes=[profileHero,card('Profil',form([name.node],async()=>{await api('/api/account','PATCH',{display_name:name.input.value});if(current()){notify('Visningsnavn gemt');refresh();}},'Gem navn'),el('p','subtle','Ændringen gælder kun Vores Kok, ikke din centrale Funktion360 ID-profil.'),el('p','subtle',profile.household_count+' tilknyttede husstande · '+profile.linked_identities+' identitetskoblinger')),card('Integrationer · Mambeno',integration),operatorPanel,card('Aktive sessioner',list(sessions,s=>item(s.is_current?'Denne session':'Anden Vores Kok-session','Oprettet '+time(s.created_at)+' · Udløber '+time(s.expires_at),s.is_current?el('span','pill','Aktuel'):button('Tilbagekald',()=>revoke(s.selector))),'Ingen aktive sessioner.'),sessions.some(s=>!s.is_current)?button('Log ud af alle andre sessioner',()=>revoke('others')):null),card('Funktion360 ID',el('p','','Adgangskode, MFA og central identitet administreres i Funktion360 ID. Dette panel viser kun Vores Kok-sessioner og lokale profiloplysninger.'),el('p','subtle','Der vises ikke enhedstype eller seneste aktivitet, fordi disse oplysninger endnu ikke registreres.'))];
+  let draft=normalizeShortcuts(personalShortcuts);
+  const shortcutRows=el('div','shortcut-rows'),shortcutChoices=el('select'),shortcutStatus=el('p','subtle');
+  shortcutStatus.setAttribute('role','status');
+  shortcutChoices.setAttribute('aria-label','Vælg funktion til genvej');
+  const shortcutAdd=button('Tilføj',()=>{draft=addShortcut(draft,shortcutChoices.value);renderShortcuts();});
+  const shortcutSave=button('Gem genveje',()=>{if(!current())return;personalShortcuts=normalizeShortcuts(draft);renderShortcuts();notify('Genveje gemt for denne session');},'primary');
+  const shortcutReset=button('Gendan standard',()=>{draft=[...defaultShortcuts];renderShortcuts();});
+  const shortcutLabel=id=>pages.find(p=>p[0]===id)?.[2]??id;
+  function renderShortcuts(focusId,focusAction){
+   shortcutRows.replaceChildren(...draft.map((id,index)=>{
+    const up=button('Op',()=>{draft=moveShortcut(draft,id,-1);renderShortcuts(id,'up');});
+    const down=button('Ned',()=>{draft=moveShortcut(draft,id,1);renderShortcuts(id,'down');});
+    const remove=button('Fjern',()=>{draft=removeShortcut(draft,id);renderShortcuts();shortcutAdd.disabled?shortcutSave.focus():shortcutChoices.focus();});
+    for(const [b,action,label] of [[up,'up','Flyt op'],[down,'down','Flyt ned'],[remove,'remove','Fjern']]){b.dataset.shortcutAction=action;b.setAttribute('aria-label',label+': '+shortcutLabel(id));}
+    up.disabled=index===0;down.disabled=index===draft.length-1;
+    const row=append(el('div','shortcut-row'),append(el('div','shortcut-name'),navigationIcon(id),el('strong','',shortcutLabel(id))),append(el('div','shortcut-row-actions'),up,down,remove));row.dataset.shortcutId=id;return row;
+   }));
+   if(!draft.length)shortcutRows.append(empty('Ingen valgte genveje.'));
+   const available=shortcutOptions.filter(id=>!draft.includes(id));
+   const previous=shortcutChoices.value;
+   shortcutChoices.replaceChildren(...available.map(id=>{const o=el('option','',shortcutLabel(id));o.value=id;return o;}));
+   if(available.includes(previous))shortcutChoices.value=previous;
+   shortcutChoices.disabled=shortcutAdd.disabled=draft.length>=maxShortcuts||!available.length;
+   shortcutSave.disabled=JSON.stringify(draft)===JSON.stringify(personalShortcuts);
+   shortcutStatus.textContent=draft.length+' af '+maxShortcuts+' genveje valgt'+(shortcutSave.disabled?' · Ingen ugemte ændringer':' · Ændringer ikke gemt');
+   if(focusId){const row=Array.from(shortcutRows.children).find(n=>n.dataset.shortcutId===focusId);const controls=Array.from(row?.querySelectorAll('button')??[]);(controls.find(b=>b.dataset.shortcutAction===focusAction&&!b.disabled)??controls.find(b=>!b.disabled))?.focus();}
+  }
+  renderShortcuts();
+  const shortcutPanel=card('Mine genveje',el('p','muted','Tilpas dit overblik med op til seks funktioner. Brug Op og Ned for at ændre rækkefølgen.'),shortcutRows,append(el('div','shortcut-add-row'),append(el('label','stack', 'Tilføj funktion'),shortcutChoices),shortcutAdd),shortcutStatus,append(el('div','row'),shortcutSave,shortcutReset,button('Se mit overblik',()=>go('home'))),el('p','subtle','Dine valg gælder kun denne åbne session. De nulstilles ved genindlæsning eller logout og ændrer ikke dine adgangsrettigheder.'));
+  shortcutPanel.id='personal-shortcuts';shortcutPanel.tabIndex=-1;
+  nodes=[profileHero,shortcutPanel,card('Profil',form([name.node],async()=>{await api('/api/account','PATCH',{display_name:name.input.value});if(current()){notify('Visningsnavn gemt');refresh();}},'Gem navn'),el('p','subtle','Ændringen gælder kun Vores Kok, ikke din centrale Funktion360 ID-profil.'),el('p','subtle',profile.household_count+' tilknyttede husstande · '+profile.linked_identities+' identitetskoblinger')),card('Integrationer · Mambeno',integration),operatorPanel,card('Aktive sessioner',list(sessions,s=>item(s.is_current?'Denne session':'Anden Vores Kok-session','Oprettet '+time(s.created_at)+' · Udløber '+time(s.expires_at),s.is_current?el('span','pill','Aktuel'):button('Tilbagekald',()=>revoke(s.selector))),'Ingen aktive sessioner.'),sessions.some(s=>!s.is_current)?button('Log ud af alle andre sessioner',()=>revoke('others')):null),card('Funktion360 ID',el('p','','Adgangskode, MFA og central identitet administreres i Funktion360 ID. Dette panel viser kun Vores Kok-sessioner og lokale profiloplysninger.'),el('p','subtle','Der vises ikke enhedstype eller seneste aktivitet, fordi disse oplysninger endnu ikke registreres.'))];
  }else if(next==='settings'){
   const members=await call('/members');
   const manager=['owner','admin'].includes(h.role);
@@ -1149,11 +1180,12 @@ async function go(next,detail){
   const memberCards=members.map(m=>append(el('article','member-card'),el('span','member-avatar',String(m.display_name||'?').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()),append(el('div','stack'),el('strong','',m.display_name),el('span','pill',roleNames[m.role]||m.role))));
   nodes=[append(el('section','heritage-hero'),el('p','eyebrow','VORES FÆLLES KØKKEN'),el('h1','',h.name),el('p','',members.length+' registrerede medlemmer · Din rolle: '+(roleNames[h.role]||h.role))),card('Medlemmer',memberCards.length?append(el('div','grid member-grid'),...memberCards):empty('Ingen medlemmer.')),invitationPanel,card('Din adgang',el('p','',roleNames[h.role]||h.role),el('p','subtle','Funktion360 ID · Lokal pilot')),card('iOS-simulator',el('p','subtle','Kun til lokal udvikling. Opret en engangskode, og indsæt den i simulatoren inden to minutter.'),button('Opret parringskode',async e=>{const b=e.currentTarget;b.disabled=true;try{const result=await api('/api/mobile/pair','POST',{});if(!current())return;const code=field('Engangskode','text',result.code,{readOnly:true});b.parentElement.querySelector('.pair-code')?.remove();const area=append(el('div','pair-code'),code.node,el('p','subtle','Udløber efter 2 minutter. Del ikke koden.'));b.parentElement.append(area);setTimeout(()=>area.remove(),120000);}catch(e){if(current())notify(e.status===403?'Simulatorpiloten er ikke aktiveret.':message(e));}finally{b.disabled=false;}}))];
  }
- if(current()){root.replaceChildren(...nodes.filter(Boolean));root.classList.add('route-enter');}
+ if(current()){root.replaceChildren(...nodes.filter(Boolean));root.classList.add('route-enter');if(next==='account'&&detail==='shortcuts')document.getElementById('personal-shortcuts')?.focus();}
  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401){welcome(message(e),true);return;}if((e.status===403||e.status===404)&&['catalog-demo','catalog-cook','plan'].includes(next))demoMeals=[];root.replaceChildren(heading('Kunne ikke hente indhold',message(e),button('Prøv igen',refresh)));}
  finally{if(current())root.removeAttribute('aria-busy');}
 }
 async function boot(){
+ personalShortcuts=[...defaultShortcuts];
  try{const rows=await api('/api/households');if(!Array.isArray(rows)||!rows.length){welcome('Din konto har endnu ingen tilknyttet husstand.');return;}demoMeals=[];personalMeals=[];personalWeekOffset=0;personalCollections=emptyPersonalCollections();libraryView=null;homes=rows;home=homes[0];$('house').replaceChildren(...homes.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('role').textContent=roleNames[home.role]||home.role;$('welcome').hidden=true;$('layout').hidden=false;go('home');}
  catch(e){welcome(e.status===401?'Log ind for at åbne familiens køkken.':message(e),e.status===401);}
 }
