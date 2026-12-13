@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="da" data-theme="system">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Vores Kok · Mit køkken</title><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/kitchen.css"><script type="module" src="/assets/kitchen.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Vores Kok · Mit køkken</title><link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg"><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/kitchen.css"><script type="module" src="/assets/kitchen.js"></script></head>
 <body>
 <a class="skip" href="#content">Gå til indhold</a>
 <div id="layout" hidden>
 <header class="app-header">
-<div class="brand-row"><a class="brand" href="/app"><span class="mark" aria-hidden="true">V<span>K</span></span><span>Vores Kok<small>DIT GASTRONOMISKE HJEM</small></span></a>
+<div class="brand-row"><a class="brand" href="/app"><img class="mark vk-brand-mark" src="/assets/brand-mark.svg" width="64" height="64" alt="" aria-hidden="true"><span>Vores Kok<small>DIT GASTRONOMISKE HJEM</small></span></a>
 <div class="header-tools"><button id="global-search" class="secondary search-trigger" type="button" aria-label="Søg i Vores Kok">Søg <kbd>⌘ K</kbd></button><button id="theme" class="secondary" type="button" aria-label="Skift farvetema">Tema: System</button><details class="profile-menu"><summary>Min profil</summary><div class="menu-panel"><label for="house">Husstand</label><select id="house" aria-label="Vælg husstand"></select><span id="role" class="subtle"></span><button id="profile" class="secondary" type="button">Min konto</button><button id="logout" class="secondary" type="button">Log ud</button></div></details></div></div>
 <nav id="nav" class="main-nav" aria-label="Hovedmenu"></nav>
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobilmenu"></nav>
@@ -13,7 +13,7 @@
 <div class="workspace"><header class="topbar"><span id="breadcrumb">Mit køkken</span><span class="local">Vores Kok 2.0 · Lokal staging</span></header>
 <main id="content" tabindex="-1"><div id="view"></div></main></div>
 </div>
-<main id="welcome" class="welcome"><div class="welcome-card"><span class="mark" aria-hidden="true">V<span>K</span></span><p class="eyebrow">VORES KOK 2.0 · LOKAL PILOT</p><h1>Mad, minder<br>og mennesker.</h1><p id="welcome-message">Forbinder til dit køkken...</p><a id="login" class="primary" href="/auth/start" hidden>Log ind med Funktion360 ID</a><button id="retry" class="secondary" hidden>Prøv igen</button></div></main>
+<main id="welcome" class="welcome"><div class="welcome-card"><img class="mark vk-brand-mark" src="/assets/brand-mark.svg" width="64" height="64" alt="" aria-hidden="true"><p class="eyebrow">VORES KOK 2.0 · LOKAL PILOT</p><h1>Mad, minder<br>og mennesker.</h1><p id="welcome-message">Forbinder til dit køkken...</p><a id="login" class="primary" href="/auth/start" hidden>Log ind med Funktion360 ID</a><button id="retry" class="secondary" hidden>Prøv igen</button></div></main>
 <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">Find i Vores Kok</h2><button id="search-close" class="secondary" type="button">Luk</button></div><form id="search-form" class="search-form"><label for="search-query">Opskrift eller funktion</label><div class="search-input-row"><input id="search-query" type="search" maxlength="100" placeholder="Fx pasta, madplan eller kogebøger" autocomplete="off"><button type="submit" class="primary">Søg</button></div></form><p id="search-status" class="subtle" role="status"></p><div id="search-results" class="search-results"></div></dialog>
 <div id="notice" role="status" aria-live="polite" hidden></div>
 </body></html>

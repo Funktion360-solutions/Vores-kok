@@ -2,12 +2,12 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import type {Pool,RowDataPacket} from 'mysql2/promise';
 import {TARGET,targetTables} from './migration-preflight.ts';
-const names=['001_identity_households.sql','002_recipes.sql','003_kitchen.sql','004_commerce.sql','005_sessions.sql','006_collections.sql','007_events.sql'];
+const names=['001_identity_households.sql','002_recipes.sql','003_kitchen.sql','004_commerce.sql','005_sessions.sql','006_collections.sql','007_events.sql','008_account_shortcuts.sql'];
 export function schemaStatements(){
  const statements=names.flatMap(name=>readFileSync(new URL('../drafts/'+name,import.meta.url),'utf8').split('\n').filter(line=>!line.trim().startsWith('--')).join('\n').split(';').map(s=>s.trim()).filter(Boolean));
  const creates=statements.filter(s=>/^CREATE TABLE [a-z_]+ \(/.test(s));
  const tables=creates.map(s=>s.match(/^CREATE TABLE ([a-z_]+) /)![1]);
- if(statements.length!==31||creates.length!==30||targetTables(tables).length!==30||statements.filter(s=>/^INSERT INTO units \(/.test(s)).length!==1)throw Error('unexpected_draft_statements');
+ if(statements.length!==32||creates.length!==30||targetTables(tables).length!==30||statements.filter(s=>/^INSERT INTO units \(/.test(s)).length!==1)throw Error('unexpected_draft_statements');
  return statements;
 }
 export async function installRehearsal(db:Pool,expected:string){

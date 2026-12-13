@@ -9,6 +9,8 @@ on:
       - 'scripts/dev/test-install-combined-catalog.py'
       - 'scripts/dev/install-upgrade-056.py'
       - 'scripts/dev/test-install-upgrade-056.py'
+      - 'scripts/dev/prepare-upgrade-063.py'
+      - 'scripts/dev/test-prepare-upgrade-063.py'
       - 'scripts/dev/verify-catalog-recovery-copy.py'
       - 'scripts/dev/macos-service.ts'
       - 'scripts/dev/server-manager.ts'
@@ -49,6 +51,7 @@ jobs:
           docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/005_sessions.sql
           docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/006_collections.sql
           docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/007_events.sql
+          docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_test < mysql/drafts/008_account_shortcuts.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -65,6 +68,7 @@ jobs:
           bash -n ../../scripts/dev/install-membership-bundle.sh
           python3 ../../scripts/dev/test-install-combined-catalog.py
           python3 ../../scripts/dev/test-install-upgrade-056.py
+          python3 ../../scripts/dev/test-prepare-upgrade-063.py
           python3 -m py_compile ../../scripts/dev/verify-catalog-recovery-copy.py
           npm test
           npm run test:membership
@@ -80,3 +84,10 @@ jobs:
             docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database=vk_voreskok_staging < "$draft"
           done
           node --test migration-rehearsal.integration.test.ts
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture-only -e 'CREATE DATABASE vk_upgrade_voreskok_staging CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE vk_upgrade_restore_voreskok_staging CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          for schema in vk_upgrade_voreskok_staging vk_upgrade_restore_voreskok_staging; do
+            for draft in ../drafts/00[1-7]_*.sql; do
+              docker exec -i -e MYSQL_PWD=fixture-only "$MYSQL_CONTAINER" mysql -uroot --default-character-set=utf8mb4 --database="$schema" < "$draft"
+            done
+          done
+          node --test shortcut-upgrade.integration.test.ts

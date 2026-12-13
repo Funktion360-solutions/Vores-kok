@@ -51,6 +51,9 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.match(await app.text(),/Log ind med Funktion360 ID/);
    const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
    assert.equal((await call('/assets/tokens.css')).status,200);
+   const brand=await call('/assets/brand-mark.svg');assert.equal(brand.status,200);assert.match(brand.headers.get('content-type')??'',/image\/svg\+xml/);const brandSvg=await brand.text();assert.match(brandSvg,/viewBox="0 0 64 64"/);assert.match(brandSvg,/#56663F/);assert.doesNotMatch(brandSvg,/<script|<foreignObject|\shref=|\son\w+=/i);
+   const shortcuts=await call('/assets/shortcut-state.js');assert.equal(shortcuts.status,200);assert.match(shortcuts.headers.get('content-type')??'',/javascript/);assert.match(await shortcuts.text(),/normalizeShortcuts/);
+   const icons=await call('/assets/navigation-icons.js');assert.equal(icons.status,200);assert.match(icons.headers.get('content-type')??'',/javascript/);assert.match(await icons.text(),/navigationIcon/);
    assert.equal((await call('/assets/recipe-editor.js')).status,200);
    const personalCatalogAsset=await call('/assets/personal-catalog-state.js');assert.equal(personalCatalogAsset.status,200);assert.match(personalCatalogAsset.headers.get('content-type')??'',/javascript/);assert.match(await personalCatalogAsset.text(),/personalCatalogQuery/);
    for(const name of ['cook-center.js','cook-state.js','cook-workspace.js','cook-workspace-state.js']){
@@ -66,6 +69,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const headers={cookie:'vk_local_session='+token};
    assert.equal((await call('/api/account')).status,401);
    const account=await call('/api/account?actor=attacker',{headers});assert.equal(account.status,200);assert.equal((await account.json()).data.actor,actor);
+   const shortcutPath='/api/account/shortcuts';
+   assert.equal((await call(shortcutPath)).status,401);
+   assert.equal((await call(shortcutPath+'?actor=forged',{headers})).status,400);
+   const getShortcuts=await call(shortcutPath,{headers});assert.equal(getShortcuts.status,200);assert.equal(getShortcuts.headers.get('cache-control'),'no-store');assert.equal((await getShortcuts.json()).data.action,'shortcuts');
+   const shortcutWrite={method:'PUT',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({shortcuts:['books'],expected:[]})};
+   assert.equal((await call(shortcutPath,shortcutWrite)).status,403);
+   const shortcutSaved=await call(shortcutPath,{...shortcutWrite,headers:{...shortcutWrite.headers,origin:LOCAL_ORIGIN}});assert.equal(shortcutSaved.status,200);assert.equal((await shortcutSaved.json()).data.action,'update-shortcuts');
+   assert.equal((await call(shortcutPath,{method:'DELETE',headers})).status,405);
    const personalCatalogPath='/api/account/integrations/mambeno/catalog';
    assert.equal((await call(personalCatalogPath)).status,401);
    const pCatalog=await call(personalCatalogPath+'?q=demo',{headers});assert.equal(pCatalog.status,200);assert.equal(pCatalog.headers.get('cache-control'),'no-store');assert.deepEqual((await pCatalog.json()).data,{actor,q:'demo',valid:true});

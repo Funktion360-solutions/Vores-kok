@@ -77,10 +77,17 @@ export const captureStaging=(db:Pool,name:string)=>capture(db,name);
 export function summary(s:Snapshot){return {format:s.format,captured_at:s.captured_at,table_count:s.tables.length,row_count:s.tables.reduce((n,t)=>n+t.rows.length,0),excluded:s.excluded,content_sha256:digest(s),media_metadata_rows:s.tables.find(t=>t.name==='recipe_media')!.rows.length};}
 /** CI only: isolated fixture database already provisioned with the six schema drafts. No user-facing restore command. */
 export async function rehearseFixture(source:Pool,target:Pool){
+ return restoreFixture(source,target,'vk_test','vk_restore_test');
+}
+/** CI only: both names fixed, separately provisioned disposable schemas. */
+export async function rehearseShortcutUpgradeFixture(source:Pool,target:Pool){
+ return restoreFixture(source,target,'vk_upgrade_voreskok_staging','vk_upgrade_restore_voreskok_staging');
+}
+async function restoreFixture(source:Pool,target:Pool,sourceName:string,targetName:string){
  if(process.env.CI!=='true')throw Error('ci_only');
- const s=await capture(source,'vk_test',true),conn=await target.getConnection();
+ const s=await capture(source,sourceName,true),conn=await target.getConnection();
  try{
-  const available=await checkSchema(conn,'vk_restore_test');
+  const available=await checkSchema(conn,targetName);
   if(available.length!==s.tables.length+EXCLUDED.length)throw Error('restore_schema_mismatch');await conn.beginTransaction();
   for(const name of available){if(name==='units')continue;const [r]=await conn.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM '+ident(name));if(Number(r[0].n)!==0)throw Error('restore_target_not_empty');}
   for(const t of s.tables){

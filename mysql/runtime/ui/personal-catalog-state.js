@@ -294,3 +294,33 @@ export function personalWorkspaceSnapshot(v){
  if(!exactFields(v,['format','version','workspace'])||v.format!=='vk-personal-workspace-v1'||!Number.isSafeInteger(v.version)||v.version<0)invalid();
  return {format:v.format,version:v.version,workspace:validatePersonalWorkspace(v.workspace)};
 }
+
+// Display-only recipe facts; absent durations stay unknown, never fabricated.
+export function personalRecipeFacts(detail){
+ const r=personalCatalogDetail(detail,detail?.key);
+ const valid=n=>Number.isInteger(n)&&n>=0;
+ return [
+  {label:'Originale portioner',value:Number.isInteger(r.servings)&&r.servings>0?r.servings:null,unit:'portioner'},
+  {label:'Køkkentid',value:valid(r.timing.first_minutes)?r.timing.first_minutes:null,unit:'min.'},
+  {label:'Ventetid',value:valid(r.timing.second_minutes)?r.timing.second_minutes:null,unit:'min.'},
+  {label:'Samlet tid',value:valid(r.timing.total_minutes)?r.timing.total_minutes:null,unit:'min.'}
+ ];
+}
+export function personalPortionInput(value){
+ if(typeof value!=='string'||!/^\d{1,4}$/.test(value))return null;
+ const n=Number(value);return n>=1&&n<=1000?n:null;
+}
+
+// Display-only summary of already authorized weekly references; never recover hidden titles.
+export function personalWeekSummary(planned){
+ if(!Array.isArray(planned))invalid();
+ const ready=planned.filter(e=>e.status==='ready');
+ return {total:planned.length,ready:ready.length,unavailable:planned.length-ready.length,portions:ready.reduce((sum,e)=>sum+targetServings(e.servings),0),days:new Set(ready.map(e=>mealDate(e.date))).size};
+}
+// A week must fit entirely inside the personal meal date domain.
+export function personalWeekStart(value){
+ const d=new Date(mealDate(value)+'T00:00:00Z');
+ d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+ const end=new Date(d);end.setUTCDate(end.getUTCDate()+6);
+ return {from:mealDate(d.toISOString().slice(0,10)),to:mealDate(end.toISOString().slice(0,10))};
+}

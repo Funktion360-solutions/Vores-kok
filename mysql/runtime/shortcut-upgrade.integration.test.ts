@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import mysql from 'mysql2/promise';
+import {readFileSync} from 'node:fs';
+import {captureStaging,rehearseShortcutUpgradeFixture,encryptSnapshot,decryptSnapshot} from './backup.ts';
+test('008 preserves pre-upgrade rows and restores ordered and empty preferences in matching schemas',async()=>{
+ assert.equal(process.env.CI,'true');assert.ok(process.env.VK_TEST_CA);
+ const port=Number(process.env.VK_TEST_PORT);assert.ok(Number.isInteger(port)&&port>0&&port<65536);
+ const options={host:'127.0.0.1',port,user:'root',password:'fixture-only',dateStrings:true,connectionLimit:1,ssl:{ca:readFileSync(process.env.VK_TEST_CA),rejectUnauthorized:true,verifyIdentity:false,minVersion:'TLSv1.2'}};
+ const name='vk_upgrade_voreskok_staging',restore='vk_upgrade_restore_voreskok_staging';
+ const source=mysql.createPool({...options,database:name}),target=mysql.createPool({...options,database:restore});
+ const a='00000000-0000-4000-8000-000000000001',b='00000000-0000-4000-8000-000000000002',c='00000000-0000-4000-8000-000000000003';
+ const pass='synthetic-fixture-only-backup';
+ try{
+  await source.execute("INSERT INTO profiles(id,display_name,created_at,updated_at) VALUES (?,'Fixture A',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)),(?,'Fixture B',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)),(?,'Fixture C',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",[a,b,c]);
+  const before=await captureStaging(source,name);
+  assert.deepEqual(decryptSnapshot(encryptSnapshot(before,pass),pass),before);
+  assert.equal((await rehearseShortcutUpgradeFixture(source,target)).table_count,27);
+  const ddl=readFileSync(new URL('../drafts/008_account_shortcuts.sql',import.meta.url),'utf8').split('\n').filter(l=>!l.trim().startsWith('--')).join('\n').trim().replace(/;$/,'');
+  await source.query(ddl);
+  const after=await captureStaging(source,name);
+  const profiles=after.tables.find(t=>t.name==='profiles')!;
+  const old=before.tables.find(t=>t.name==='profiles')!;
+  assert.equal(profiles.columns.at(-1)?.name,'kitchen_shortcuts');
+  assert.deepEqual(profiles.columns.slice(0,-1),old.columns);
+  assert.deepEqual(profiles.rows.map(r=>r.slice(0,-1)),old.rows);
+  assert.ok(profiles.rows.every(r=>r.at(-1)===null));
+  assert.deepEqual(after.tables.filter(t=>t.name!=='profiles'),before.tables.filter(t=>t.name!=='profiles'));
+  await assert.rejects(rehearseShortcutUpgradeFixture(source,target),/schema_mismatch/);
+  await target.query(ddl);
+  await source.execute('UPDATE profiles SET kitchen_shortcuts=? WHERE id=?',[JSON.stringify(['books','plan']),a]);
+  await source.execute('UPDATE profiles SET kitchen_shortcuts=? WHERE id=?',['[]',b]);
+  await assert.rejects(source.execute('UPDATE profiles SET kitchen_shortcuts=? WHERE id=?',['{}',c]));
+  await assert.rejects(source.execute('UPDATE profiles SET kitchen_shortcuts=? WHERE id=?',['[1,2,3,4,5,6,7]',c]));
+  const saved=await captureStaging(source,name);
+  assert.deepEqual(decryptSnapshot(encryptSnapshot(saved,pass),pass),saved);
+  const values=saved.tables.find(t=>t.name==='profiles')!.rows.map(r=>r.at(-1)===null?null:JSON.parse(r.at(-1)!));
+  assert.deepEqual(values,[['books','plan'],[],null]);
+  assert.equal((await rehearseShortcutUpgradeFixture(source,target)).table_count,27);
+  const [rows]=await target.query('SELECT COUNT(*) AS n FROM profiles');
+  assert.equal(Number((rows as {n:number}[])[0].n),0);
+ }finally{await source.end();await target.end();}
+});
