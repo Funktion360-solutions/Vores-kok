@@ -342,3 +342,7 @@ Prior 1e7d132 and 23ee38c MySQL workflows 49158258768 and 49158450616 passed; ge
 ## 2026-12-13 — 0.6.2.10 cookbook and heritage presentation
 
 At inspection 1e7d132 passed CI 49158258781 and MySQL 49158258768; 23ee38c passed MySQL 49158450616, general CI pending; 829d559 workflows pending. Redesign saved cookbook shelf, favorites detail, collection creation, heritage hero and person cards with initials; preserve existing private collection and household media boundaries. No new sharing, data writes beyond existing creation, or external images. New exact-head CI and browser checks pending. Next remaining kitchen views and personal shortcuts. 0.7.5.0 gate unchanged.
+
+## 2026-12-13 — 0.6.2.11 kitchen utilities, first increment
+
+At inspection 23ee38c passed both CI and MySQL; 829d559 passed MySQL, CI pending; 46eabcc workflows pending. Redesign pantry with local search and date filtering, registered offer cards and kitchen assistant composer with example prompts and result cards. Existing API/auth and local-only assistant preserved. No new backend, live offer feeds, or data persistence. Next media, economy, events and profile; exact-head tests and browser acceptance pending. Owner gate unchanged.

@@ -28,3 +28,6 @@ Dedicated full-screen work surface with branded header, explicit step marker, pr
 
 ## Cookbook and heritage design, 0.6.2.10
 Private saved cookbook shelf with typographic covers, separate favorites view, recipe cards and existing collection creation. Separate personal Mambeno collections remain authorization-bound. Family heritage uses registered people, initials (not invented portraits), existing biographies and private media navigation. No new sharing or database changes. Browser verification pending.
+
+## Kitchen utilities, 0.6.2.11 (first increment)
+Pantry searchable location cards and date filters for loaded rows, registered offer cards, and local assistant composer with prompt shortcuts. Existing authorized endpoints and write boundaries retained; no live prices, external AI or food safety inference. Browser validation pending.
