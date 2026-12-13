@@ -240,7 +240,7 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
  .mobile-nav{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
  .mobile-nav>.nav-link,.mobile-nav>.nav-group>summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;border-radius:10px;border-bottom:0}
  .mobile-nav>.nav-group>summary::after{display:none}
- .mobile-nav-icon{font:1.35rem/1.1 system-ui,sans-serif}
+ .mobile-nav .navigation-icon{width:24px;height:24px}
  .mobile-nav-label{font-size:.72rem;line-height:1.15;overflow-wrap:anywhere}
  .mobile-nav>.nav-link[aria-current=page],.mobile-nav>.nav-group>summary.nav-active{background:var(--vk-sage-soft);color:var(--vk-sage)}
  .mobile-nav .menu-panel{bottom:calc(100% + 8px);right:0;max-height:min(65dvh,520px);overscroll-behavior:contain}
@@ -533,3 +533,9 @@ textarea { min-height: 112px; }
 .personal-day-title time { font: inherit; font-size: .75em; text-transform: none; }
 .personal-week-controls button { min-height: 44px; }
 @media (max-width: 900px) { .personal-week-grid { grid-template-columns: 1fr; } }
+
+/* Local navigation icon system: keep visible text and inherit active/disabled colors. */
+.navigation-icon{display:inline-block;width:20px;height:20px;flex:none;vertical-align:middle;pointer-events:none}
+.nav-link .nav-label{min-width:0}
+.menu-panel .nav-link{display:flex;align-items:center;gap:10px}
+.mobile-nav .menu-panel .navigation-icon{width:20px;height:20px}

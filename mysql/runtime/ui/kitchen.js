@@ -7,6 +7,7 @@ import {eventEditor} from './event-editor.js';
 import {mountWorkspace} from './cook-workspace.js';
 import {mountRecipeEditor} from './recipe-editor.js';
 import {mountCooking} from './cook-center.js';
+import {navigationIcon} from './navigation-icons.js';
 // Local pilot. DOM text nodes only; no HTML interpolation or browser-stored credentials.
 const $=id=>document.getElementById(id);
 const el=(tag,cls='',value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
@@ -26,7 +27,7 @@ let editorDirty=false,demoMeals=[],personalMeals=[],personalWeekOffset=0,library
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
-const pages=[['home','◫','Overblik'],['recipes','▤','Opskrifter'],['workspace','◷','Cooking Center'],['events','◇','Arrangementer'],['plan','▦','Madplan'],['shopping','✓','Indkøb'],['offers','%','Tilbud'],['pantry','▧','Køkkenlager'],['books','♡','Mine kogebøger'],['heritage','◇','Madarv'],['media','▧','Mediebibliotek'],['economy','kr','Madøkonomi'],['assistant','✳','Køkkenassistent'],['homey','⌂','Homey'],['settings','⚙','Husstand'],['account','○','Min konto']];
+const pages=[['home','home','Overblik'],['recipes','recipes','Opskrifter'],['workspace','workspace','Cooking Center'],['events','events','Arrangementer'],['plan','plan','Madplan'],['shopping','shopping','Indkøb'],['offers','offers','Tilbud'],['pantry','pantry','Køkkenlager'],['books','books','Mine kogebøger'],['heritage','heritage','Madarv'],['media','media','Mediebibliotek'],['economy','economy','Madøkonomi'],['assistant','assistant','Køkkenassistent'],['homey','homey','Homey'],['settings','settings','Husstand'],['account','account','Min konto']];
 const path=(h,s)=>'/api/households/'+encodeURIComponent(h)+s;
 class ApiError extends Error{constructor(status,code){super(code);this.status=status;}}
 async function api(url,method='GET',data,signal){
@@ -48,16 +49,16 @@ const navGroups=[['Overblik',['home']],['Opskrifter',['recipes','books','heritag
 function navLink(id,mobile=false){
  const entry=pages.find(p=>p[0]===id);if(!entry)return null;
  const b=button(entry[2],()=>{closeMenus();go(id);},'nav-link');
- if(mobile){b.replaceChildren(el('span','mobile-nav-icon',entry[1]),el('span','mobile-nav-label',entry[2]));b.firstElementChild.setAttribute('aria-hidden','true');}
+ b.replaceChildren(navigationIcon(entry[1]),el('span',mobile?'mobile-nav-label':'nav-label',entry[2]));
  if(id===page)b.setAttribute('aria-current','page');return b;
 }
 function closeMenus(except){for(const d of document.querySelectorAll('.app-header details[open]'))if(d!==except)d.open=false;}
 function navGroup(label,ids,mobile=false){
- if(ids.length===1)return navLink(ids[0]);
+ if(ids.length===1)return navLink(ids[0],mobile);
  const d=el('details','nav-group'),summary=el('summary','',label);
- if(mobile){summary.replaceChildren(el('span','mobile-nav-icon','···'),el('span','mobile-nav-label',label));summary.firstElementChild.setAttribute('aria-hidden','true');}
+ if(mobile){summary.replaceChildren(navigationIcon('more'),el('span','mobile-nav-label',label));}
  if(ids.includes(page))summary.classList.add('nav-active');
- const panel=append(el('div','menu-panel'),...ids.map(navLink));
+ const panel=append(el('div','menu-panel'),...ids.map(id=>navLink(id)));
  d.addEventListener('toggle',()=>{if(d.open)closeMenus(d);});
  return append(d,summary,panel);
 }
