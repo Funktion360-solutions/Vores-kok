@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -105,4 +105,35 @@ test('private shopping never includes changed or absent recipes and handles opti
  const changed=preview(new Map([[r.key,{...r,source_modified_at:'2026-01-02T00:00:00Z'}]]));assert.equal(changed.items.length,0);assert.equal(changed.unavailable[0].reason,'changed');
  const valid=preview(new Map([[r.key,r]]));assert.equal(valid.items.length,0);assert.equal(valid.optional_skipped,1);assert.equal(valid.manual.length,1);
  assert.equal(preview(new Map([[r.key,r]]),true).items.length,1);
+});
+
+test('personal collections keep only references; creation, favorite toggle, idempotent book add and removal',()=>{
+ const id='00000000-0000-4000-8000-000000000001',original=emptyPersonalCollections();
+ const a=createPersonalBook(original,id,' Testbog '),b=togglePersonalFavorite(a,detail),c=addPersonalBookRecipe(b,id,detail);
+ assert.deepEqual(c,{favorites:[detail.key],books:[{id,name:'Testbog',keys:[detail.key]}]});
+ assert.deepEqual(original,emptyPersonalCollections());assert.equal(addPersonalBookRecipe(c,id,detail),c);
+ assert.deepEqual(togglePersonalFavorite(c,detail).favorites,[]);
+ assert.deepEqual(removePersonalReference(c,id,detail.key).books[0].keys,[]);
+ assert.deepEqual(removePersonalBook(c,id).books,[]);
+ assert.throws(()=>createPersonalBook(c,'00000000-0000-4000-8000-000000000002','testbog'));
+ assert.throws(()=>togglePersonalFavorite(c,{...detail,source:'fixture'}));
+});
+test('collection projections never expose unavailable title; page only rehydrates supplied fresh details',()=>{
+ const result=personalCollectionPage([detail.key,'mambeno:2'],1,new Map([[detail.key,detail]]));
+ assert.equal(result.items[0].title,detail.title);assert.equal(result.items[1].title,null);assert.equal(result.items[1].status,'unavailable');
+ assert.throws(()=>personalCollectionPage([detail.key,detail.key],1,new Map()));
+ assert.throws(()=>personalCollectionPage([detail.key],2,new Map()));
+});
+test('local recommendations favor matching portions and favorites, exclude planned recipes and unknown or excessive time',()=>{
+ const candidates=[
+  {...recipe,key:'mambeno:1',servings:4,timing:{semantics:'kitchen_and_waiting',total_minutes:20}},
+  {...recipe,key:'mambeno:2',servings:2,timing:{semantics:'kitchen_and_waiting',total_minutes:25}},
+  {...recipe,key:'mambeno:3',servings:4,timing:{semantics:'kitchen_and_waiting',total_minutes:80}},
+  {...recipe,key:'mambeno:4',servings:4,timing:{semantics:'kitchen_and_waiting',total_minutes:null}}
+ ];
+ const report=rankPersonalRecommendations(candidates,{maxMinutes:30,servings:4,favoriteKeys:['mambeno:2']});
+ assert.deepEqual(report.map(r=>r.key),['mambeno:2','mambeno:1']);
+ assert.deepEqual(rankPersonalRecommendations(candidates,{maxMinutes:30,excludeKeys:['mambeno:1']}).map(r=>r.key),['mambeno:2']);
+ assert.throws(()=>rankPersonalRecommendations(Array(37).fill(candidates[0])));
+ assert.throws(()=>rankPersonalRecommendations([{...candidates[0],key:'fixture:1'}]));
 });

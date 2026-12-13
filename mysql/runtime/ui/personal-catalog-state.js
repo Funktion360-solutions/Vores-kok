@@ -163,3 +163,59 @@ export function personalShoppingPreview(entries,from,to,details,includeOptional=
  }
  return {items:[...items.values()].map(i=>({id:i.id,name:i.name,unit:i.unit,quantity:displayAmount(i.amount),meal_count:i.mealIds.size,upper_bound:i.range})).sort((a,b)=>a.name.localeCompare(b.name,'da-DK')||a.unit.localeCompare(b.unit)),manual,unavailable,meal_count:planned.length,calculated_meals:calculated,optional_skipped:optionalSkipped,complete:manual.length===0&&unavailable.length===0};
 }
+
+
+// Private reference collections. No title, ingredients or provider content stored in the collection.
+export const emptyPersonalCollections=()=>({favorites:[],books:[]});
+function bookName(v){
+ if(typeof v!=='string'||!v.trim()||[...v.trim()].length>80||/[\u0000-\u001f\u007f]/.test(v))invalid();return v.trim().normalize('NFC');
+}
+function bookId(v){if(typeof v!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v))invalid();return v;}
+export function createPersonalBook(state,id,name){
+ bookId(id);name=bookName(name);
+ if(state.books.length>=20||state.books.some(b=>b.id===id||b.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK')))throw Error('personal_book_limit_or_duplicate');
+ return {...state,books:[...state.books,{id,name,keys:[]}]};
+}
+export function removePersonalBook(state,id){bookId(id);return {...state,books:state.books.filter(b=>b.id!==id)};}
+export function togglePersonalFavorite(state,detail){
+ const r=personalCatalogDetail(detail,detail?.key);
+ if(state.favorites.includes(r.key))return {...state,favorites:state.favorites.filter(k=>k!==r.key)};
+ if(state.favorites.length>=200)throw Error('personal_favorite_limit');
+ return {...state,favorites:[...state.favorites,r.key]};
+}
+export function addPersonalBookRecipe(state,id,detail){
+ bookId(id);const r=personalCatalogDetail(detail,detail?.key),book=state.books.find(b=>b.id===id);
+ if(!book)invalid();if(book.keys.includes(r.key))return state;
+ if(book.keys.length>=100)throw Error('personal_book_limit');
+ return {...state,books:state.books.map(b=>b.id===id?{...b,keys:[...b.keys,r.key]}:b)};
+}
+export function removePersonalReference(state,id,recipeKey){
+ if(!key(recipeKey))invalid();
+ if(id===null)return {...state,favorites:state.favorites.filter(k=>k!==recipeKey)};
+ bookId(id);return {...state,books:state.books.map(b=>b.id===id?{...b,keys:b.keys.filter(k=>k!==recipeKey)}:b)};
+}
+export function personalCollectionPage(keys,page,details){
+ if(!Array.isArray(keys)||keys.length>200||new Set(keys).size!==keys.length||keys.some(k=>!key(k))||!Number.isInteger(page)||page<1||page>Math.max(1,Math.ceil(keys.length/12)))invalid();
+ return {page,pages:Math.max(1,Math.ceil(keys.length/12)),total:keys.length,items:keys.slice((page-1)*12,page*12).map(k=>{
+  try{const r=personalCatalogDetail(details.get(k),k);return {key:k,title:r.title,servings:r.servings,total_minutes:r.timing.total_minutes,status:'ready'};}
+  catch{return {key:k,title:null,servings:null,total_minutes:null,status:'unavailable'};}
+ })};
+}
+
+// Deterministic local recommendation ranking of an explicitly bounded search result set.
+// This is not a generative AI model and never sends content to an AI service.
+export function rankPersonalRecommendations(candidates,{maxMinutes=null,servings=4,excludeKeys=[],favoriteKeys=[]}={}){
+ targetServings(servings);
+ if(maxMinutes!==null&&(!Number.isInteger(maxMinutes)||maxMinutes<1||maxMinutes>40320)||!Array.isArray(candidates)||candidates.length>36||![excludeKeys,favoriteKeys].every(a=>Array.isArray(a)&&a.length<=200&&a.every(key)))invalid();
+ const seen=new Set(),exclude=new Set(excludeKeys),favorites=new Set(favoriteKeys),rows=[];
+ for(const raw of candidates){
+  const r=recipe(raw);if(seen.has(r.key))continue;seen.add(r.key);
+  const t=r.timing.total_minutes;
+  if(exclude.has(r.key)||maxMinutes!==null&&(!Number.isInteger(t)||t<0||t>maxMinutes))continue;
+  const same=r.servings===servings,known=Number.isInteger(r.servings)&&r.servings>0&&r.servings<=1000;
+  let score=(favorites.has(r.key)?30:0)+(same?20:known?10:0);
+  if(Number.isInteger(t)&&t>=0)score+=Math.max(0,20-Math.floor(t/5));
+  rows.push({key:r.key,title:r.title,servings:r.servings,total_minutes:t,score,reasons:[favorites.has(r.key)?'Din favorit':null,same?'Passer til portionsvalget':known?'Kendt portionsgrundlag':null,Number.isInteger(t)&&t>=0?t+' min. i alt':null].filter(Boolean)});
+ }
+ return rows.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title,'da-DK')||a.key.localeCompare(b.key)).slice(0,12);
+}

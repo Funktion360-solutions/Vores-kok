@@ -13,14 +13,18 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.5.1 | Mambeno meal planning | First private session-only reference and portion preview implemented; CI/local browser pending; durable private planning not yet implemented |
 | 0.5.2 | Mambeno Cooking Center | Personal recipe detail, timers and portion flow implemented; CI/browser pending |
 | 0.5.3 | Mambeno shopping calculations | Personal weekly preview implemented; CI/browser pending; no persistent shared list |
-| 0.5.4 | Private Mambeno favorites and cookbooks | Planned; personal references and current grant checks |
-| 0.5.5 | AI recipe recommendations | Planned; no external provider content transfer without separate authorization |
+| 0.5.4 | Private Mambeno favorites and cookbooks | Session-only personal reference collections implemented; CI/browser and durable storage pending |
+| 0.5.5 | AI recipe recommendations | Local rule-based recommendations implemented; generative AI not connected; CI/browser pending |
 | 0.5.6 | Unified recipe library | Initial shared search and source tabs implemented early; grouped results, personal access and separate pagination; CI and browser acceptance pending |
 | 0.6.0 | AkselsMad integration | HOLD: do not start without new owner direction |
 | 0.7.0 | Shopping Center expansion | Merge, units, costs, budget, offers, mobile shopping, history, receipts, pantry and replenishment |
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.5.4 / 0.5.5 — personal collections and local recommendations, 2026-12-13
+
+2026-12-13: 552c4ee MySQL PR workflow 49144799048 passed 12 installer, 218 runtime, 98 membership and 5 integration test executions (333, overlapping suites). Implement 0.5.4 personal Mambeno favorites and named cookbooks as transient references only, fresh detail retrieval by page, explicit removal, limits and duplicate prevention; navigation from shared library and detail. Implement 0.5.5 initial local deterministic recommendations from up to 36 authorized search matches, time/portion filters, favorites and already planned exclusion; no generative AI or external transfer. Fix shopping optional node rendering. Three new synthetic tests pending. No new schema or content persistence, no Mac deployment or authenticated browser test. Durable private storage, generative AI scope approval, final integrated catalog polish and combined deployment remain. AkselsMad 0.6.0 HOLD until explicit owner direction; no AkselsMad work.
 
 ## 0.5.2 / 0.5.3 — private cooking and shopping, 2026-12-13
 
