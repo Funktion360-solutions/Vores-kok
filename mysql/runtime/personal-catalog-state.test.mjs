@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationReferences,personalRecommendationModes} from './ui/personal-catalog-state.js';
+import {personalRecipeFacts,personalPortionInput,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationReferences,personalRecommendationModes} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -207,4 +207,16 @@ test('collection recommendations deduplicate and bound personal references and r
  const ranked=rankPersonalRecommendations(rows,{mode:'collections',collectionKeys:keys,excludeKeys:['mambeno:1']});
  assert.deepEqual(ranked.map(x=>x.key),['mambeno:2']);
  assert.ok(ranked[0].reasons.includes('Fra dine samlinger'));
+});
+
+
+test('personal recipe facts keep zero and unknown durations distinct',()=>{
+ const facts=personalRecipeFacts({...detail,timing:{semantics:'kitchen_and_waiting',first_minutes:0,second_minutes:null,total_minutes:25}});
+ assert.deepEqual(facts.map(f=>f.value),[2,0,null,25]);
+ assert.equal(personalRecipeFacts({...detail,servings:null})[0].value,null);
+ assert.throws(()=>personalRecipeFacts({...detail,source:'fixture'}));
+});
+test('personal portion input rejects empty, fractional, exponential and out-of-range values',()=>{
+ for(const value of ['', '0','1001','1.5','2e2','-1',' 4 ',null])assert.equal(personalPortionInput(value),null);
+ for(const value of ['1','4','1000'])assert.equal(personalPortionInput(value),Number(value));
 });

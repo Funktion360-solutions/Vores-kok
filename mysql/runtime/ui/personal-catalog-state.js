@@ -294,3 +294,19 @@ export function personalWorkspaceSnapshot(v){
  if(!exactFields(v,['format','version','workspace'])||v.format!=='vk-personal-workspace-v1'||!Number.isSafeInteger(v.version)||v.version<0)invalid();
  return {format:v.format,version:v.version,workspace:validatePersonalWorkspace(v.workspace)};
 }
+
+// Display-only recipe facts; absent durations stay unknown, never fabricated.
+export function personalRecipeFacts(detail){
+ const r=personalCatalogDetail(detail,detail?.key);
+ const valid=n=>Number.isInteger(n)&&n>=0;
+ return [
+  {label:'Originale portioner',value:Number.isInteger(r.servings)&&r.servings>0?r.servings:null,unit:'portioner'},
+  {label:'Køkkentid',value:valid(r.timing.first_minutes)?r.timing.first_minutes:null,unit:'min.'},
+  {label:'Ventetid',value:valid(r.timing.second_minutes)?r.timing.second_minutes:null,unit:'min.'},
+  {label:'Samlet tid',value:valid(r.timing.total_minutes)?r.timing.total_minutes:null,unit:'min.'}
+ ];
+}
+export function personalPortionInput(value){
+ if(typeof value!=='string'||!/^\d{1,4}$/.test(value))return null;
+ const n=Number(value);return n>=1&&n<=1000?n:null;
+}
