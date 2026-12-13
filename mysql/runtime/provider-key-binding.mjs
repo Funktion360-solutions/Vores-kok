@@ -52,6 +52,19 @@ export function openKeyBindings(directory,{initialize=false,now=Date.now}={}){
   });
  }
  function hold(operation){return tx(()=>{const r=row(operation),at=time();if(!r||!['reserved','recorded'].includes(r.state))fail('invalid_binding_state');db.prepare("UPDATE binding SET state='uncertain',changed_at=? WHERE operation=?").run(at,operation);event(operation,'hold',at);return {...row(operation)};});}
+ // Trusted receipt recovery only. Record a known ID without granting access when the review
+ // changed or storage failed. Unknown/missing receipts remain unresolved; never guess an ID.
+ function holdReceipt(operation,receipt){
+  if(!receipt||typeof receipt!=='object'||Array.isArray(receipt)||Object.keys(receipt).length!==3||!['installation','key_id','expires_at'].every(k=>Object.hasOwn(receipt,k)))fail('invalid_receipt');
+  id(receipt.installation);keyId(receipt.key_id);stamp(receipt.expires_at);
+  return tx(()=>{const r=row(operation),at=time();
+   if(!r||!['reserved','recorded','uncertain'].includes(r.state)||r.installation!==receipt.installation||r.expires_at!==receipt.expires_at||r.key_id!==null&&r.key_id!==receipt.key_id)fail('receipt_requires_reconciliation');
+   if(db.prepare('SELECT operation FROM binding WHERE installation=? AND key_id=? AND operation<>?').get(r.installation,receipt.key_id,operation))fail('key_already_recorded');
+   if(r.state==='uncertain'&&r.key_id===receipt.key_id)return {...r};
+   db.prepare("UPDATE binding SET state='uncertain',key_id=?,changed_at=? WHERE operation=?").run(receipt.key_id,at,operation);
+   event(operation,'hold_receipt',at);return {...row(operation)};
+  });
+ }
  // Only records an inactive observation; does not revoke a remote key. Unknown IDs cannot be retired.
  function retire(operation,observation){return tx(()=>{const r=row(operation),at=time();if(!r||!['recorded','uncertain'].includes(r.state)||r.key_id===null)fail('invalid_binding_state');
   if(!observation||Object.keys(observation).length!==3||observation.installation!==r.installation||observation.key_id!==r.key_id||observation.is_active!==false)fail('inactive_observation_required');
@@ -59,7 +72,7 @@ export function openKeyBindings(directory,{initialize=false,now=Date.now}={}){
  });}
  function status(actor){const r=current(actor);return r?{...r}:null;}
  function audit(operation){id(operation);return db.prepare('SELECT action,at FROM binding_event WHERE operation=? ORDER BY seq DESC LIMIT 50').all(operation).map(r=>({...r}));}
- return {reserve,recordReceipt,hold,retire,status,audit,close:()=>db.close()};
+ return {reserve,recordReceipt,hold,holdReceipt,retire,status,audit,close:()=>db.close()};
 }
 // Even a matching receipt and inventory do not prove entitlement or possession of a credential.
 export function reconcileBinding(actor,installation,binding,review,inventory,now=Date.now()){
