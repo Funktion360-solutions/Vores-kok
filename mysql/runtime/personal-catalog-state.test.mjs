@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -25,4 +25,36 @@ test('category counts and parent identifiers validated; unavailable state is dis
  assert.deepEqual(personalCatalogCategories([{id:1,name:'Test',recipe_count:2,parent_id:null},{id:2,name:'Underkategori',recipe_count:1,parent_id:1}]),[{id:'1',label:'Test (2)',parent:null},{id:'2',label:'Underkategori (1)',parent:'1'}]);
  assert.throws(()=>personalCatalogCategories([{id:1,name:'Test',recipe_count:-1,parent_id:null}]),/invalid_personal_catalog/);
  assert.match(personalCatalogError(403),/ikke aktiveret/);assert.match(personalCatalogError(503),/utilgængeligt/);
+});
+
+const detail={...recipe,format:'vk-common-recipe-v1',source:'mambeno',source_modified_at:'2026-01-01T12:00:00.000Z',servings:2,categories:[],steps:[],ingredients:[{name:'Fixture',position:0,quantity:'100.0000',quantity_max:null,unit:'g',unit_code:'g',linked_recipe_key:null,is_scalable:true},{name:'Manual',position:1,quantity:null,quantity_max:null,unit:null,unit_code:null,linked_recipe_key:null,is_scalable:false},{name:'Linked',position:2,quantity:'1.0000',quantity_max:null,unit:'g',unit_code:'g',linked_recipe_key:'mambeno:2',is_scalable:false}]};
+test('personal plan keeps only references and portions; refuses duplicate and invalid sources',()=>{
+ const rows=addPersonalMeal([],detail,'2026-12-14','dinner',4);
+ assert.deepEqual(rows,[{id:'2026-12-14|dinner|mambeno:1',date:'2026-12-14',slot:'dinner',key:'mambeno:1',revision:detail.source_modified_at,servings:4}]);
+ assert.throws(()=>addPersonalMeal(rows,detail,'2026-12-14','dinner',4),/duplicate/);
+ for(const args of [[detail,'2026-02-30','dinner',4],[detail,'2026-12-14','bad',4],[detail,'2026-12-14','dinner',0],[{...detail,source:'fixture'},'2026-12-14','dinner',4],[{...detail,servings:null},'2026-12-14','dinner',4]])assert.throws(()=>addPersonalMeal([],...args));
+ assert.deepEqual(removePersonalMeal(rows,rows[0].id),[]);
+});
+test('weekly plan requires a fresh detail and hides title on unavailable or changed revision',()=>{
+ const rows=addPersonalMeal([],detail,'2026-12-14','dinner',4),week=map=>personalWeek(rows,'2026-12-14','2026-12-20',map);
+ assert.equal(week(new Map([[detail.key,detail]]))[0].title,detail.title);
+ assert.equal(week(new Map())[0].title,null);
+ const changed=week(new Map([[detail.key,{...detail,source_modified_at:'2026-01-02T12:00:00Z'}]]))[0];
+ assert.equal(changed.status,'changed');assert.equal(changed.title,null);
+ assert.throws(()=>personalWeek(rows,'2026-12-15','2026-12-21',new Map()));
+});
+test('portion preview scales from original quantities and preserves manual and linked items',()=>{
+ const p=personalPortions(detail,4);
+ assert.equal(p[0].quantity,'200.0000');assert.equal(p[0].status,'scaled');
+ assert.equal(p[1].status,'manual_review');assert.equal(p[2].status,'manual_review');
+ assert.equal(detail.ingredients[0].quantity,'100.0000');
+ assert.equal(personalPortions(detail,1)[0].quantity,'50.0000');
+ assert.throws(()=>personalPortions({...detail,servings:null},4));
+ assert.throws(()=>personalPortions(detail,1001));
+});
+test('portion preview retains fixed amounts and ranges; does not invent underflow',()=>{
+ const row={...detail.ingredients[0],quantity:'0.0001',quantity_max:'0.0002'};
+ const d={...detail,servings:1000,ingredients:[row,{...row,quantity:'2.0000',quantity_max:'3.0000',is_scalable:false}]};
+ const p=personalPortions(d,1);
+ assert.equal(p[0].status,'manual_review');assert.equal(p[1].quantity,'2.0000');assert.equal(p[1].status,'fixed');
 });

@@ -45,3 +45,53 @@ export function personalCatalogCategories(data){
 export function personalCatalogError(status){
  return status===403||status===404?'Din personlige katalogadgang er ikke aktiveret eller er udløbet.':status===503?'Kataloget er midlertidigt utilgængeligt. Prøv igen senere.':'Kataloget kunne ikke hentes.';
 }
+
+
+// Private browser-memory meal references, never persisted or sent to a household API.
+// Details must be loaded again through the personal authenticated catalog on every view.
+const mealSlots=['breakfast','lunch','dinner','snack'];
+function mealDate(v){
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<'2000-01-01'||v>'2100-12-31')invalid();
+ const time=Date.parse(v+'T00:00:00Z');if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==v)invalid();return v;
+}
+function targetServings(n){if(!Number.isInteger(n)||n<1||n>1000)invalid();return n;}
+function revision(r){if(typeof r.source_modified_at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?Z$/.test(r.source_modified_at)||!Number.isFinite(Date.parse(r.source_modified_at)))invalid();return r.source_modified_at;}
+export function addPersonalMeal(entries,detail,date,slot,target){
+ const r=personalCatalogDetail(detail,detail?.key);
+ mealDate(date);targetServings(target);
+ if(!mealSlots.includes(slot)||!Number.isInteger(r.servings)||r.servings<1||r.servings>1000||!Array.isArray(entries))invalid();
+ const id=[date,slot,r.key].join('|');
+ if(entries.some(e=>e.id===id))throw Error('duplicate_personal_meal');
+ if(entries.length>=84||entries.filter(e=>e.date===date&&e.slot===slot).length>=12)throw Error('personal_meal_limit');
+ return [...entries,{id,date,slot,key:r.key,revision:revision(r),servings:target}];
+}
+export function removePersonalMeal(entries,id){return entries.filter(e=>e.id!==id);}
+export function personalWeek(entries,from,to,details){
+ mealDate(from);mealDate(to);if(Date.parse(to)-Date.parse(from)!==6*86400000||new Date(from+'T00:00:00Z').getUTCDay()!==1)invalid();
+ return entries.filter(e=>e.date>=from&&e.date<=to).slice().sort((a,b)=>a.date.localeCompare(b.date)||mealSlots.indexOf(a.slot)-mealSlots.indexOf(b.slot)||a.key.localeCompare(b.key)).map(e=>{
+  try{
+   const r=personalCatalogDetail(details.get(e.key),e.key);
+   if(revision(r)!==e.revision)return {...e,title:null,status:'changed'};
+   return {...e,title:r.title,status:'ready'};
+  }catch{return {...e,title:null,status:'unavailable'};}
+ });
+}
+function scaledDecimal(v,base,target){
+ if(typeof v!=='string'||!/^\d{1,8}\.\d{4}$/.test(v)||Number(v)<=0)invalid();
+ const [whole,fraction]=v.split('.'),q=((BigInt(whole)*10000n+BigInt(fraction))*BigInt(target)+BigInt(Math.floor(base/2)))/BigInt(base);
+ if(q===0n||q>=1000000000000n)return null;
+ return (q/10000n).toString()+'.'+(q%10000n).toString().padStart(4,'0');
+}
+export function personalPortions(detail,target){
+ const r=personalCatalogDetail(detail,detail?.key);targetServings(target);
+ const base=r.servings;if(!Number.isInteger(base)||base<1||base>1000)invalid();
+ return r.ingredients.map(i=>{
+  if(!i||typeof i.name!=='string'||!i.name.trim())invalid();
+  const original={...i};
+  if(i.linked_recipe_key!==null||!i.unit_code||i.quantity===null)return {...original,status:'manual_review'};
+  if(i.is_scalable!==true)return {...original,status:'fixed'};
+  const quantity=scaledDecimal(i.quantity,base,target),max=i.quantity_max===null?null:scaledDecimal(i.quantity_max,base,target);
+  if(quantity===null||i.quantity_max!==null&&max===null)return {...original,status:'manual_review'};
+  return {...original,quantity,quantity_max:max,status:'scaled'};
+ });
+}

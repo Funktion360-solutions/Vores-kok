@@ -9,8 +9,8 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.4.2 | Shared recipe data model, source IDs, normalized quantities, steps, categories, attribution and rights metadata | Accepted at `61b5f21`; 15/15 targeted tests, no real content |
 | 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; deployment operator-reported, authenticated browser and exact verifier evidence pending; no implicit imports |
 | 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation tested (7/7); provider administration rollout reported; temporary synthetic journal implemented (6/6 isolated tests), staging pending; real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
-| 0.5.0 | Real Mambeno catalog available in Vores Kok | Conditional: central API with individually issued keys per verified Funktion360 ID; no inherited household entitlement or shared key; permission for central catalog distribution required |
-| 0.5.1 | Mambeno meal planning | Authorized references, portion rules and access checks |
+| 0.5.0 | Real Mambeno catalog available in Vores Kok | Local technical acceptance recorded: 5,098 recipes and 47 categories; private owner only; browser acceptance pending |
+| 0.5.1 | Mambeno meal planning | First private session-only reference and portion preview implemented; CI/local browser pending; durable private planning not yet implemented |
 | 0.5.2 | Mambeno Cooking Center | Authorized recipe details and timer flow |
 | 0.5.3 | Mambeno shopping calculations | Compatible units, unknown quantities preserved |
 | 0.6.0 | AkselsMad integration | Explicit source and visibility boundaries, blog sync/import tests |
@@ -18,6 +18,10 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.5.0 technical acceptance / 0.5.1 private meal planning, 2026-12-13
+
+2026-12-13: operator supplied actual local 0.5.0 acceptance: installed runtime e72d740, companion fe65d67; 98 membership and 209 runtime local tests, verified encrypted backups and independent recovery copy, deployment verifier seven assets and 11 anonymous denials. After interrupted installation, resumed successfully: personal key verified, source activation, local catalog verified (5,098 recipes, 47 categories, protected matching detail, current sync, anonymous/admin denial); source rights and membership based on operator attestation, not provider independently verified; authenticated browser acceptance still pending. Final installer a1d7fdc CI both green (12 installer, 209 runtime, 98 membership, 5 integration test executions). Preserve running installation; no repeat installer. Begin 0.5.1 private session-only Mambeno meal planning and portion preview: browser-memory recipe ID, revision, date, slot, servings only; re-fetch authenticated catalog details for each weekly view, clear on session/household change or denial, no shared household persistence, no provider content in repository. Portion calculation from canonical normalized amount, preserve unknown units/linked ingredients/manual quantities. Four new synthetic tests pending CI. No actual deployment or browser test of new code; persistent private planning and shopping/cooking integrations remain next.
 
 ## 0.5.0 combined installation — authorization confirmed and activation integrated, 2026-12-13
 

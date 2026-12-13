@@ -2,9 +2,13 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** combined 0.4.4 C/D.2–D.7F installed and locally verified at `59cae343`; authenticated synthetic browser acceptance partially complete; local membership and read-only inventory verified; actual ingestion awaits permission scope and access controls. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** 0.5.0 private catalog technically accepted locally; authenticated browser acceptance pending. **Priority target:** 0.5.1 — private Mambeno meal planning.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
+
+## 0.5.0 technical acceptance / 0.5.1 private meal planning, 2026-12-13
+
+2026-12-13: operator supplied actual local 0.5.0 acceptance: installed runtime e72d740, companion fe65d67; 98 membership and 209 runtime local tests, verified encrypted backups and independent recovery copy, deployment verifier seven assets and 11 anonymous denials. After interrupted installation, resumed successfully: personal key verified, source activation, local catalog verified (5,098 recipes, 47 categories, protected matching detail, current sync, anonymous/admin denial); source rights and membership based on operator attestation, not provider independently verified; authenticated browser acceptance still pending. Final installer a1d7fdc CI both green (12 installer, 209 runtime, 98 membership, 5 integration test executions). Preserve running installation; no repeat installer. Begin 0.5.1 private session-only Mambeno meal planning and portion preview: browser-memory recipe ID, revision, date, slot, servings only; re-fetch authenticated catalog details for each weekly view, clear on session/household change or denial, no shared household persistence, no provider content in repository. Portion calculation from canonical normalized amount, preserve unknown units/linked ingredients/manual quantities. Four new synthetic tests pending CI. No actual deployment or browser test of new code; persistent private planning and shopping/cooking integrations remain next.
 
 ## Combined installer final test repair, 2026-12-13
 

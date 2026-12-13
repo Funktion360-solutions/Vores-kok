@@ -1,5 +1,5 @@
 import {addDemoMeal,removeDemoMeal,demoWeek} from './catalog-plan.js';
-import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError} from './personal-catalog-state.js';
+import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions} from './personal-catalog-state.js';
 import {managementTab,managementTabs,managementSummary} from './management-state.js';
 import {homeyPanel} from './homey-panel.js';
 import {receiptEditor} from './receipt-editor.js';
@@ -22,7 +22,7 @@ const qty=(q,u)=>q==null?(u||'Efter behov'):Number(q).toLocaleString('da-DK',{ma
 const roleNames={owner:'Ejer',admin:'Administrator',member:'Medlem',viewer:'Læser'};
 const slots={breakfast:'Morgenmad',lunch:'Frokost',dinner:'Aftensmad',snack:'Mellemmåltid'};
 let homes=[],home=null,page='home',seq=0,controller=null,week=0,noticeTimer,cookCleanup=null;
-let editorDirty=false,demoMeals=[];
+let editorDirty=false,demoMeals=[],personalMeals=[],personalWeekOffset=0;
 function leaveEditor(){if(editorDirty&&!confirm('Forlad opskriftseditoren uden at gemme?'))return false;editorDirty=false;return true;}
 window.addEventListener('beforeunload',e=>{if(editorDirty){e.preventDefault();e.returnValue='';}});
 function closeCooking(){cookCleanup?.();cookCleanup=null;$('layout').classList.remove('cooking');}
@@ -35,7 +35,7 @@ async function api(url,method='GET',data,signal){
 }
 function notify(text){const n=$('notice');n.textContent=text;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true;},4500);}
 function message(e){if(e?.status===401)return 'Din session er udløbet. Log ind igen.';if(e?.status===403)return 'Du har ikke adgang til denne handling.';if(e?.status===409)return 'Ændringen kunne ikke gemmes. Opdatér siden og prøv igen.';if(e?.status===400)return 'Kontrollér oplysningerne.';if(e?.status===503)return 'Funktionen er ikke tilgængelig lige nu.';return 'Der opstod en fejl. Prøv igen.';}
-function welcome(text,login=false){demoMeals=[];closeCooking();controller?.abort();seq++;home=null;$('layout').hidden=true;$('welcome').hidden=false;$('welcome-message').textContent=text;$('login').hidden=!login;$('retry').hidden=login;}
+function welcome(text,login=false){demoMeals=[];personalMeals=[];personalWeekOffset=0;closeCooking();controller?.abort();seq++;home=null;$('layout').hidden=true;$('welcome').hidden=false;$('welcome-message').textContent=text;$('login').hidden=!login;$('retry').hidden=login;}
 function canWrite(h=home){return h&&['owner','admin','member'].includes(h.role);}
 function heading(title,sub,action){return append(el('div','page-head'),append(el('div','stack'),el('h1','',title),el('p','muted',sub)),action);}
 function card(title,...children){return append(el('section','card'),el('h2','',title),...children);}
@@ -74,7 +74,7 @@ async function go(next,detail){
   }
   const recipe=await loadCooking(target);if(!current())return;
   $('layout').classList.add('cooking');
-  cookCleanup=mountCooking(root,recipe,{scale:loadCooking,exit:()=>detail?.returnPlan?go('plan'):go('catalog-demo',{key,browse:detail?.browse}),contextLabel:'COOKING CENTER · TESTOPSKRIFT',onError:e=>{if(!current())return;if(e.status===401)welcome(message(e),true);else if(e.status===403||e.status===404){demoMeals=[];closeCooking();void go('recipes');notify('Testopskriften er ikke længere tilgængelig.');}else notify(message(e));}});
+  cookCleanup=mountCooking(root,recipe,{scale:loadCooking,exit:()=>detail?.returnPlan?go('plan'):go('catalog-demo',{key,browse:detail?.browse}),contextLabel:'COOKING CENTER · TESTOPSKRIFT',onError:e=>{if(!current())return;if(e.status===401)welcome(message(e),true);else if(e.status===403||e.status===404){demoMeals=[];personalMeals=[];personalWeekOffset=0;closeCooking();void go('recipes');notify('Testopskriften er ikke længere tilgængelig.');}else notify(message(e));}});
   return;
  }else if(next==='cook'){
   const recipe=await call('/recipes/'+encodeURIComponent(detail));
@@ -306,14 +306,52 @@ async function go(next,detail){
   const key=detail?.key,browse=detail?.browse??null;
   const get=path=>api(personalCatalogPath+path,'GET',undefined,signal);
   const title=heading('Mambeno','Dit personlige, skrivebeskyttede opskriftskatalog.',back);
-  const blocked=e=>[title,card('Katalogadgang',el('p','copy',personalCatalogError(e?.status)),el('p','subtle','Din Vores Kok-godkendelse er ikke i sig selv en aktiv Mambeno-forbindelse.'),append(el('div','row'),account,button('Prøv igen',refresh)))];
+  const blocked=e=>{if(e?.status===403||e?.status===404){personalMeals=[];personalWeekOffset=0;}return [title,card('Katalogadgang',el('p','copy',personalCatalogError(e?.status)),el('p','subtle','Din Vores Kok-godkendelse er ikke i sig selv en aktiv Mambeno-forbindelse.'),append(el('div','row'),account,button('Prøv igen',refresh)))];};
   try{
-   if(key){
+   if(detail?.personalPlan){
+    // Reauthorize the personal catalog even for an empty week; never display saved content after denial.
+    personalCatalogCategories(await get('/categories'));if(!current())return;
+    const d=dates(personalWeekOffset),details=new Map(),keys=[...new Set(personalMeals.filter(e=>e.date>=d[0]&&e.date<=d[6]).map(e=>e.key))];
+    for(const recipeKey of keys){
+     try{details.set(recipeKey,personalCatalogDetail(await get('/'+recipeKey),recipeKey));}
+     catch(e){if(e.status===401||e.status===403)throw e;}
+     if(!current())return;
+    }
+    const planned=personalWeek(personalMeals,d[0],d[6],details);
+    nodes=[heading('Min Mambeno-madplan','Personlig plan · kun i denne session',button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary')),card('Uge '+fmtDate(d[0])+' – '+fmtDate(d[6]),append(el('div','row'),button('Forrige uge',()=>{personalWeekOffset--;refresh();}),button('Denne uge',()=>{personalWeekOffset=0;refresh();}),button('Næste uge',()=>{personalWeekOffset++;refresh();}))),...d.map(date=>card(fmtDate(date),list(planned.filter(e=>e.date===date),e=>item(e.title??'Opskrift ikke tilgængelig',[slots[e.slot],e.servings+' portioner',e.status==='changed'?'Ændret – fjern og tilføj igen':e.status==='unavailable'?'Kan ikke hentes':'Mambeno'].join(' · '),append(el('div','row'),e.status==='ready'?button('Åbn',()=>go('personal-catalog',{key:e.key,browse,fromPersonalPlan:true,target:e.servings})):null,button('Fjern',()=>{if(current()){personalMeals=removePersonalMeal(personalMeals,e.id);refresh();}}))),'Ingen måltider.'))),card('Om din plan',el('p','subtle','Kun opskriftsreferencer gemmes midlertidigt i denne fane. Planen forsvinder ved genindlæsning eller logout og deles ikke med husstanden.'))];
+   }else if(key){
     const r=personalCatalogDetail(await get('/'+encodeURIComponent(key).replace('%3A',':')),key);
     if(!current())return;
     const source=el('a','secondary','Åbn originalopskrift på Mambeno');source.href=personalSourceUrl(r.source_url);source.target='_blank';source.rel='noopener noreferrer';
     const timing=[r.servings?r.servings+' portioner':'Portioner ukendt',r.timing.first_minutes==null?'':r.timing.first_minutes+' min. køkkentid',r.timing.second_minutes==null?'':r.timing.second_minutes+' min. ventetid',r.timing.total_minutes==null?'':r.timing.total_minutes+' min. i alt'].filter(Boolean).join(' · ');
-    nodes=[heading(r.title,'Mambeno · personlig visning',button('Tilbage til Mambeno',()=>go('personal-catalog',{browse}))),card('Om opskriften',el('p','copy',r.description||''),el('p','subtle',timing),r.author?el('p','subtle','Af '+r.author):null,append(el('div','row'),...r.categories.map(c=>el('span','tag',c.name)))),card('Ingredienser',list(r.ingredients,i=>item(i.name,[i.section,i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen ingredienser angivet.')),card('Fremgangsmåde',list(r.steps,(s)=>item('Trin '+(s.position+1),s.body),'Ingen trin angivet.')),r.notes?card('Tip',el('p','copy',r.notes)):null,card('Kilde og anvendelse',el('p','subtle','Personlig, skrivebeskyttet visning. Der oprettes ingen kopi i husstanden.'),source,back)];
+    const originalIngredients=()=>list(r.ingredients,i=>item(i.name,[i.section,i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen ingredienser angivet.');
+    const amounts=el('div','stack');amounts.replaceChildren(originalIngredients());
+    let portionTools=null,planTools=null;
+    if(Number.isInteger(r.servings)&&r.servings>=1&&r.servings<=1000){
+     const target=field('Portioner','number',detail?.target??r.servings,{min:1,max:1000,step:1,required:true});
+     const status=el('p','subtle');status.setAttribute('role','status');
+     const renderAmounts=()=>{
+      const n=Number(target.input.value);
+      try{
+       const scaled=personalPortions(r,n);
+       amounts.replaceChildren(list(scaled,i=>item(i.name,[i.section,i.status==='manual_review'?[i.original_amount,i.unit,'Tilpas manuelt'].filter(Boolean).join(' · '):[qty(i.quantity,i.unit),i.quantity_max?'– '+qty(i.quantity_max,i.unit):'',i.status==='fixed'?'Fast mængde':''].filter(Boolean).join(' ')].filter(Boolean).join(' · ')),'Ingen ingredienser angivet.'));
+       status.textContent=n+' portioner · '+scaled.filter(i=>i.status==='manual_review').length+' ingredienser kræver manuel tilpasning.';
+      }catch{amounts.replaceChildren(originalIngredients());status.textContent='Vælg mellem 1 og 1.000 portioner.';}
+     };
+     target.input.addEventListener('input',renderAmounts);renderAmounts();
+     portionTools=append(el('div','stack'),target.node,append(el('div','row'),...([1,2,4,6].map(n=>button(String(n),()=>{target.input.value=n;renderAmounts();}))),button('Original',()=>{target.input.value=r.servings;renderAmounts();})),status);
+     const date=field('Dato','date',localToday(),{required:true}),slot=el('select');
+     for(const [v,t] of Object.entries(slots)){const o=el('option','',t);o.value=v;slot.append(o);}slot.value='dinner';
+     planTools=card('Tilføj til min Mambeno-madplan',form([date.node,append(el('label','','Måltid'),slot),el('p','subtle','Antal portioner følger dit valg ovenfor.')],async()=>{
+      try{
+       const fresh=personalCatalogDetail(await get('/'+key),key);if(!current())return;
+       if(fresh.source_modified_at!==r.source_modified_at){notify('Opskriften er ændret. Åbn den igen.');refresh();return;}
+       personalMeals=addPersonalMeal(personalMeals,fresh,date.input.value,slot.value,Number(target.input.value));
+       notify('Tilføjet til din personlige madplan');
+      }catch(e){if(!current())return;if(e.status===403||e.status===404){root.replaceChildren(...blocked(e));return;}if(e.status===401)throw e;notify(e.message==='duplicate_personal_meal'?'Opskriften findes allerede på dette måltid.':'Kontrollér dato, portioner og plads i madplanen.');}
+     },'Tilføj måltid'),button('Åbn min madplan',()=>go('personal-catalog',{personalPlan:true,browse})));
+    }
+    nodes=[heading(r.title,'Mambeno · personlig visning',button(detail?.fromPersonalPlan?'Tilbage til min madplan':'Tilbage til Mambeno',()=>go('personal-catalog',detail?.fromPersonalPlan?{personalPlan:true,browse}:{browse}))),card('Om opskriften',el('p','copy',r.description||''),el('p','subtle',timing),r.author?el('p','subtle','Af '+r.author):null,append(el('div','row'),...r.categories.map(c=>el('span','tag',c.name)))),card('Ingredienser',portionTools,amounts),planTools,card('Fremgangsmåde',list(r.steps,(s)=>item('Trin '+(s.position+1),s.body),'Ingen trin angivet.')),r.notes?card('Tip',el('p','copy',r.notes)):null,card('Kilde og anvendelse',el('p','subtle','Personlig visning. Der oprettes ingen kopi i husstanden.'),source,back)].filter(Boolean);
    }else{
     let applied={...personalCatalogDefaults(),...browse},busy=false;
     const q=field('Søg i Mambeno','search',applied.q,{maxLength:100}),ingredient=field('Ingrediens','search',applied.ingredient,{maxLength:100}),minutes=field('Maks. minutter','number',applied.max_minutes,{min:1,max:40320,step:1}),category=el('select'),sort=el('select'),grid=el('div','grid'),summary=el('p','muted');
@@ -342,7 +380,7 @@ async function go(next,detail){
     const filters=form([append(el('div','library-filters'),q.node,ingredient.node,minutes.node,append(el('label','','Kategori'),category),append(el('label','','Sortér'),sort))],()=>safeLoad(draft()),'Søg og filtrér');
     // Buttons do not retain old recipe nodes while a request is pending.
     await load(applied);
-    nodes=[title,card('Find en opskrift',filters,append(el('div','row'),...['15','30','60'].map(n=>button('Højst '+n+' min.',()=>safeLoad({...applied,max_minutes:n,page:1}))),button('Nulstil filtre',()=>safeLoad(personalCatalogDefaults()))),summary),grid,append(el('div','row'),previous,following),card('Personlig adgang',el('p','subtle','Opskrifterne vises fra den eksterne kilde. Ingen import, deling eller ændring af din almindelige madplan.'),account)];
+    nodes=[title,card('Min Mambeno-madplan',el('p','subtle','Planlæg måltider og portioner privat i denne fane.'),button('Åbn min madplan',()=>go('personal-catalog',{personalPlan:true,browse:{...applied}}),'primary')),card('Find en opskrift',filters,append(el('div','row'),...['15','30','60'].map(n=>button('Højst '+n+' min.',()=>safeLoad({...applied,max_minutes:n,page:1}))),button('Nulstil filtre',()=>safeLoad(personalCatalogDefaults()))),summary),grid,append(el('div','row'),previous,following),card('Personlig adgang',el('p','subtle','Opskrifterne vises fra den eksterne kilde. Ingen import, deling eller ændring af din almindelige madplan.'),account)];
    }
   }catch(e){if(!current())return;if(e.status===401){welcome(message(e),true);return;}nodes=blocked(e);}
  }else if(next==='recipes'){
@@ -646,10 +684,10 @@ async function go(next,detail){
  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401){welcome(message(e),true);return;}if((e.status===403||e.status===404)&&['catalog-demo','catalog-cook','plan'].includes(next))demoMeals=[];root.replaceChildren(heading('Kunne ikke hente indhold',message(e),button('Prøv igen',refresh)));}
 }
 async function boot(){
- try{const rows=await api('/api/households');if(!Array.isArray(rows)||!rows.length){welcome('Din konto har endnu ingen tilknyttet husstand.');return;}demoMeals=[];homes=rows;home=homes[0];$('house').replaceChildren(...homes.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('role').textContent=roleNames[home.role]||home.role;$('welcome').hidden=true;$('layout').hidden=false;go('home');}
+ try{const rows=await api('/api/households');if(!Array.isArray(rows)||!rows.length){welcome('Din konto har endnu ingen tilknyttet husstand.');return;}demoMeals=[];personalMeals=[];personalWeekOffset=0;homes=rows;home=homes[0];$('house').replaceChildren(...homes.map(h=>{const o=el('option','',h.name);o.value=h.id;return o;}));$('role').textContent=roleNames[home.role]||home.role;$('welcome').hidden=true;$('layout').hidden=false;go('home');}
  catch(e){welcome(e.status===401?'Log ind for at åbne familiens køkken.':message(e),e.status===401);}
 }
-$('house').addEventListener('change',()=>{const h=homes.find(x=>x.id===$('house').value);if(h){if(!leaveEditor()){$('house').value=home.id;return;}demoMeals=[];home=h;week=0;$('role').textContent=roleNames[h.role]||h.role;go('home');}});
+$('house').addEventListener('change',()=>{const h=homes.find(x=>x.id===$('house').value);if(h){if(!leaveEditor()){$('house').value=home.id;return;}demoMeals=[];personalMeals=[];personalWeekOffset=0;home=h;week=0;$('role').textContent=roleNames[h.role]||h.role;go('home');}});
 $('retry').addEventListener('click',boot);
 $('logout').addEventListener('click',async()=>{if(!leaveEditor())return;try{await api('/auth/logout','POST',{});welcome('Du er logget ud af Vores Kok.',true);}catch(e){notify(message(e));}});
 void boot();

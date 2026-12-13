@@ -2,6 +2,10 @@
 
 This is a release-oriented summary plus a historical commit index. A commit describes code or documentation, not proof of installation. Dates and milestone labels describe the project record; the Git history is authoritative for exact author dates and diffs.
 
+## 0.5.0 technical acceptance / 0.5.1 private meal planning, 2026-12-13
+
+2026-12-13: operator supplied actual local 0.5.0 acceptance: installed runtime e72d740, companion fe65d67; 98 membership and 209 runtime local tests, verified encrypted backups and independent recovery copy, deployment verifier seven assets and 11 anonymous denials. After interrupted installation, resumed successfully: personal key verified, source activation, local catalog verified (5,098 recipes, 47 categories, protected matching detail, current sync, anonymous/admin denial); source rights and membership based on operator attestation, not provider independently verified; authenticated browser acceptance still pending. Final installer a1d7fdc CI both green (12 installer, 209 runtime, 98 membership, 5 integration test executions). Preserve running installation; no repeat installer. Begin 0.5.1 private session-only Mambeno meal planning and portion preview: browser-memory recipe ID, revision, date, slot, servings only; re-fetch authenticated catalog details for each weekly view, clear on session/household change or denial, no shared household persistence, no provider content in repository. Portion calculation from canonical normalized amount, preserve unknown units/linked ingredients/manual quantities. Four new synthetic tests pending CI. No actual deployment or browser test of new code; persistent private planning and shopping/cooking integrations remain next.
+
 ## Combined installer final test repair, 2026-12-13
 
 Companion fe65d67 passed contract workflow 49138595880. Correct the malformed test assertion line from previous installer revision (use length plus existing canonical UUID roundtrip checks); final combined installer CI pending. No local deployment. One install only; do not run before CI green.
