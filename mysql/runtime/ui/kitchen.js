@@ -198,7 +198,11 @@ async function go(next,detail){
    nodes=[heading(event.title,fmtDate(event.event_date)+' · '+event.serving_time+' · '+event.guest_count+' deltagere',append(el('div','row'),button('Tilbage',()=>go('events')),canWrite(h)?button('Redigér',()=>go('edit-event',event.id)):null,p.menu.some(m=>m.recipe_id)?button('Åbn Cooking Center',()=>go('workspace',event.id),'primary'):null)),append(el('div','grid'),card('Budget',el('strong','metric',event.budget_ore===null?'Ikke angivet':currency(event.budget_ore))),card('Forventet deltagerbidrag',el('strong','metric',contribution===null?'Ikke angivet':currency(contribution))),card('Forberedelse',el('strong','metric',p.tasks.filter(t=>t.done).length+'/'+p.tasks.length))),card('Menu',list(p.menu,m=>item(m.title,[m.course,m.servings?m.servings+' portioner':'',m.minutes!==null?m.minutes+' min.':'',m.offset+' min. forskydning'].filter(Boolean).join(' · ')),'Ingen retter.')),card('Gæster',list(p.guests,g=>item(g),'Ingen navne registreret.')),card('Opgaver',list(p.tasks,t=>item((t.done?'✓ ':'')+t.title,t.date?fmtDate(t.date):'Ingen dato'),'Ingen opgaver.')),p.notes?card('Program og noter',el('p','copy',p.notes)):null,canWrite(h)?card('Arkivering',button('Arkivér arrangement',async()=>{if(!confirm('Arkivér arrangementet?'))return;try{await save('/events/'+event.id+'/archive','POST',{version:event.version});if(current())go('events');}catch(e){if(current())notify(message(e));}})):null];
   }else{
    let events;try{events=await call('/events');}catch(e){if(e.status!==503)throw e;nodes=[heading('Arrangementer','Modulet kræver den nye staging-tabel.'),card('Installation afventer',el('p','muted','Eksisterende funktioner er uændrede. Installér den godkendte arrangementmigration før brug.'))];events=null;}
-   if(events)nodes=[heading('Arrangementer','Planlæg familiens middage og selskaber.',canWrite(h)?button('Nyt arrangement',()=>go('events','new'),'primary'):null),append(el('div','grid'),...events.map(e=>card(e.title,el('p','subtle',fmtDate(e.event_date)+' · '+e.guest_count+' deltagere'),button('Åbn',()=>go('events',e.id))))),events.length?null:empty('Ingen arrangementer endnu.')];
+   if(events){
+    const today=localToday(),upcoming=events.filter(e=>e.event_date>=today).sort((a,b)=>a.event_date.localeCompare(b.event_date)),past=events.filter(e=>e.event_date<today).sort((a,b)=>b.event_date.localeCompare(a.event_date));
+    const eventTile=e=>append(button('',()=>go('events',e.id),'event-tile'),append(el('div','event-date-block'),el('strong','',Number(e.event_date.slice(-2))),el('span','',new Intl.DateTimeFormat('da-DK',{month:'short',timeZone:'UTC'}).format(new Date(e.event_date+'T00:00:00Z')))),append(el('div','event-tile-copy'),el('p','eyebrow',fmtDate(e.event_date)),el('h2','',e.title),el('p','subtle',e.guest_count+' deltagere'),el('span','library-tile-link','Åbn arrangement →')));
+    nodes=[append(el('section','heritage-hero'),el('p','eyebrow','OMKRING BORDET'),el('h1','','Middage og særlige anledninger'),el('p','','Saml menu, gæster og forberedelser på ét sted.'),canWrite(h)?button('Nyt arrangement',()=>go('events','new'),'primary'):null),append(el('section','editorial-section'),el('h2','','Kommende arrangementer'),upcoming.length?append(el('div','grid event-grid'),...upcoming.map(eventTile)):empty('Ingen kommende arrangementer.')),append(el('section','editorial-section'),el('h2','','Tidligere arrangementer'),past.length?append(el('div','grid event-grid'),...past.map(eventTile)):empty('Ingen tidligere arrangementer.'))];
+   }
   }
  }else if(next==='home'){
   const d=dates(0),today=localToday();
@@ -929,13 +933,24 @@ async function go(next,detail){
    const fields=[append(el('label','','Type'),kind),caption.node,year.node,append(el('label','editor-check'),cover,el('span','','Brug som forsidebillede'))];
    return {fields,read:()=>({kind:kind.value,caption:caption.input.value||null,approx_year:year.input.value?Number(year.input.value):null,is_cover:cover.checked})};
   }
-  const tiles=rows.map(m=>{
+  function mediaTile(m){
    const url=path(h.id,'/recipes/'+m.recipe_id+'/media/'+m.id+'/file');
    const link=el('a','secondary',m.mime_type==='application/pdf'?'Hent PDF':'Åbn billede');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
    const img=el('img','media-preview');img.alt=m.caption||m.recipe_title;img.loading='lazy';if(m.local_file&&m.mime_type.startsWith('image/')){img.src=url;img.addEventListener('error',()=>{img.hidden=true;});}else img.hidden=true;
    const f=mediaFields(m);
-   return card(m.caption||kinds[m.kind]||'Medie',img,el('p','subtle',m.recipe_title+' · '+(kinds[m.kind]||m.kind)+(m.is_cover?' · Forside':'')+(m.approx_year?' · '+m.approx_year:'')),m.local_file?link:el('p','muted','Original fil er ikke migreret.'),detail&&canWrite(h)?form(f.fields,async()=>{await save('/recipes/'+detail+'/media/'+m.id,'PATCH',f.read());refresh();},'Gem oplysninger'):button('Åbn opskriftens medier',()=>go('media',m.recipe_id),'linkbutton'));
-  });
+   const visual=append(el('div','archive-visual'),img,el('span','archive-file-label',m.mime_type==='application/pdf'?'PDF':m.local_file?'Billede':'Original mangler'));
+   return card(m.caption||kinds[m.kind]||'Medie',visual,el('p','subtle',m.recipe_title+' · '+(kinds[m.kind]||m.kind)+(m.is_cover?' · Forside':'')+(m.approx_year?' · '+m.approx_year:'')),m.local_file?link:el('p','muted','Original fil er ikke migreret.'),detail&&canWrite(h)?form(f.fields,async()=>{await save('/recipes/'+detail+'/media/'+m.id,'PATCH',f.read());refresh();},'Gem oplysninger'):button('Åbn opskriftens medier',()=>go('media',m.recipe_id),'linkbutton'));
+  }
+  const search=field('Søg i mediebiblioteket','search','',{maxLength:100,placeholder:'Søg efter opskrift, beskrivelse eller årstal'}),typeFilter=el('select'),gallery=el('div','grid media-grid archive-grid'),mediaCount=el('p','subtle');
+  mediaCount.setAttribute('role','status');
+  for(const [v,t] of [['all','Alle medier'],...Object.entries(kinds)]){const o=el('option','',t);o.value=v;typeFilter.append(o);}
+  function renderGallery(){
+   const q=search.input.value.trim().toLocaleLowerCase('da-DK'),type=typeFilter.value;
+   const matches=rows.filter(m=>(type==='all'||m.kind===type)&&(!q||[m.caption,m.recipe_title,m.approx_year,kinds[m.kind]].filter(Boolean).join(' ').toLocaleLowerCase('da-DK').includes(q)));
+   mediaCount.textContent=matches.length+' af '+rows.length+' viste medier';
+   gallery.replaceChildren(...matches.map(mediaTile));if(!matches.length)gallery.append(empty('Ingen medier matcher.'));
+  }
+  if(!detail){search.input.addEventListener('input',renderGallery);typeFilter.addEventListener('change',renderGallery);}renderGallery();
   let upload=null;
   if(detail&&canWrite(h)){
    const file=field('Vælg JPEG, PNG, WebP eller PDF','file','',{accept:'image/jpeg,image/png,image/webp,application/pdf',required:true}),f=mediaFields();
@@ -945,7 +960,7 @@ async function go(next,detail){
     await save('/recipes/'+detail+'/media','POST',{...f.read(),mime_type:chosen.type,base64:btoa(binary)});refresh();
    },'Upload fil'));
   }
-  nodes=[heading(recipe?recipe.title+' · Medier':'Mediebibliotek',recipe?'Opskriftens private billeder og dokumenter.':'Familiens madfotografier og originale opskrifter · op til 200 poster.',detail?button('Tilbage til opskrift',()=>go('recipes',detail)):null),upload,tiles.length?append(el('div','grid media-grid'),...tiles):empty('Ingen medier registreret. Åbn en opskrift for at tilføje en fil.')];
+  nodes=[heading(recipe?recipe.title+' · Medier':'Mediebibliotek',recipe?'Opskriftens private billeder og dokumenter.':'Familiens madfotografier og originale opskrifter · op til 200 poster.',detail?button('Tilbage til opskrift',()=>go('recipes',detail)):null),upload,detail?null:card('Udforsk arkivet',append(el('div','two'),search.node,append(el('label','','Medietype'),typeFilter)),mediaCount),gallery];
  }else if(next==='heritage'){
   const rows=await call('/people');if(!current())return;
   const hero=append(el('section','heritage-hero'),el('p','eyebrow','MAD · MINDER · MENNESKER'),el('h1','','Familiens madarv'),el('p','','Menneskene, fortællingerne og opskrifterne, vi tager med os videre.'),append(el('div','row'),button('Originaler og billeder',()=>go('media'),'primary'),button('Opskriftsbibliotek',()=>go('recipes'))));

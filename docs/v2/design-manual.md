@@ -34,3 +34,6 @@ Pantry searchable location cards and date filters for loaded rows, registered of
 
 ## Economy and SmartScan
 Monthly known spending hero, coverage indicators, store comparison using native progress elements, separate on-demand receipt detail and a three-phase receipt workflow header. Existing OCR, reconciliation and explicit approval unchanged. No invented budget or bank data. Pantry renderer syntax corrected by extracting intermediate tiles and panels.
+
+## Media and events
+Private media gallery with type and text filtering over loaded metadata, protected existing previews and file links, no filtering of editable recipe-specific forms. Event discovery separates upcoming and past by local date with calendar-style tiles. Existing editor, archive and cooking actions unchanged. Browser acceptance pending.

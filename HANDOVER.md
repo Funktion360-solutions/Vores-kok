@@ -350,3 +350,7 @@ At inspection 23ee38c passed both CI and MySQL; 829d559 passed MySQL, CI pending
 ## 2026-12-13 — 0.6.2.11 economy and SmartScan
 
 46eabcc and 829d559 passed both workflows. c7c5513 MySQL 49159077549 failed at node --check kitchen.js:900 (extra closing parenthesis in stock renderer); fix by extracting intermediate tiles/panels. Add known monthly spending hero, coverage indicators, store amount comparison, receipt detail on demand and SmartScan three-phase visual header. Existing receipt approval/OCR and permissions unchanged. No new backend, external services or financial data. New exact-head CI and browser checks pending; next media/events. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.11 media and event discovery
+
+c7c5513 general CI passed; a0c8147 both workflows in progress at inspection. Add local media archive search/type filters, protected preview styling, and date-grouped event discovery with calendar cards. Preserve existing file/edit permissions and event detail/editor actions. No new backend, uploads beyond existing workflow or external media. Syntax parser check performed; exact-head CI and browser acceptance pending. Next Homey, household and account shortcuts. Owner gate unchanged.
