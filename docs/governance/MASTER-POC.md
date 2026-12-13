@@ -26,3 +26,7 @@ The active release candidate branch is `release/0.6.3-rc1`, targeting `v2/f1-bas
 ## Upgrade preparation
 
 See [upgrade-063.md](../v2/upgrade-063.md). Read-only preflight and disposable migration/restore rehearsal are separate from approved operator installation. No automatic deployment or schema write is authorized.
+
+## Installed 0.6.3 checkpoint
+
+Private staging installation operator-reported successful at `1ec1d578d080a32785e00ea112fd6af2c8732024`; additive migration 008 verified, before/after backups and covered data verified, local health and 13 anonymous denials passed. See root HANDOVER.md. This is not authenticated browser acceptance, real-data recovery certification or public release. Next private staging acceptance, then Shopping Center.

@@ -62,3 +62,7 @@
 | — | — | — | — | — | Not run | — | — | — |
 
 Severity: blocker = security, data loss or inaccessible critical workflow; high = critical workflow unusable; medium = degraded but usable; low = cosmetic. Resolve blockers and high findings before staging acceptance; other findings explicitly record owner, decision and follow-up. This register does not grant release approval. No external access work before the separate 0.7.5.0 sign-off.
+
+## Private staging installation checkpoint (2026-12-13)
+
+Operator-reported runtime `1ec1d578d080a32785e00ea112fd6af2c8732024`: migration 008 verified; before/after backups and covered data verified; local health OK and deployment probe passed with 13 anonymous denials. This is technical smoke evidence, not authenticated browser evidence. Actual local restore rehearsal waived for this attempt only; QA06 is not fully accepted. All screen/browser checks remain pending until observed; no design sign-off. Start with login, overview, shortcuts persistence, personal recipe/plan and Cooking Center. Do not publish private screenshots.

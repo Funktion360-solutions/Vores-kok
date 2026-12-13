@@ -15,3 +15,5 @@ Changes affecting shared identity, API, status, administration or infrastructure
 ## Implementation decision (not a new owner approval)
 
 VK-006 (2026-12-13): preserve both feature and governance commit histories in a single release candidate targeting `v2/f1-baseline`. Resolve append-only documentation conflicts without discarding history; review one integrated PR before branch promotion. No production authorization or new cross-system dependency. Evidence: merge `8813c0db717f7d23901e708fd11a8412ed8374af`; latest handover records the remaining gates.
+
+VK-007 (2026-12-13): owner authorized one private 0.6.3 installation without local real-data restore rehearsal; limited exception VK-EX-063-01 consumed by operator-reported successful install. Existing provider-managed account used with local approval, no grant changes. Exact SHA and compensating evidence in HANDOVER.md. No precedent, public release approval or waiver of future recovery testing.
