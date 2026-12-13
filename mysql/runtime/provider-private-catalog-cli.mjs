@@ -1,0 +1,41 @@
+// Local macOS only. No raw credentials in arguments, environment or output.
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {userInfo} from 'node:os';
+import {join} from 'node:path';
+import {registerPath,openMembershipRegister} from './provider-membership.mjs';
+import {readOperator} from './provider-membership-admin.mjs';
+import {openKeyBindings} from './provider-key-binding.mjs';
+import {readPrivateCatalogPermit} from './provider-private-catalog-access.mjs';
+import {createKeychainVaultAccess} from './provider-wrapping-key.mjs';
+import {withCatalogOperationLock,catalogOperationIdle} from './provider-catalog-operation-lock.mjs';
+import {createPrivateCatalogOperator} from './provider-private-catalog-operator.mjs';
+const directory=registerPath();
+const [action,...args]=process.argv.slice(2);
+try{
+ if(process.platform!=='darwin'||process.getuid()===0||args.length||!['preflight','initialize-bindings','issue','revoke'].includes(action))throw Error('operator_required');
+ if(!catalogOperationIdle(directory))throw Error('operator_operation_locked');
+ if(action!=='preflight'&&process.env.VK_PRIVATE_CATALOG_CONFIRM!=='AUTHORIZED_PRIVATE_USE_AND_VERIFIED_BACKUP')throw Error('operator_confirmation_required');
+ if(action==='initialize-bindings'){
+  if(!readOperator(directory))throw Error('operator_required');
+  const r=await withCatalogOperationLock(directory,async()=>{const register=openKeyBindings(directory,{initialize:true});register.close();return {initialized:true,api_access_enabled:false};});
+  console.log(JSON.stringify(r,null,2));
+ }else{
+  const {username,homedir}=userInfo();
+  const readMaster=async()=>{
+   try{const {stdout}=await promisify(execFile)('/usr/bin/security',['find-generic-password','-s','dk.funktion360.voreskok.operator.mambeno-master','-a',username,'-w',join(homedir,'Library/Keychains/login.keychain-db')],{encoding:'utf8',timeout:8000,maxBuffer:4096});return stdout.trim();}
+   catch{throw Error('operator_credential_unavailable');}
+  };
+  const operator=createPrivateCatalogOperator({
+   directory,readOwner:()=>readOperator(directory),readPermit:()=>readPrivateCatalogPermit(directory),
+   readReview:actor=>{const register=openMembershipRegister(directory);try{return register.status(actor);}finally{register.close();}},
+   openBindings:initialize=>openKeyBindings(directory,{initialize}),vault:createKeychainVaultAccess(),readMaster,request:fetch,withLock:fn=>withCatalogOperationLock(directory,fn)
+  });
+  const result=await operator[action]();console.log(JSON.stringify(result,null,2));
+  if(result.status==='reconciliation_required')process.exitCode=2;
+ }
+}catch(e){
+ const safe=['operator_required','operator_operation_locked','operator_confirmation_required','private_catalog_permit_invalid','companion_installation_unverified','binding_already_reserved','inventory_reconciliation_required','review_not_current','unresolved_key_identity','wrapping_key_unavailable'];
+ console.error(safe.includes(e?.message)?e.message:'Private catalog operation unavailable. Inspect local setup; do not retry an uncertain mutation.');
+ process.exitCode=1;
+}

@@ -8,6 +8,7 @@ import {openKeyBindings} from './provider-key-binding.mjs';
 import {createKeychainVaultAccess} from './provider-wrapping-key.mjs';
 import {verifyCompanionPersonalKey} from './provider-companion-key-status.mjs';
 import {planPersonalKey} from './provider-key-policy.mjs';
+import {catalogOperationIdle} from './provider-catalog-operation-lock.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const id=x=>typeof x==='string'&&uuid.test(x)&&x!=='00000000-0000-0000-0000-000000000000';
 const canonical=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
@@ -60,7 +61,7 @@ function withRegister(open,fn){const db=open();try{return fn(db);}finally{db.clo
 export function createLocalPrivateCatalogResolver(directory){
  const vault=createKeychainVaultAccess();
  const resolve=createPrivateCatalogResolver({
-  readPermit:()=>readPrivateCatalogPermit(directory),readOwner:()=>readOperator(directory),
+  readPermit:()=>{if(!catalogOperationIdle(directory))throw Error('operator_operation_locked');return readPrivateCatalogPermit(directory);},readOwner:()=>readOperator(directory),
   readReview:actor=>withRegister(()=>openMembershipRegister(directory),r=>r.status(actor)),
   readBinding:actor=>withRegister(()=>openKeyBindings(directory),r=>r.status(actor)),
   readCredential:b=>vault.read(directory,b),
