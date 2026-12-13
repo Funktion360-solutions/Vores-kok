@@ -111,6 +111,19 @@ export function personalPortions(detail,target){
 
 // Shared library filters route only the compatible source-specific selectors.
 // Separate pagination avoids false global ordering or incomplete merged results.
+// Active filter labels never include provider content; each removal resets both result pages.
+export function unifiedLibraryActiveFilters(input,categoryLabel=''){
+ unifiedLibraryQueries(input);
+ const x=input??{},rows=[];
+ for(const [key,label] of [['q','Søgning'],['ingredient','Ingrediens'],['max_minutes','Højst minutter']]){
+  const value=(x[key]??'').trim();
+  if(value)rows.push({key,label:label+': '+value,reset:''});
+ }
+ if(x.category)rows.push({key:'category',label:'Kategori: '+(categoryLabel||'Valgt kategori'),reset:''});
+ if(x.source&&x.source!=='all')rows.push({key:'source',label:'Gemt kilde',reset:'all'});
+ if(x.favorite===true)rows.push({key:'favorite',label:'Kun gemte favoritter',reset:false});
+ return rows;
+}
 export function unifiedLibraryQueries(input,pages={saved:1,mambeno:1}){
  const x=input??{},tab=x.tab??'all',source=x.source??'all',category=x.category??'',favorite=x.favorite===true;
  if(!['all','saved','mambeno'].includes(tab)||!['all','manual','legacy','akselsmad','demo','other'].includes(source)||typeof category!=='string')invalid();

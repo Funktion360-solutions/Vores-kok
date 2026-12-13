@@ -388,3 +388,7 @@ Previous checkpoint `51e1118` passed CI 49147064197 and MySQL draft checks 49147
 ## 2026-12-13 — 0.5.6 personal meal editing
 
 Cookbook rename checkpoint `91e2822` passed CI 49148079426 and MySQL draft checks 49148079477. Added date, meal slot and portion editing plus explicit copy in the personal weekly planner. Fresh authorized detail and matching revision required, existing duplicate and capacity checks reused, reference-only workspace CAS persists changes; weekly shopping recomputes from updated references. Two synthetic regression tests added, execution and browser acceptance pending. No new endpoints, dependencies, schema or deployment. Next verify CI and improve unified library navigation, then combined staging acceptance. AkselsMad HOLD.
+
+## 2026-12-13 — 0.5.6 unified library navigation polish
+
+Added individually removable active filter controls with accessible labels, reset both independent pagination positions on removal, open advanced filters when nondefault values are restored, and place recipe tools before search results. Two synthetic filter-state tests added. Prior meal editing workflows 49150551790 and 49150551783 were still running at initial check; no new tests or browser acceptance verified here. No new access, storage, schema, dependencies or deployment. Next verify exact CI and continue recommendation polish, then combined staging acceptance. AkselsMad HOLD.

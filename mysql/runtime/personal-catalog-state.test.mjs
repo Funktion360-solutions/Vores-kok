@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -174,4 +174,20 @@ test('meal edits reject duplicate targets, stale source revisions and invalid qu
  assert.throws(()=>editPersonalMeal(rows,rows[0].id,detail,'2026-02-30','dinner',2));
  assert.throws(()=>editPersonalMeal(rows,rows[0].id,detail,'2026-12-14','dinner',0));
  assert.throws(()=>editPersonalMeal(rows,'absent',detail,'2026-12-14','dinner',2));
+});
+
+test('unified library active filters expose individually removable selectors',()=>{
+ const input={q:' pasta ',ingredient:'tomat',max_minutes:'30',category:'mambeno:2'};
+ const rows=unifiedLibraryActiveFilters(input,'Salater');
+ assert.deepEqual(rows.map(x=>x.key),['q','ingredient','max_minutes','category']);
+ assert.equal(rows[3].label,'Kategori: Salater');
+ const next={...input,[rows[0].key]:rows[0].reset};
+ assert.equal(unifiedLibraryQueries(next).mambeno.has('q'),false);
+ assert.equal(unifiedLibraryQueries(next).mambeno.get('ingredient'),'tomat');
+ assert.equal(input.q,' pasta ');
+});
+test('unified filter chips omit defaults and reject invalid filters',()=>{
+ assert.deepEqual(unifiedLibraryActiveFilters({}),[]);
+ assert.deepEqual(unifiedLibraryActiveFilters({source:'manual',favorite:true}).map(x=>[x.key,x.reset]),[['source','all'],['favorite',false]]);
+ assert.throws(()=>unifiedLibraryActiveFilters({category:'invalid'}));
 });

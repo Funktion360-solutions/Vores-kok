@@ -1,5 +1,5 @@
 import {addDemoMeal,removeDemoMeal,demoWeek} from './catalog-plan.js';
-import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
+import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
 import {managementTab,managementTabs,managementSummary} from './management-state.js';
 import {homeyPanel} from './homey-panel.js';
 import {receiptEditor} from './receipt-editor.js';
@@ -541,6 +541,7 @@ async function go(next,detail){
   const favorite=el('input');favorite.type='checkbox';
   const tabs=el('div','library-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Opskriftskilde');
   const results=el('div','stack'),status=el('p','muted');status.setAttribute('role','status');
+  const activeFilters=el('div','row');activeFilters.setAttribute('aria-label','Aktive filtre');
   const savedGrid=el('div','grid'),mambenoGrid=el('div','grid'),savedCount=el('p','subtle'),mambenoCount=el('p','subtle');
   const savedPrev=button('Forrige',()=>load(applied,{...pages,saved:pages.saved-1})),savedNext=button('Næste',()=>load(applied,{...pages,saved:pages.saved+1}));
   const mambenoPrev=button('Forrige',()=>load(applied,{...pages,mambeno:pages.mambeno-1})),mambenoNext=button('Næste',()=>load(applied,{...pages,mambeno:pages.mambeno+1}));
@@ -556,6 +557,12 @@ async function go(next,detail){
    // Preserve the selected valid filter even if its category is temporarily unavailable.
    if(selected&&!choices.some(([v])=>v===selected))choices.push([selected,'Valgt kategori (ikke tilgængelig)']);
    for(const [v,t] of choices){const o=el('option','',t);o.value=v;category.input.append(o);}category.input.value=selected;
+   const selectedLabel=choices.find(([v])=>v===selected)?.[1]??'';
+   activeFilters.replaceChildren(...unifiedLibraryActiveFilters(applied,selectedLabel).map(f=>{
+    const b=button(f.label+' ×',()=>load({...applied,[f.key]:f.reset},{saved:1,mambeno:1}));
+    b.setAttribute('aria-label','Fjern filter: '+f.label);b.disabled=busy;return b;
+   }));
+   activeFilters.hidden=!activeFilters.childElementCount;
   }
   const tabButtons=[];
   function syncFields(){
@@ -612,12 +619,12 @@ async function go(next,detail){
      }
     }
     renderCategories();status.textContent=applied.tab==='all'?'Resultater fra de valgte kilder. Sortering og sider er adskilt pr. kilde.':'Viser valgte opskrifter.';
-   }finally{busy=false;controls.forEach(b=>b.disabled=false);}
+   }finally{busy=false;controls.forEach(b=>b.disabled=false);if(current())renderCategories();}
   }
-  const advanced=el('details','library-advanced');append(advanced,el('summary','','Flere filtre'),append(el('div','library-filters'),ingredient.node,minutes.node,source.node,sort.node,favoriteRow));
+  const advanced=el('details','library-advanced');advanced.open=Boolean(applied.ingredient||applied.max_minutes||applied.source!=='all'||applied.favorite||applied.sort!=='title');append(advanced,el('summary','','Flere filtre'),append(el('div','library-filters'),ingredient.node,minutes.node,source.node,sort.node,favoriteRow));
   const filters=form([append(el('div','library-filters'),search.node,category.node),advanced],()=>load(draft(),{saved:1,mambeno:1}),'Søg og filtrér');
   await load(applied,pages);if(!current())return;
-  nodes=[heading('Opskrifter','Alle dine opskriftskilder samlet på ét sted.',canWrite(h)?button('Ny opskrift',()=>go('recipes','new'),'primary'):null),card('Find en opskrift',tabs,filters,append(el('div','row'),...['15','30','60'].map(n=>button('Højst '+n+' min.',()=>load({...draft(),max_minutes:n},{saved:1,mambeno:1}))),button('Nulstil filtre',()=>load({...defaults,tab:applied.tab},{saved:1,mambeno:1}))),status),results,card('Dine opskriftsværktøjer',append(el('div','row'),personalPlan,button('Mambeno-kogebøger',()=>go('personal-catalog',{collections:true})),button('Find din næste ret',()=>go('personal-catalog',{recommend:true})),button('Mine kogebøger',()=>go('books')),button('AkselsMad',()=>go('akselsmad')),h.role==='owner'?button('Administration af kilder',()=>go('provider-admin')):null,h.role==='owner'?button('Testkatalog',()=>go('catalog-demo')):null),el('p','subtle','Mambeno vises kun med din personlige adgang. Gemte opskrifter følger husstandens rettigheder.'))];
+  nodes=[heading('Opskrifter','Alle dine opskriftskilder samlet på ét sted.',canWrite(h)?button('Ny opskrift',()=>go('recipes','new'),'primary'):null),card('Find en opskrift',tabs,filters,activeFilters,append(el('div','row'),...['15','30','60'].map(n=>button('Højst '+n+' min.',()=>load({...draft(),max_minutes:n},{saved:1,mambeno:1}))),button('Nulstil filtre',()=>load({...defaults,tab:applied.tab},{saved:1,mambeno:1}))),status),card('Dine opskriftsværktøjer',append(el('div','row'),personalPlan,button('Mambeno-kogebøger',()=>go('personal-catalog',{collections:true})),button('Find din næste ret',()=>go('personal-catalog',{recommend:true})),button('Mine kogebøger',()=>go('books')),button('AkselsMad',()=>go('akselsmad')),h.role==='owner'?button('Administration af kilder',()=>go('provider-admin')):null,h.role==='owner'?button('Testkatalog',()=>go('catalog-demo')):null),el('p','subtle','Mambeno vises kun med din personlige adgang. Gemte opskrifter følger husstandens rettigheder.')),results];
  }else if(next==='planner'){
   const d=dates(week),portion=field('Portioner pr. ret','number','4',{min:1,max:1000,required:true}),minutes=field('Maks. samlet tid · minutter (valgfri)','number','',{min:1,max:40320}),cuisine=field('Køkken (præcist navn, valgfri)','text','',{maxLength:80}),pantry=el('input'),ai=el('input'),results=el('div','stack');
   pantry.type='checkbox';pantry.checked=true;ai.type='checkbox';
