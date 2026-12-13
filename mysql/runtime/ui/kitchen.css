@@ -22,3 +22,33 @@
 .management-banner{background:var(--vk-paper);border:1px solid var(--vk-line);border-left:5px solid var(--vk-sage);border-radius:18px;padding:24px;display:grid;gap:12px;justify-items:start}.management-banner h2{font-size:clamp(1.7rem,3vw,2.4rem)}.management-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:6px;border:1px solid var(--vk-line);background:var(--vk-paper);border-radius:14px}.management-tabs button[aria-current=page]{background:var(--vk-sage);color:white;border-color:var(--vk-sage)}.management-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}.management-metric{background:var(--vk-paper);border:1px solid var(--vk-line);border-radius:16px;padding:18px;display:grid;gap:6px}.management-metric .metric{font-size:2rem}@media(max-width:480px){.management-tabs button{flex:1 1 40%;min-width:0}.management-banner{padding:18px}.management-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .library-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 12px}.library-tabs button{flex:0 1 auto}.library-results{min-width:0}.library-advanced{border:1px solid var(--vk-line);border-radius:12px;padding:12px}.library-advanced summary{cursor:pointer;font-weight:650;color:var(--vk-ink-soft)}.library-advanced[open] summary{margin-bottom:14px}.library-favorite{display:flex;align-items:center;gap:8px;min-height:44px}.library-favorite input{width:20px;min-height:20px;accent-color:var(--vk-sage)}.library-favorite[hidden]{display:none}
+
+
+/* 0.5.6: recipe discovery and personal planning, using existing brand tokens. */
+.active-filter-list{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.active-filter-list button{border-radius:999px;background:var(--vk-sage-soft);border-color:transparent;color:var(--vk-sage);font-size:.85rem;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.active-filter-list button:hover{border-color:var(--vk-sage)}
+.library-results .grid,.recommendation-grid{grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr));align-items:stretch}
+.library-results .recipe-card,.recommendation-card{min-width:0;min-height:180px;padding:20px;align-content:start;overflow-wrap:anywhere;border-top:3px solid var(--vk-sage)}
+.recipe-card .tag{justify-self:start;padding:5px 10px;border-radius:999px;background:var(--vk-sage-soft)}
+.library-results .recipe-card h2,.recommendation-card h2{font-size:clamp(1.3rem,2vw,1.65rem);line-height:1.25}
+.library-results .recipe-card:hover,.recommendation-card:hover{background:var(--vk-cream)}
+.recommendation-reasons{display:flex;flex-wrap:wrap;gap:6px;align-items:start}
+.recommendation-reasons .pill{white-space:normal}
+.personal-plan-day{gap:14px;border-left:4px solid var(--vk-sage)}
+.personal-plan-day> .row h2{text-transform:capitalize}
+.personal-plan-day .listrow{align-items:flex-start;flex-wrap:wrap}
+.personal-plan-day .listrow>div:first-child{min-width:0;flex:1 1 180px}
+.personal-plan-day .listrow>.row{justify-content:flex-end;flex:1 1 260px}
+.personal-meal-editor{border:1px solid var(--vk-line);border-radius:12px;padding:10px 12px;max-width:100%;min-width:0}
+.personal-meal-editor summary{cursor:pointer;min-height:24px;font-weight:650;color:var(--vk-ink-soft)}
+.personal-meal-editor[open]{flex:1 1 100%;background:var(--vk-cream)}
+.personal-meal-editor[open] summary{margin-bottom:12px}
+.personal-meal-editor summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
+@media(max-width:600px){
+ .library-tabs button{flex:1 1 auto}
+ .library-results .grid,.recommendation-grid{grid-template-columns:minmax(0,1fr)}
+ .personal-plan-day .listrow>.row{justify-content:flex-start;flex-basis:100%}
+ .personal-meal-editor{flex:1 1 100%}
+ .active-filter-list button{min-height:44px}
+}
