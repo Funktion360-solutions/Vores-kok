@@ -2,6 +2,10 @@
 
 This is an operator guide, not permission to deploy publicly. Run commands on the authorized Mac. Use the latest relevant implementation runbook and verified pinned commit. Do not publish local secrets, actual database endpoints, account identifiers or logs in Git.
 
+## 0.5.0 acceptance preparation — 2026-12-13
+
+2026-12-13: 0.5.0 acceptance preparation (no additional D.7 package). Verified pull_request runs for D.7F head e7daf7982d52011e5f1ccedb97419a876c06b0fe: MySQL draft checks [49042726393](https://github.com/Funktion360-solutions/Vores-kok/actions/runs/49042726393) and CI [49042726419](https://github.com/Funktion360-solutions/Vores-kok/actions/runs/49042726419), both completed successfully. These are PR checks, not push checks or Mac acceptance. The MySQL workflow ran npm test and disposable database integration/recovery/migration checks but did not explicitly run the separate test:membership suite. This QA-only change adds that suite under Node 24, syntax-checks the combined installer without running it, and includes the installer in the PR path filter. No runtime, dependency, schema, credential or provider change. New workflow execution pending at commit creation; no new local test claim. Operator confirms combined bundle has not been installed; no deployment attempted. Next: verify expanded PR checks and retain single pinned rollout and authenticated Mac acceptance when operator is ready. Actual catalog activation remains blocked on documented permission, verified entitlement and live enforcement/recovery.
+
 ## Read-only checks
 
 ```bash

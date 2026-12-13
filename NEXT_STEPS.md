@@ -26,6 +26,10 @@ Updated baseline 2026-12-12. Work in order unless a dependency or explicit owner
 | SHOP-024+ | P2 | Continue shopping center | Paused |
 | RELEASE | P2 | HTTPS, mobile apps, production readiness | Later milestones |
 
+## 0.5.0 acceptance preparation — 2026-12-13
+
+2026-12-13: 0.5.0 acceptance preparation (no additional D.7 package). Verified pull_request runs for D.7F head e7daf7982d52011e5f1ccedb97419a876c06b0fe: MySQL draft checks [49042726393](https://github.com/Funktion360-solutions/Vores-kok/actions/runs/49042726393) and CI [49042726419](https://github.com/Funktion360-solutions/Vores-kok/actions/runs/49042726419), both completed successfully. These are PR checks, not push checks or Mac acceptance. The MySQL workflow ran npm test and disposable database integration/recovery/migration checks but did not explicitly run the separate test:membership suite. This QA-only change adds that suite under Node 24, syntax-checks the combined installer without running it, and includes the installer in the PR path filter. No runtime, dependency, schema, credential or provider change. New workflow execution pending at commit creation; no new local test claim. Operator confirms combined bundle has not been installed; no deployment attempted. Next: verify expanded PR checks and retain single pinned rollout and authenticated Mac acceptance when operator is ready. Actual catalog activation remains blocked on documented permission, verified entitlement and live enforcement/recovery.
+
 ## Work package definition of done
 
 Code review, relevant tests, exact commit and CI evidence, local verification or explicit pending state, no unresolved destructive changes, document updates and a clear next action. For a blocked task, record the reason and continue safe independent work. No fabricated progress percentages, test results or completion dates.
