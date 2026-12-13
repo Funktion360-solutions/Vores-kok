@@ -18,7 +18,8 @@ export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}
  const minutes=el('input');minutes.type='number';minutes.min='1';minutes.max=String(MAX_SECONDS/60);minutes.required=true;minutes.value='5';const label=el('input');label.maxLength=80;label.placeholder='Fx ovn';const custom=append(el('form','inline'),append(el('label','','Navn (valgfrit)'),label),append(el('label','','Minutter'),minutes));const customButton=el('button','primary','Start timer');customButton.type='submit';custom.append(customButton);timersPanel.append(custom);
  const estimates=timingOverview(recipe.timing);
  const timingPanel=estimates?append(el('section','card'),el('h2','','Forventet tidsforbrug'),append(el('div','grid'),...estimates.map(t=>append(el('div','stack'),el('p','subtle',t.label),el('strong','metric',t.minutes===null?'Ikke angivet':t.minutes+' min.')))),el('p','subtle','Tidsestimater fra opskriften. De starter ikke timere og omregnes ikke automatisk efter portioner.')):null;
- append(shell,header,timingPanel,progress,status,main,timersPanel,append(el('div','cook-tools'),wakeButton,wakeInfo),announcer,el('p','subtle','Afkrydsninger og timere er midlertidige. Lageret ændres ikke automatisk.'));root.replaceChildren(shell);
+ const progressPanel=append(el('section','cook-progress-panel'),append(el('div','row'),el('p','eyebrow','DIN TILBEREDNING'),status),progress);
+ append(shell,header,timingPanel,progressPanel,main,timersPanel,append(el('div','cook-tools'),wakeButton,wakeInfo),announcer,el('p','subtle','Afkrydsninger og timere er midlertidige. Lageret ændres ikke automatisk.'));root.replaceChildren(shell);
  function updateWake(){wakeButton.textContent=wakeWanted?'Tillad skærmslukning':'Hold skærmen tændt';wakeInfo.textContent=wake&&!wake.released?'Skærmen holdes tændt.':wakeWanted?'Skærmlås er ikke aktiv; enheden kan gå i dvale.':'';}
  async function acquireWake(){
   if(disposed||!wakeWanted||wakePending||wake&&!wake.released)return;
@@ -27,7 +28,7 @@ export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}
  }
  function beep(){if(!audio||audio.state!=='running')return;try{for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.35;o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.26);}}catch{}}
  function renderIngredients(){
-  const count=el('p','subtle',checked.size+' af '+recipe.ingredients.length+' gjort klar');
+  const count=el('p','subtle',checked.size+' af '+recipe.ingredients.length+' gjort klar'),ingredientProgress=el('progress','cook-progress ingredient-progress');ingredientProgress.max=Math.max(1,recipe.ingredients.length);ingredientProgress.value=checked.size;ingredientProgress.setAttribute('aria-label','Klargjorte ingredienser');
   const list=el('div','list');
   let section=null;
   for(const i of recipe.ingredients){
@@ -35,9 +36,9 @@ export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}
    const box=el('input');box.type='checkbox';box.checked=checked.has(i.id);
    const name=el('span','',i.name+(i.preparation?', '+i.preparation:'')+(i.is_optional?' (valgfri)':'')+(i.manual_review===true?' · Original mængde – kontrollér manuelt':''));
    const row=append(el('label','cook-ingredient'+(box.checked?' done':'')),box,append(el('span','cook-ingredient-text'),el('strong','',amount(i)),name));
-   box.addEventListener('change',()=>{if(box.checked)checked.add(i.id);else checked.delete(i.id);row.classList.toggle('done',box.checked);count.textContent=checked.size+' af '+recipe.ingredients.length+' gjort klar';});list.append(row);
+   box.addEventListener('change',()=>{if(box.checked)checked.add(i.id);else checked.delete(i.id);row.classList.toggle('done',box.checked);count.textContent=checked.size+' af '+recipe.ingredients.length+' gjort klar';ingredientProgress.value=checked.size;});list.append(row);
   }
-  sidebar.replaceChildren(el('h2','','Ingredienser'),count,list);if(!recipe.ingredients.length)sidebar.append(el('p','empty','Ingen ingredienser registreret.'));
+  sidebar.replaceChildren(el('p','eyebrow','MISE EN PLACE'),el('h2','','Ingredienser'),count,ingredientProgress,list);if(!recipe.ingredients.length)sidebar.append(el('p','empty','Ingen ingredienser registreret.'));
  }
  function go(delta){index=moveStep(index,delta,recipe.steps.length);renderStep(true);}
  function renderStep(focus=false){
@@ -50,7 +51,7 @@ export function mountCooking(root,initial,{scale,exit,onError,contextLabel=null}
   const next=button(index===length-1?'Afslut tilberedning':'Næste →',()=>go(1),'primary');next.disabled=done;
   append(controls,prev,next);
   const suggestions=step?timerSuggestions(step):[];
-  stage.replaceChildren(stepTitle,el('p','cook-instruction',done?(length?'Alle trin er markeret som gennemført. Kontrollér eventuelle aktive timere.':'Tilføj fremgangsmåde i opskriften for at bruge trinvis madlavning.'):step.body),suggestions.length?append(el('div','cook-suggestions'),el('p','subtle','Foreslåede timere – kontrollér varigheden'),...suggestions.map(s=>button('Start '+formatClock(s),()=>start(s,'Trin '+(index+1)+' · '+formatClock(s)),'secondary'))):el('div'),controls);
+  stage.replaceChildren(append(el('div','cook-step-heading'),el('span','cook-step-index',done?'✓':String(index+1).padStart(2,'0')),append(el('div','stack'),el('p','eyebrow',done?'TILBEREDNING AFSLUTTET':'TRIN FOR TRIN'),stepTitle)),el('p','cook-instruction',done?(length?'Alle trin er markeret som gennemført. Kontrollér eventuelle aktive timere.':'Tilføj fremgangsmåde i opskriften for at bruge trinvis madlavning.'):step.body),suggestions.length?append(el('div','cook-suggestions'),el('p','subtle','Foreslåede timere – kontrollér varigheden'),...suggestions.map(s=>button('Start '+formatClock(s),()=>start(s,'Trin '+(index+1)+' · '+formatClock(s)),'secondary'))):el('div'),controls);
   if(done&&length)stage.append(button('Start trinene forfra',()=>{index=0;renderStep(true);}));
   if(focus)stepTitle.focus();
  }

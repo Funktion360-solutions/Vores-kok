@@ -175,3 +175,33 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
 @media(max-width:850px){.plan-calendar{grid-template-columns:repeat(7,minmax(180px,1fr))}}
 @media(max-width:480px){.plan-calendar{grid-template-columns:repeat(7,minmax(230px,78vw))}}
 @media print{body:has(.meal-plan-view) .app-header,body:has(.meal-plan-view) .topbar,body:has(.meal-plan-view) #notice,.meal-plan-view>.card,.meal-plan-view>.page-head button,.meal-plan-view button,.meal-plan-view .plan-overview .row{display:none!important}.meal-plan-view .plan-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible;gap:4px}.meal-plan-view .plan-day{padding:5px;break-inside:avoid;box-shadow:none}.meal-plan-view .plan-slot{min-height:45px}.meal-plan-view .plan-meal{padding:4px;font-size:10px}.meal-plan-view .plan-overview{padding:8px}.meal-plan-view .plan-day-head .eyebrow{font-size:9px;overflow-wrap:anywhere}body:has(.meal-plan-view) #content{padding:0}}
+
+/* 0.6.2.9 Cooking Center: dedicated culinary work surface. */
+#layout.cooking{background:var(--vk-cream)}
+.cooking-shell{gap:clamp(16px,2.4vw,30px)}
+.cooking-shell .cook-header{padding:clamp(18px,3vw,34px);background:var(--vk-hero-bg);color:var(--vk-hero-text);border-radius:var(--vk-radius-xl);align-items:center}
+.cook-header .eyebrow{color:#e8ebdf}
+.cook-header .cook-title h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.04em}
+.cook-header .secondary,.cook-header input{color:var(--vk-ink)}
+.cook-header label{color:var(--vk-hero-text)}
+.cook-progress-panel{display:grid;gap:12px;padding:18px 22px;background:var(--vk-paper);border:1px solid var(--vk-line);border-radius:var(--vk-radius-lg)}
+.cook-progress-panel .subtle{font-weight:650;color:var(--vk-ink)}
+.cook-main{grid-template-columns:minmax(230px,1fr) minmax(0,1.8fr);gap:22px}
+.cook-ingredients,.cook-stage,.cook-timers{border-radius:var(--vk-radius-xl);box-shadow:var(--vk-elevation)}
+.cook-stage{min-height:440px;padding:clamp(24px,4vw,54px);gap:26px}
+.cook-step-heading{display:flex;align-items:center;gap:16px}
+.cook-step-heading .stack{gap:5px}
+.cook-step-index{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:50%;background:var(--vk-sage-soft);color:var(--vk-sage);font:2rem Georgia,serif}
+.cook-instruction{font-family:var(--vk-font-display);font-size:clamp(1.55rem,3vw,2.4rem);line-height:1.55}
+.cook-step-nav{border-top:1px solid var(--vk-line);padding-top:16px}
+.cook-step-nav button{flex:1;min-width:120px}
+.cook-ingredient input{width:28px;height:28px}
+.cook-ingredient.done{opacity:.8}
+.ingredient-progress{accent-color:var(--vk-sage)}
+.timer-card{background:var(--vk-cream);border-radius:var(--vk-radius-lg);padding:20px;gap:12px}
+.timer-card.timer-done{background:var(--vk-honey-soft)}
+.timer-clock{font-size:clamp(2.2rem,4vw,3.6rem);letter-spacing:-.04em}
+.cook-workspace-summary .card{background:var(--vk-sage-soft)}
+.cook-timeline .timeline-dish{background:var(--vk-cream);border-left:4px solid var(--vk-sage)}
+.cook-dish-tabs{justify-content:flex-start;overflow-x:auto;padding:4px}
+@media(max-width:750px){.cook-main{grid-template-columns:1fr}.cook-stage{grid-row:1;min-height:340px}.cook-step-index{width:48px;height:48px;font-size:1.5rem}.cook-header .cook-title{min-width:0}.cook-header .cook-portions{width:100%}.cook-step-nav button{min-width:0}}

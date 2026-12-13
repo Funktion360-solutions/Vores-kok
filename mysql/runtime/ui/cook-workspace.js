@@ -9,7 +9,7 @@ const time=t=>new Date(t).toLocaleString('da-DK',{weekday:'short',hour:'2-digit'
 const amount=i=>{const f=x=>Number(x).toLocaleString('da-DK',{maximumFractionDigits:4});return [i.quantity==null?'':f(i.quantity)+(i.quantity_max!=null?'–'+f(i.quantity_max):''),i.unit||i.unit_code||''].filter(Boolean).join(' ')||'Efter behov';};
 export function mountWorkspace(root,recipes,{load,scale,exit,onError,initial}){
  let disposed=false,dishes=[],timers=[],counter=0,selected=null,audio=null,busy=false;
- const shell=el('section','cooking-shell workspace-cooking'),announcement=el('p','cook-announcement'),summary=el('div','grid'),timeline=el('div','stack'),tabs=el('div','row'),detail=el('div','stack'),timerRows=el('div','cook-timer-grid');
+ const shell=el('section','cooking-shell workspace-cooking'),announcement=el('p','cook-announcement'),summary=el('div','grid cook-workspace-summary'),timeline=el('div','stack cook-timeline'),tabs=el('div','row cook-dish-tabs'),detail=el('div','stack'),timerRows=el('div','cook-timer-grid');
  announcement.setAttribute('role','status');
  const serve=input('Fælles serveringstid','datetime-local',initial?.serve??localDateTimeValue(Date.now()+3600000),{required:true});
  const choice=el('select');for(const r of recipes){const o=el('option','',r.title);o.value=r.id;choice.append(o);}
@@ -24,7 +24,7 @@ export function mountWorkspace(root,recipes,{load,scale,exit,onError,initial}){
  const custom=append(el('form','inline'),label.node,mins.node);const submit=el('button','primary','Start timer');submit.type='submit';custom.append(submit);
  custom.addEventListener('submit',e=>{e.preventDefault();start(Number(mins.n.value)*60,label.n.value.trim()||'Køkkentimer');});
  const leave=()=>{if((dishes.length||timers.length)&&!confirm('Afslut arbejdsstationen? Plan, afkrydsninger og timere gemmes ikke.'))return;exit();};
- append(shell,append(el('div','cook-header'),button('Tilbage',leave),append(el('div','cook-title'),el('p','eyebrow','COOKING CENTER 2.0'),el('h1','','Køkkenets arbejdsstation'))),
+ append(shell,append(el('div','cook-header'),button('Tilbage',leave),append(el('div','cook-title'),el('p','eyebrow','COOKING CENTER · FLERE RETTER'),el('h1','','Køkkenets arbejdsstation'))),
  card('Planlæg servering',el('p','subtle','Op til otte forskellige opskrifter. Tider er vejledende; retterne kan konkurrere om plads i ovn, komfur og køkken.'),serve.node,append(el('div','inline'),append(el('label','','Tilføj en opskrift'),choice),add)),summary,card('Serveringsplan',timeline),card('Mise en place og tilberedning',tabs,detail),card('Fælles køkkentimere',sound,timerRows,custom,el('p','subtle','Lyd i baggrunden er ikke garanteret.')),announcement,el('p','subtle','Midlertidig arbejdsstation. Ingen automatisk lagerændring eller historik.'));
  root.replaceChildren(shell);
  function updateChoice(){for(const o of choice.options)o.disabled=dishes.some(d=>d.id===o.value);const next=[...choice.options].find(o=>!o.disabled);if(!choice.value||dishes.some(d=>d.id===choice.value))choice.value=next?.value??'';add.disabled=busy||!next||dishes.length>=MAX_DISHES;}

@@ -249,3 +249,7 @@ Prior c011153 MySQL 49157877727 passed; general CI 49157878602 in progress at in
 ## 2026-12-13 — 0.6.2.8 household meal plan design
 
 Prior c011153 both CI 49157878602 and MySQL 49157877727 passed. Category/cover commit 1e7d132 workflows in progress at inspection. Implement household week calendar with four explicit meal slots, today state, weekly summary, linked recipe/cook actions, prefilled manual meal quick-add, personal plan shortcut and print CSS. Existing household writes and private Mambeno plan remain separate. No new backend, shared move/copy, or meal images. Exact-head tests and browser/print acceptance pending. Next personal plan visual alignment and Cooking Center design. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.9 Cooking Center design
+
+Prior 1e7d132 and 23ee38c MySQL workflows 49158258768 and 49158450616 passed; general CI still in progress at inspection. Redesign single-recipe full-screen header, explicit step numbering, progress panel, ingredient progress, touch controls and timer cards; align multi-dish workspace summary and timeline. Preserve timer lifecycle, access rechecks, scaling, keyboard/wake lock and existing Homey boundaries. No new persistence, external calls or hardware control. Exact-head tests and actual browser/tablet validation pending. Personal plan alignment and detail polish remain pending. Next cookbooks and heritage. Owner gate unchanged.

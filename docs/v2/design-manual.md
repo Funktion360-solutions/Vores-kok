@@ -22,3 +22,6 @@ Source-specific horizontal category tiles use the existing validated category fi
 
 ## Weekly household plan, 0.6.2.8
 Seven day columns, four meal slots, today indicator, weekly coverage summary, recipe and cooking links, quick add focusing the existing manual meal form with chosen date and slot, horizontal mobile scrolling, print-only calendar styling, separate personal Mambeno plan link. Existing write permissions and shopping preview retained; no new shared move/copy API or image fetch. Actual browser and print checks pending.
+
+## Cooking Center, 0.6.2.9
+Dedicated full-screen work surface with branded header, explicit step marker, progress panel and ingredient progress, larger controls and timer cards. Multi-dish workspace gets culinary summary and timeline styling. Existing timers, portion scaling, wake lock, keyboard navigation, private catalog reauthorization and Homey behavior retained. No new hardware integration or persistence. Actual tablet/browser checks pending.
