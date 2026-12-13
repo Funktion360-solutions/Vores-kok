@@ -14,8 +14,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 
-VK_TARGET = 'd91d9236e45f330d53717fba648f798882506b83'
+VK_TARGET = 'a644b7865bbdac9c8db3133471815cc1a47437fc'
 MB_TARGET = 'c7dea4b211b0c4ad807cb81ffd1be61ce1993880'
 VK_PREVIOUS = '59cae3434fcc7737d95dd2ee8591c5b8fad4a700'
 MB_PREVIOUS = '88bcc41241d388b7d3515270642829c4481eeaab'
@@ -68,15 +70,42 @@ def config_from_agent(data):
     require(raw.get('VK_RECIPE_PROVIDER_MODE') == 'disabled','Unexpected provider mode')
     return cfg
 
+def read_agent(home, label):
+    path = home/'Library/LaunchAgents'/(label+'.plist')
+    private(path)
+    with path.open('rb') as f:
+        return plistlib.load(f)
+
+def validate_agent_paths(agent, label, script, work, argc):
+    require(isinstance(agent, dict) and agent.get('Label') == label, 'Unexpected LaunchAgent')
+    args = agent.get('ProgramArguments')
+    require(isinstance(args, list) and len(args)==argc and all(isinstance(v,str) for v in args)
+            and args[2]=='run','Unexpected service command')
+    require(pathlib.Path(args[1]).is_absolute() and pathlib.Path(args[1]).resolve()==script.resolve(),
+            'Service script does not match installed repository')
+    require(isinstance(agent.get('WorkingDirectory'),str) and
+            pathlib.Path(agent['WorkingDirectory']).is_absolute() and
+            pathlib.Path(agent['WorkingDirectory']).resolve()==work.resolve(),
+            'Service directory does not match installed repository')
+    for i in ([0,3] if argc==4 else [0]):
+        require(pathlib.Path(args[i]).is_absolute() and os.access(args[i],os.X_OK),'Service executable unavailable')
+    require(agent.get('RunAtLoad') is True and agent.get('KeepAlive') is True and agent.get('Umask')==63,
+            'Unexpected service configuration')
+
+def runtime_dependency_versions(root, expected):
+    require(isinstance(expected,dict) and set(expected)=={'mysql2','openid-client'},'Unexpected runtime dependencies')
+    for name,version in expected.items():
+        p=root/'mysql/runtime/node_modules'/name/'package.json'
+        with p.open() as f:
+            data=json.load(f)
+        require(data.get('name')==name and data.get('version')==version,'Installed dependency version differs')
+
 def minimal_env():
     return {'HOME':str(pathlib.Path.home()),'PATH':os.environ.get('PATH','/usr/bin:/bin:/usr/sbin:/sbin'),
             'LANG':'en_US.UTF-8'}
 
 def mysql_env(home, passphrase):
-    p = home/'Library/LaunchAgents'/(VK_LABEL+'.plist')
-    private(p)
-    with p.open('rb') as f:
-        cfg = config_from_agent(plistlib.load(f))
+    cfg = config_from_agent(read_agent(home,VK_LABEL))
     password = run(['/usr/bin/security','find-generic-password','-s',VK_LABEL+'.mysql',
                     '-a',getpass.getuser(),'-w'],capture=True,timeout=30)
     require(bool(password),'Database credential unavailable')
@@ -107,44 +136,43 @@ def check_sync_disabled(comp):
     require(isinstance(cfg.get('ApiKeys',{}).get('MasterKey'),str) and len(cfg['ApiKeys']['MasterKey'])>=32,'Existing companion configuration missing')
     return True
 
-def fixture_build(comp, directory):
-    # Archive only tracked, pinned source. No appsettings.Development.json or live SQLite copied.
-    archive=directory/'companion.tar'
-    with archive.open('xb') as f:
-        r=subprocess.run(['git','-C',str(comp),'archive','--format=tar',MB_TARGET],stdout=f,stderr=subprocess.DEVNULL,timeout=60)
-        require(r.returncode==0,'Pinned companion archive failed')
-    source=directory/'source'
-    source.mkdir(mode=0o700)
-    run(['/usr/bin/tar','-xf',archive,'-C',source])
-    require(not (source/'api/appsettings.Development.json').exists(),'Unexpected development settings in fixture')
-    run(['dotnet','build','api/api.csproj','-c','Release'],cwd=source)
-    run([sys.executable,'scripts/test-personal-key-contract.py'],cwd=source)
-    run([sys.executable,'scripts/test-macos-service.py'],cwd=source)
-    return source/'api/bin/Release/net10.0'
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('plan','install-disabled'))
-    args=parser.parse_args()
-    if args.mode=='plan':
-        print(json.dumps({'format':'vk-combined-candidate-v1','vores_kok_commit':VK_TARGET,
-                          'companion_commit':MB_TARGET,'source_sync_enabled':False,
-                          'key_issuance':False,'final_catalog_acceptance':False},indent=2))
-        return
-    require(sys.platform=='darwin' and os.getuid()!=0,'Run only as logged-in macOS operator')
-    os.umask(0o077)
-    require(sys.stdin.isatty(),'Interactive local operator required')
-    require(input('Candidate code deployment ONLY; no real catalog yet. Type INSTALL_DISABLED to continue: ')=='INSTALL_DISABLED','No changes authorized')
-    home=pathlib.Path.home()
+def local_health(url):
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    try:
+        response=opener.open(url,timeout=5)
+    except urllib.error.HTTPError as error:
+        response=error
+    with response:
+        raw=response.read(65537)
+        require(len(raw)<=65536,'Unexpected local health response')
+        return response.code,json.loads(raw)
+
+def verify_health():
+    status,vk=local_health('http://127.0.0.1:3100/health/local')
+    require(status==200 and vk.get('status')=='ok' and vk.get('database')=='ok'
+            and vk.get('identity_discovery')=='verified_at_startup','Existing runtime health unavailable')
+    status,mb=local_health('http://127.0.0.1:5105/health')
+    require(status==503 and mb.get('status')=='Unhealthy' and
+            'dataLastUpdatedUtc' in mb and mb['dataLastUpdatedUtc'] is None,'Existing empty-source baseline differs')
+
+def inspect_local(home):
+    # No fetch, writes, Keychain secret reads, build or changes to running services.
     server=home/'Funktion360/vores-kok-server'
-    test=home/'Funktion360/vores-kok-migration'
     comp=home/'Funktion360/mambeno-api'
-    pin(server,VK_BRANCH,VK_TARGET,VK_PREVIOUS)
-    pin(comp,MB_BRANCH,MB_TARGET,MB_PREVIOUS)
-    clean(test)
+    for root,previous in [(server,VK_PREVIOUS),(comp,MB_PREVIOUS)]:
+        clean(root)
+        require(git(root,'rev-parse','HEAD')==previous,'Unexpected installed baseline')
     require(git(server,'branch','--show-current')==VK_BRANCH,'Unexpected runtime branch')
-    # Installer/docs can be newer than the pinned runtime; runtime code must match exactly.
-    git(test,'diff','--quiet',VK_TARGET,'HEAD','--','mysql/runtime','scripts/dev/macos-service.ts')
+    vk=read_agent(home,VK_LABEL)
+    config_from_agent(vk)
+    validate_agent_paths(vk,VK_LABEL,server/'scripts/dev/macos-service.ts',server/'mysql/runtime',3)
+    mb=read_agent(home,MB_LABEL)
+    validate_agent_paths(mb,MB_LABEL,comp/'scripts/macos-service.py',comp/'api',4)
+    require(not mb.get('EnvironmentVariables'),'Unexpected companion environment override')
     require(loaded(VK_LABEL) and loaded(MB_LABEL),'Both existing services must be loaded')
     require(port_free(3443),'HTTPS rehearsal still running')
     check_sync_disabled(comp)
@@ -153,6 +181,65 @@ def main():
     state=home/'Library/Application Support/dk.funktion360.voreskok.memberships'
     private(state,True)
     require(not (state/'personal-catalog-operation.lock').exists() and not (state/'personal-catalog-operation.lock').is_symlink(),'Unresolved key operation')
+    verify_health()
+    runtime_dependency_versions(server,json.loads((server/'mysql/runtime/package.json').read_text())['dependencies'])
+    return server,comp,state
+
+def archive_source(root,commit,directory,name):
+    # Export only tracked files at the exact pinned commit, leaving all working copies untouched.
+    archive=directory/(name+'.tar')
+    with archive.open('xb') as f:
+        r=subprocess.run(['git','-C',str(root),'archive','--format=tar',commit],stdout=f,stderr=subprocess.DEVNULL,timeout=60)
+        require(r.returncode==0,'Pinned source archive failed')
+    source=directory/name
+    source.mkdir(mode=0o700)
+    run(['/usr/bin/tar','-xf',archive,'-C',source])
+    return source
+
+def fixture_build(comp, directory):
+    source=archive_source(comp,MB_TARGET,directory,'companion')
+    require(not (source/'api/appsettings.Development.json').exists(),'Unexpected development settings in fixture')
+    run(['dotnet','build','api/api.csproj','-c','Release'],cwd=source,env=minimal_env())
+    run([sys.executable,'scripts/test-personal-key-contract.py'],cwd=source,env=minimal_env())
+    run([sys.executable,'scripts/test-macos-service.py'],cwd=source,env=minimal_env())
+    return source/'api/bin/Release/net10.0'
+
+def fixture_runtime(server,directory):
+    source=archive_source(server,VK_TARGET,directory,'vores-kok')
+    expected=json.loads((source/'mysql/runtime/package.json').read_text())['dependencies']
+    previous=json.loads((server/'mysql/runtime/package.json').read_text())['dependencies']
+    require(expected==previous,'Runtime dependency change requires separate review')
+    runtime_dependency_versions(server,expected)
+    rt=source/'mysql/runtime'
+    run(['npm','install','--ignore-scripts','--no-audit','--no-fund','--package-lock=false'],cwd=rt,env=minimal_env())
+    runtime_dependency_versions(source,expected)
+    return rt
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode',choices=('plan','preflight','install-disabled'))
+    args=parser.parse_args()
+    if args.mode=='plan':
+        print(json.dumps({'format':'vk-combined-candidate-v1','vores_kok_commit':VK_TARGET,
+                          'companion_commit':MB_TARGET,'source_sync_enabled':False,
+                          'key_issuance':False,'final_catalog_acceptance':False,
+                          'activation_blocked':True,'activation_dependency':'documented onward content rights and provider-approved source access method',
+                          'staging_fixture':'isolated pinned archives'},indent=2))
+        return
+    require(sys.platform=='darwin' and os.getuid()!=0,'Run only as logged-in macOS operator')
+    os.umask(0o077)
+    home=pathlib.Path.home()
+    server,comp,state=inspect_local(home)
+    if args.mode=='preflight':
+        print(json.dumps({'format':'vk-combined-local-preflight-v1','existing_baselines_verified':True,
+                          'existing_services_healthy':True,'existing_dependencies_verified':True,
+                          'empty_source_expected':True,'activation_ready':False,
+                          'actual_backup_verified':False,'writes_performed':False},indent=2))
+        return
+    require(sys.stdin.isatty(),'Interactive local operator required')
+    require(input('Internal candidate code deployment ONLY; no real catalog. Type INSTALL_DISABLED to continue: ')=='INSTALL_DISABLED','No changes authorized')
+    pin(server,VK_BRANCH,VK_TARGET,VK_PREVIOUS)
+    pin(comp,MB_BRANCH,MB_TARGET,MB_PREVIOUS)
     parent=home/'Library/Application Support/dk.funktion360.voreskok.combined-backups'
     parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     private(parent,True)
@@ -160,20 +247,20 @@ def main():
     passphrase=getpass.getpass('Separate backup passphrase (at least 16 characters): ')
     require(16<=len(passphrase)<=1024 and passphrase==getpass.getpass('Repeat backup passphrase: '),'Invalid backup passphrase')
     require(input('Confirm no other writers or operators during backup (NO_OTHER_WRITERS): ')=='NO_OTHER_WRITERS','Offline backup not confirmed')
-    rt=test/'mysql/runtime'
     env=mysql_env(home,passphrase)
     stopped_vk=stopped_mb=changed=False
     try:
         with tempfile.TemporaryDirectory(prefix='vk-combined-fixture-') as scratch:
             artifact=fixture_build(comp,pathlib.Path(scratch))
-            run(['npm','run','test:membership'],cwd=rt)
+            rt=fixture_runtime(server,pathlib.Path(scratch))
+            run(['npm','run','test:membership'],cwd=rt,env=minimal_env())
             # Full HTTP suite uses port 3100, so stop existing service first.
             stopped_vk=True
             run(['node','scripts/dev/macos-service.ts','stop'],cwd=server)
             stopped_mb=True
             run([sys.executable,'scripts/macos-service.py','stop'],cwd=comp)
             wait_ports()
-            run(['npm','test'],cwd=rt)
+            run(['npm','test'],cwd=rt,env=minimal_env())
             run(['node','backup-bundle-cli.ts','create',backup/'mysql-media.enc'],cwd=rt,env=env,capture=True)
             run(['node','backup-bundle-cli.ts','verify',backup/'mysql-media.enc'],cwd=rt,env=env,capture=True)
             local_env={**minimal_env(),'VK_BACKUP_PASSPHRASE':passphrase,
@@ -182,8 +269,8 @@ def main():
             run(['node','provider-private-catalog-backup-cli.mjs','verify',backup/'catalog-state.enc'],cwd=rt,env=local_env,capture=True)
             run([sys.executable,'scripts/macos-service.py','backup'],cwd=comp)
             print('All three backup stages completed. Private backup directory:',backup)
-            clean(server);clean(comp);clean(test)
-            git(test,'diff','--quiet',VK_TARGET,'HEAD','--','mysql/runtime','scripts/dev/macos-service.ts')
+            clean(server);clean(comp)
+            runtime_dependency_versions(server,json.loads((rt/'package.json').read_text())['dependencies'])
             require(git(server,'rev-parse','HEAD')==VK_PREVIOUS and git(comp,'rev-parse','HEAD')==MB_PREVIOUS,'Baseline changed during preparation')
             require(not (state/'personal-catalog-operation.lock').exists(),'Unresolved key operation')
             check_sync_disabled(comp)
@@ -231,6 +318,6 @@ def main():
 
 if __name__=='__main__':
     try: main()
-    except (RuntimeError,OSError,ValueError,subprocess.SubprocessError) as error:
+    except (RuntimeError,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as error:
         print(str(error) if type(error) is RuntimeError else 'Combined candidate operation failed; inspect local state privately.',file=sys.stderr)
         sys.exit(1)
