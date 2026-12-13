@@ -19,6 +19,10 @@ flowchart TD
     VK -. Planned authorized source bridge .-> A[AkselsMad]
 ```
 
+## 0.5.0 credential storage prerequisite — 2026-12-13
+
+2026-12-13: 0.5.0 technical prerequisite, not another D.7 package. Add isolated provider-wrapping-key.mjs to connect existing encrypted credential vault operations to a separate read-only macOS login Keychain lookup, fixed service dk.funktion360.voreskok.operator.mambeno-vault-wrap-v1, local OS account, canonical 32-byte lowercase hex password plus newline, bounded process execution, no shell/secret arguments, no fallback, fresh lookup per operation, clear returned raw and decoded buffers in finally. Existing master/standard keys are not used as wrapping keys. Keychain access errors sanitized. This is not a guarantee of full process-memory erasure; CLI only returns format validity, explicitly not recovery or API access. Four new tests cover service isolation, malformed inputs, sanitized errors and disposable encrypted-file roundtrip/wrong-key refusal using synthetic Keychain reader; added to test:membership. Tests not yet executed at commit creation; real macOS Keychain contract, provisioning, private backup/recovery, key identity/rotation and crash recovery still pending. No new key created, no production vault directory, no provider calls, no live grant, no HTTP/runtime wiring, no install or restart. Existing active runtime remains 59cae343. Separate explicit operator provisioning/recovery review needed before any actual credential storage. Permission scope, verified entitlement, live issuance and revocation enforcement remain unresolved. Next: verify CI, review trusted issuer and recovery before actual integration.
+
 ## Component boundaries
 
 | Component | Design |

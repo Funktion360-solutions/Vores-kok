@@ -2,9 +2,13 @@
 
 **Baseline:** 2026-12-12 · Development Preview 0.4.1 (accepted for logged-in staging per recorded operator evidence).  
 **Active development branch:** `v2/f1-baseline`.  
-**Current milestone:** 0.4.4 D.2–D.7F extended — combined batch including synthetic shopping preview; all six D.7 packages implemented for synthetic scope, not deployed; D.1 local register accepted; 0.4.4 C pending rollout; actual ingestion awaits permission scope and access controls; 0.4.3 deployment operator-reported. **Priority target:** 0.5.0 — authorized Mambeno catalog.
+**Current milestone:** combined 0.4.4 C/D.2–D.7F installed and locally verified at `59cae343`; authenticated synthetic browser acceptance partially complete; local membership and read-only inventory verified; actual ingestion awaits permission scope and access controls. **Priority target:** 0.5.0 — authorized Mambeno catalog.
 
 This document is the current status register, not a release certificate. Version labels are planning milestones unless a corresponding release/tag is verified. Runtime package versioning is independent. Reconcile this record with Git and local acceptance before each work package.
+
+## 0.5.0 credential storage prerequisite — 2026-12-13
+
+2026-12-13: 0.5.0 technical prerequisite, not another D.7 package. Add isolated provider-wrapping-key.mjs to connect existing encrypted credential vault operations to a separate read-only macOS login Keychain lookup, fixed service dk.funktion360.voreskok.operator.mambeno-vault-wrap-v1, local OS account, canonical 32-byte lowercase hex password plus newline, bounded process execution, no shell/secret arguments, no fallback, fresh lookup per operation, clear returned raw and decoded buffers in finally. Existing master/standard keys are not used as wrapping keys. Keychain access errors sanitized. This is not a guarantee of full process-memory erasure; CLI only returns format validity, explicitly not recovery or API access. Four new tests cover service isolation, malformed inputs, sanitized errors and disposable encrypted-file roundtrip/wrong-key refusal using synthetic Keychain reader; added to test:membership. Tests not yet executed at commit creation; real macOS Keychain contract, provisioning, private backup/recovery, key identity/rotation and crash recovery still pending. No new key created, no production vault directory, no provider calls, no live grant, no HTTP/runtime wiring, no install or restart. Existing active runtime remains 59cae343. Separate explicit operator provisioning/recovery review needed before any actual credential storage. Permission scope, verified entitlement, live issuance and revocation enforcement remain unresolved. Next: verify CI, review trusted issuer and recovery before actual integration.
 
 ## Local browser and key-plan acceptance follow-up — 2026-12-13
 
