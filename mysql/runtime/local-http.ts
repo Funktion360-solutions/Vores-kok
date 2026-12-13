@@ -21,7 +21,7 @@ export type ShoppingAction='create-list'|'rename-list'|'archive-list'|'add-item'
 export type PantryAction='locations'|'location-save'|'location-delete'|'item-create'|'item-update'|'item-consume'|'item-delete'|'expiry';
 export type CommerceAction='save-document'|'get-document'|'spending'|'price-overview'|'save-price';
 export type ProviderAction='search'|'preview'|'import';
-export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others';
+export type AccountAction='profile'|'update-profile'|'sessions'|'revoke-session'|'revoke-others'|'shortcuts'|'update-shortcuts';
 export interface LocalDependencies {
   recipeShopping?(actor:string,h:string,r:string,action:'preview'|'generate'|'append',input:unknown):Promise<unknown>;
   recipeCollectionState?(actor:string,h:string,r:string):Promise<unknown>;
@@ -308,6 +308,13 @@ export function localServer(deps:LocalDependencies,rehearsal?:{key:Buffer;cert:B
         if(req.method!=='GET'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
         const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
         return json(res,200,{data:await deps.membershipAccount(actor,token,req.method,req.method!=='GET'?await body(req,1024):undefined)});
+      }
+      if(deps.account&&url.pathname==='/api/account/shortcuts'){
+        if(url.search)return json(res,400,{error:'invalid_request'});
+        if(req.method!=='GET'&&req.method!=='PUT')return json(res,405,{error:'method_not_allowed'});
+        if(req.method==='PUT'&&req.headers.origin!==origin)return json(res,403,{error:'forbidden'});
+        const token=cookie(req,SESSION);if(!token)return json(res,401,{error:'authentication_required'});
+        return json(res,200,{data:await deps.account(actor,token,req.method==='GET'?'shortcuts':'update-shortcuts',req.method==='PUT'?await body(req):undefined)});
       }
       if(deps.account){
         const m=/^\/api\/account(?:\/(sessions)(?:\/([a-f0-9]{64}|others))?)?$/.exec(url.pathname);

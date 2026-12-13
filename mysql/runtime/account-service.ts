@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import type {Pool,PoolConnection,RowDataPacket,ResultSetHeader} from 'mysql2/promise';
 import {RecipeError} from './recipe-service.ts';
+import {shortcutOptions,defaultShortcuts,maxShortcuts} from './ui/shortcut-state.js';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const validToken=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
 const fail=(s:number,c:string)=>new RecipeError(s,c);
@@ -61,5 +62,35 @@ export async function revokeOtherSession(db:Pool,actor:string,token:unknown,sele
 export async function revokeAllOtherSessions(db:Pool,actor:string,token:unknown){
  return accountTransaction(db,actor,token,async(conn,current)=>{
   const [r]=await conn.execute<ResultSetHeader>('UPDATE app_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE user_id=? AND token_hash<>? AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(6)',[actor,current]);return {revoked_count:r.affectedRows};
+ });
+}
+
+function validatedShortcuts(value:unknown):string[]{
+ if(!Array.isArray(value)||value.length>maxShortcuts||value.some(v=>typeof v!=='string'||!shortcutOptions.includes(v))||new Set(value).size!==value.length)throw fail(400,'invalid_shortcuts');
+ return [...value];
+}
+export function shortcutFields(input:unknown){
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==2||Object.keys(input).some(k=>!['shortcuts','expected'].includes(k)))throw fail(400,'invalid_shortcuts');
+ const v=input as {shortcuts?:unknown;expected?:unknown};
+ return {shortcuts:validatedShortcuts(v.shortcuts),expected:validatedShortcuts(v.expected)};
+}
+async function readShortcuts(conn:PoolConnection,actor:string):Promise<string[]>{
+ let rows:RowDataPacket[];
+ try{[rows]=await conn.execute<RowDataPacket[]>('SELECT CAST(kitchen_shortcuts AS CHAR) AS shortcuts FROM profiles WHERE id=?',[actor]);}
+ catch(e){if((e as {code?:string})?.code==='ER_BAD_FIELD_ERROR')throw fail(503,'shortcuts_schema_pending');throw e;}
+ if(!rows.length)throw fail(401,'authentication_required');
+ if(rows[0].shortcuts===null)return [...defaultShortcuts];
+ try{return validatedShortcuts(JSON.parse(rows[0].shortcuts));}catch{throw fail(503,'invalid_stored_shortcuts');}
+}
+export async function getShortcuts(db:Pool,actor:string,token:unknown){
+ return accountTransaction(db,actor,token,async conn=>({shortcuts:await readShortcuts(conn,actor)}));
+}
+export async function updateShortcuts(db:Pool,actor:string,token:unknown,input:unknown){
+ const v=shortcutFields(input);
+ return accountTransaction(db,actor,token,async conn=>{
+  const before=await readShortcuts(conn,actor);
+  if(JSON.stringify(before)!==JSON.stringify(v.expected))throw fail(409,'shortcuts_changed');
+  await conn.execute('UPDATE profiles SET kitchen_shortcuts=?,updated_at=UTC_TIMESTAMP(6) WHERE id=?',[JSON.stringify(v.shortcuts),actor]);
+  return {shortcuts:v.shortcuts};
  });
 }

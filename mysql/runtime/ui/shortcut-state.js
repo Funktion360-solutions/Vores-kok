@@ -1,4 +1,4 @@
-// Session-local presentation preference. Never grants a permission or stores an identifier.
+// Shared presentation preference allowlist. Never grants permission or stores an identifier.
 export const shortcutOptions=Object.freeze(['recipes','plan','shopping','pantry','books','workspace','events','offers','economy','assistant','heritage','media']);
 export const defaultShortcuts=Object.freeze(['plan','shopping','pantry','books']);
 export const maxShortcuts=6;
