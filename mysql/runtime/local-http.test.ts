@@ -51,6 +51,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    assert.match(await app.text(),/Log ind med Funktion360 ID/);
    const asset=await call('/assets/kitchen.js');assert.equal(asset.status,200);assert.match(await asset.text(),/\/api\/households/);
    assert.equal((await call('/assets/tokens.css')).status,200);
+   const brand=await call('/assets/brand-mark.svg');assert.equal(brand.status,200);assert.match(brand.headers.get('content-type')??'',/image\/svg\+xml/);const brandSvg=await brand.text();assert.match(brandSvg,/viewBox="0 0 64 64"/);assert.match(brandSvg,/#56663F/);assert.doesNotMatch(brandSvg,/<script|<foreignObject|\shref=|\son\w+=/i);
    const shortcuts=await call('/assets/shortcut-state.js');assert.equal(shortcuts.status,200);assert.match(shortcuts.headers.get('content-type')??'',/javascript/);assert.match(await shortcuts.text(),/normalizeShortcuts/);
    const icons=await call('/assets/navigation-icons.js');assert.equal(icons.status,200);assert.match(icons.headers.get('content-type')??'',/javascript/);assert.match(await icons.text(),/navigationIcon/);
    assert.equal((await call('/assets/recipe-editor.js')).status,200);
