@@ -262,3 +262,7 @@ Migration already reconciled successfully; preserve all data. Catalog is empty a
 ## Remaining operational evidence
 
 Capture 0.4.1 crash recovery and full login/boot acceptance, key expiry/rotation, isolated restore, current deployed SHA; do not assume completion of unreported subtests. See [NEXT_STEPS.md](NEXT_STEPS.md). No secret material or actual paid recipes may be committed to this public repository.
+
+## 2026-12-13 — workspace tests checkpoint
+
+After `bafb3ee` passed CI and MySQL workflows, commit `b04b711` added two tests for workspace grant invalidation and CAS conflict. Code-only test coverage, not a local staging deployment. Confirm exact CI run and Mac/browser acceptance; do not repeat existing installer blindly. AkselsMad HOLD.
