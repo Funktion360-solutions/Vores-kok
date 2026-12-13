@@ -1,5 +1,5 @@
 import {addDemoMeal,removeDemoMeal,demoWeek} from './catalog-plan.js';
-import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
+import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationModes,personalRecommendationReferences,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
 import {managementTab,managementTabs,managementSummary} from './management-state.js';
 import {homeyPanel} from './homey-panel.js';
 import {receiptEditor} from './receipt-editor.js';
@@ -378,21 +378,29 @@ async function go(next,detail){
     nodes=[heading('Mine Mambeno-kogebøger','Personlige favoritter og samlinger · gemt på din konto',button('Find opskrifter',()=>go('recipes'),'primary')),card('Mine samlinger',button('Favoritter ('+personalCollections.favorites.length+')',()=>navBook(null),!book?'primary':'secondary'),...personalCollections.books.map(b=>item(b.name,b.keys.length+' opskrifter',button('Åbn',()=>navBook(b.id),b.id===book?.id?'primary':'secondary'))),newBook),card(book?.name??'Mine Mambeno-favoritter',renameForm,el('p','subtle',result.total+' referencer · side '+result.page+' af '+result.pages),list(result.items,row=>item(row.title??'Opskrift ikke tilgængelig',[row.servings?row.servings+' portioner':'',row.total_minutes==null?'':row.total_minutes+' min.'].filter(Boolean).join(' · '),append(el('div','row'),row.status==='ready'?button('Åbn',()=>go('personal-catalog',{key:row.key,fromCollection:book?.id??'favorites'})):null,button('Fjern',async()=>{if(current()&&await persistWorkspace(personalMeals,removePersonalReference(personalCollections,book?.id??null,row.key)))navBook(book?.id??null,selectedPage);}))),'Ingen opskrifter i samlingen.'),append(el('div','row'),button('Forrige',()=>{if(selectedPage>1)navBook(book?.id??null,selectedPage-1);}),button('Næste',()=>{if(selectedPage<result.pages)navBook(book?.id??null,selectedPage+1);}),book?button('Slet kogebog',async()=>{if(current()&&confirm('Fjern denne personlige kogebog?')&&await persistWorkspace(personalMeals,removePersonalBook(personalCollections,book.id)))navBook(null);}):null)),card('Om dine samlinger',el('p','subtle','Kun personlige opskriftsreferencer gemmes på serveren. Ved logout eller adgangsafvisning skjules de, og opskrifter hentes igen efter godkendt login.'))];
    }else if(detail?.recommend){
     const query=field('Hvad har du lyst til?','search','',{maxLength:100,placeholder:'Fx pasta'}),ingredient=field('Ingrediens (valgfri)','search','',{maxLength:100}),minutes=field('Højst minutter','number','30',{min:1,max:40320,step:1}),portion=field('Portioner','number','4',{min:1,max:1000,step:1}),skip=el('input');skip.type='checkbox';skip.checked=true;
-    const result=el('div','stack');
-    const find=form([query.node,ingredient.node,minutes.node,portion.node,append(el('label','library-favorite'),skip,el('span','','Undgå opskrifter allerede i min madplan'))],async()=>{
+    const result=el('div','stack'),mode=el('select');
+    for(const [value,m] of Object.entries(personalRecommendationModes)){const o=el('option','',m.label);o.value=value;mode.append(o);}
+    mode.addEventListener('change',()=>{minutes.input.value=personalRecommendationModes[mode.value].minutes??'';const saved=mode.value==='collections';query.input.disabled=ingredient.input.disabled=saved;result.replaceChildren();});
+    const find=form([append(el('label','','Inspiration'),mode),query.node,ingredient.node,minutes.node,portion.node,append(el('label','library-favorite'),skip,el('span','','Undgå opskrifter allerede i min madplan'))],async()=>{
      result.replaceChildren(el('p','muted','Finder forslag i dit personlige katalog…'));
      try{
-      const candidates=[],params={q:query.input.value,ingredient:ingredient.input.value,max_minutes:minutes.input.value,sort:'title'};
+      const selectedMode=mode.value,limit=minutes.input.value?Number(minutes.input.value):null,target=Number(portion.input.value),exclude=skip.checked?[...new Set(personalMeals.map(e=>e.key))]:[];
+      const candidates=[],collectionKeys=selectedMode==='collections'?personalRecommendationReferences(personalCollections):[],params={q:query.input.value,ingredient:ingredient.input.value,max_minutes:minutes.input.value,sort:personalRecommendationModes[selectedMode].sort};
       let total=0;
-      for(let page=1;page<=3;page++){
-       const data=personalCatalogPage(await get('?'+personalCatalogQuery({...params,page})),page);if(!current())return;
-       candidates.push(...data.items);total=data.total;if(!data.hasMore)break;
+      if(selectedMode==='collections'){
+       total=new Set([...personalCollections.favorites,...personalCollections.books.flatMap(b=>b.keys)]).size;
+       for(const recipeKey of collectionKeys){try{candidates.push(personalCatalogDetail(await get('/'+recipeKey),recipeKey));}catch(e){if(e.status===401||e.status===403)throw e;}if(!current())return;}
+      }else{
+       for(let page=1;page<=3;page++){
+        const data=personalCatalogPage(await get('?'+personalCatalogQuery({...params,page})),page);if(!current())return;
+        candidates.push(...data.items);total=data.total;if(!data.hasMore)break;
+       }
       }
-      const ranked=rankPersonalRecommendations(candidates,{maxMinutes:minutes.input.value?Number(minutes.input.value):null,servings:Number(portion.input.value),excludeKeys:skip.checked?[...new Set(personalMeals.map(e=>e.key))]:[],favoriteKeys:personalCollections.favorites});
-      result.replaceChildren(card('Dine forslag',el('p','subtle','Vurderet '+candidates.length+' af '+total+' søgeresultater. Lokalt regelbaseret udvalg – ikke generativ AI.'),list(ranked,r=>item(r.title,r.reasons.join(' · '),button('Åbn opskrift',()=>go('personal-catalog',{key:r.key,target:Number(portion.input.value),fromRecommend:true}))),'Ingen forslag matcher dine valg.')));
+      const ranked=rankPersonalRecommendations(candidates,{maxMinutes:limit,servings:target,excludeKeys:exclude,favoriteKeys:personalCollections.favorites,mode:selectedMode,collectionKeys});
+      result.replaceChildren(card('Dine forslag',el('p','subtle','Vurderet '+candidates.length+' af '+total+' opskrifter. Lokalt regelbaseret udvalg – ikke generativ AI.'),list(ranked,r=>item(r.title,r.reasons.join(' · '),button('Åbn opskrift',()=>go('personal-catalog',{key:r.key,target,fromRecommend:true}))),'Ingen forslag matcher dine valg.')));
      }catch(e){if(!current())return;result.replaceChildren();if(e.status===401)throw e;if(e.status===403||e.status===404){root.replaceChildren(...blocked(e));return;}result.append(empty('Forslagene kunne ikke hentes. Kontrollér dine valg og forbindelsen.'));}
     },'Find forslag');
-    nodes=[heading('Find din næste ret','Mambeno · lokale anbefalinger',button('Tilbage til opskrifter',()=>go('recipes'))),card('Dine ønsker',find),result,card('Sådan vælges forslag',el('p','subtle','Søgningen henter højst 36 opskrifter, rangeret efter portionsmatch, tidsforbrug og dine personlige favoritter. Intet sendes til en ekstern AI-tjeneste.'))];
+    nodes=[heading('Find din næste ret','Mambeno · lokale anbefalinger',button('Tilbage til opskrifter',()=>go('recipes'))),card('Dine ønsker',find),result,card('Sådan vælges forslag',el('p','subtle','Vælg hverdagsmad, weekendinspiration eller dine egne samlinger. Højst 36 opskrifter vurderes ad gangen. Forslag rangeres lokalt efter dine valg, portionsmatch og tid. Intet sendes til en ekstern AI-tjeneste.'))];
    }else if(detail?.personalPlan){
     // Reauthorize the personal catalog even for an empty week; never display saved content after denial.
     personalCatalogCategories(await get('/categories'));if(!current())return;

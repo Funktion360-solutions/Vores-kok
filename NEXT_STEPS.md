@@ -193,3 +193,7 @@ Cookbook rename checkpoint `91e2822` passed CI 49148079426 and MySQL draft check
 ## 2026-12-13 — 0.5.6 unified library navigation polish
 
 Added individually removable active filter controls with accessible labels, reset both independent pagination positions on removal, open advanced filters when nondefault values are restored, and place recipe tools before search results. Two synthetic filter-state tests added. Prior meal editing workflows 49150551790 and 49150551783 were still running at initial check; no new tests or browser acceptance verified here. No new access, storage, schema, dependencies or deployment. Next verify exact CI and continue recommendation polish, then combined staging acceptance. AkselsMad HOLD.
+
+## 2026-12-13 — 0.5.6 recommendation modes
+
+Prior meal editing and library MySQL workflows 49150551783 and 49150687787 passed; corresponding CI was still in progress at initial check. Added bounded local recommendation modes for quick meals, weekend cooking and personal collections, with preset time limits, explicit user overrides, reference deduplication, fresh authenticated detail retrieval and reason labels. No external AI, new storage, dependencies, schema or deployment. Two synthetic tests added; execution and browser acceptance pending. Next verify CI and finish visual/interaction polish before combined staging acceptance. AkselsMad HOLD.

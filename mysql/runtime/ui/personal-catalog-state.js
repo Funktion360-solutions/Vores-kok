@@ -236,18 +236,31 @@ export function personalCollectionPage(keys,page,details){
 
 // Deterministic local recommendation ranking of an explicitly bounded search result set.
 // This is not a generative AI model and never sends content to an AI service.
-export function rankPersonalRecommendations(candidates,{maxMinutes=null,servings=4,excludeKeys=[],favoriteKeys=[]}={}){
+export const personalRecommendationModes=Object.freeze({
+ balanced:{label:'Tilpasset dine ønsker',minutes:30,sort:'title'},
+ quick:{label:'Hurtig hverdagsmad',minutes:25,sort:'time'},
+ weekend:{label:'Weekendinspiration',minutes:120,sort:'title'},
+ collections:{label:'Mine favoritter og kogebøger',minutes:null,sort:'title'}
+});
+export function personalRecommendationReferences(collections){
+ const keys=[...new Set([...collections.favorites,...collections.books.flatMap(b=>b.keys)])];
+ if(keys.some(k=>!key(k)))invalid();
+ return keys.slice(0,36);
+}
+export function rankPersonalRecommendations(candidates,{maxMinutes=null,servings=4,excludeKeys=[],favoriteKeys=[],mode='balanced',collectionKeys=[]}={}){
  targetServings(servings);
+ if(!Object.hasOwn(personalRecommendationModes,mode)||!Array.isArray(collectionKeys)||collectionKeys.length>36||collectionKeys.some(k=>!key(k)))invalid();
  if(maxMinutes!==null&&(!Number.isInteger(maxMinutes)||maxMinutes<1||maxMinutes>40320)||!Array.isArray(candidates)||candidates.length>36||![excludeKeys,favoriteKeys].every(a=>Array.isArray(a)&&a.length<=200&&a.every(key)))invalid();
- const seen=new Set(),exclude=new Set(excludeKeys),favorites=new Set(favoriteKeys),rows=[];
+ const seen=new Set(),exclude=new Set(excludeKeys),favorites=new Set(favoriteKeys),collections=new Set(collectionKeys),rows=[];
  for(const raw of candidates){
   const r=recipe(raw);if(seen.has(r.key))continue;seen.add(r.key);
   const t=r.timing.total_minutes;
-  if(exclude.has(r.key)||maxMinutes!==null&&(!Number.isInteger(t)||t<0||t>maxMinutes))continue;
+  if(exclude.has(r.key)||mode==='collections'&&!collections.has(r.key)||maxMinutes!==null&&(!Number.isInteger(t)||t<0||t>maxMinutes))continue;
   const same=r.servings===servings,known=Number.isInteger(r.servings)&&r.servings>0&&r.servings<=1000;
   let score=(favorites.has(r.key)?30:0)+(same?20:known?10:0);
-  if(Number.isInteger(t)&&t>=0)score+=Math.max(0,20-Math.floor(t/5));
-  rows.push({key:r.key,title:r.title,servings:r.servings,total_minutes:t,score,reasons:[favorites.has(r.key)?'Din favorit':null,same?'Passer til portionsvalget':known?'Kendt portionsgrundlag':null,Number.isInteger(t)&&t>=0?t+' min. i alt':null].filter(Boolean)});
+  if(Number.isInteger(t)&&t>=0){score+=Math.max(0,20-Math.floor(t/5));if(mode==='quick')score+=Math.max(0,50-t);if(mode==='weekend'&&t>=40&&t<=120)score+=30;}
+  if(mode==='collections'&&collections.has(r.key))score+=20;
+  rows.push({key:r.key,title:r.title,servings:r.servings,total_minutes:t,score,reasons:[favorites.has(r.key)?'Din favorit':null,mode==='collections'&&collections.has(r.key)?'Fra dine samlinger':null,mode==='weekend'&&Number.isInteger(t)&&t>=40&&t<=120?'God tid til weekendmad':null,same?'Passer til portionsvalget':known?'Kendt portionsgrundlag':null,Number.isInteger(t)&&t>=0?t+' min. i alt':null].filter(Boolean)});
  }
  return rows.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title,'da-DK')||a.key.localeCompare(b.key)).slice(0,12);
 }

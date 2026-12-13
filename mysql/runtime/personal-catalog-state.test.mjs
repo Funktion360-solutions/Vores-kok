@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationReferences,personalRecommendationModes} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -190,4 +190,21 @@ test('unified filter chips omit defaults and reject invalid filters',()=>{
  assert.deepEqual(unifiedLibraryActiveFilters({}),[]);
  assert.deepEqual(unifiedLibraryActiveFilters({source:'manual',favorite:true}).map(x=>[x.key,x.reset]),[['source','all'],['favorite',false]]);
  assert.throws(()=>unifiedLibraryActiveFilters({category:'invalid'}));
+});
+
+test('recommendation modes prioritize quick meals or weekend preparation without overriding explicit limits',()=>{
+ const rows=[{...recipe,key:'mambeno:1',servings:4,timing:{semantics:'kitchen_and_waiting',total_minutes:15}},{...recipe,key:'mambeno:2',servings:4,timing:{semantics:'kitchen_and_waiting',total_minutes:60}}];
+ assert.equal(rankPersonalRecommendations(rows,{mode:'quick'})[0].key,'mambeno:1');
+ assert.equal(rankPersonalRecommendations(rows,{mode:'weekend'})[0].key,'mambeno:2');
+ assert.deepEqual(rankPersonalRecommendations(rows,{mode:'weekend',maxMinutes:25}).map(x=>x.key),['mambeno:1']);
+ assert.equal(personalRecommendationModes.quick.sort,'time');
+ assert.throws(()=>rankPersonalRecommendations(rows,{mode:'invalid'}));
+});
+test('collection recommendations deduplicate and bound personal references and respect exclusions',()=>{
+ const keys=personalRecommendationReferences({favorites:['mambeno:2'],books:[{keys:['mambeno:2','mambeno:1',...Array.from({length:40},(_,i)=>'mambeno:'+(i+3))]}]});
+ assert.equal(keys.length,36);assert.deepEqual(keys.slice(0,2),['mambeno:2','mambeno:1']);
+ const rows=[{...recipe,key:'mambeno:1'},{...recipe,key:'mambeno:2'},{...recipe,key:'mambeno:99'}];
+ const ranked=rankPersonalRecommendations(rows,{mode:'collections',collectionKeys:keys,excludeKeys:['mambeno:1']});
+ assert.deepEqual(ranked.map(x=>x.key),['mambeno:2']);
+ assert.ok(ranked[0].reasons.includes('Fra dine samlinger'));
 });
