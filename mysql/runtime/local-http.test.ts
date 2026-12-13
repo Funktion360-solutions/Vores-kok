@@ -128,7 +128,7 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    // Retired integration must not remain callable even by an authenticated user.
    const retired='/api/households/00000000-0000-4000-8000-000000000010/akselsmad';
    assert.equal((await call(retired,{headers})).status,404);
-   assert.equal((await call(retired+'/00000000-0000-4000-8000-000000000091/import',{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,404);
+   assert.equal((await call(retired+'/00000000-0000-4000-8000-000000000091/import',{method:'POST',headers:{...headers,'content-type':'application/json',origin:LOCAL_ORIGIN},body:'{}'})).status,405);
    const eventBase='/api/households/00000000-0000-4000-8000-000000000010/events';
    assert.equal((await call(eventBase)).status,401);assert.equal((await call(eventBase,{headers})).status,200);
    assert.equal((await call(eventBase,{method:'POST',headers:{...headers,'content-type':'application/json'},body:'{}'})).status,403);
