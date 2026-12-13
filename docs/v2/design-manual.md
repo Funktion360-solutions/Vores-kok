@@ -68,3 +68,7 @@ Dashboard cards use the existing editorial-tool pattern, navigation SVG icon, vi
 ## Personal Mambeno detail — 0.6.2.19
 
 Editorial source-labelled header with original portions and three separate timing facts; unknown values are displayed as unknown, not zero. Reuse shared responsive recipe work area, checkboxes and transient ingredient count; preserve optional/fixed/manual quantities and original content. Number instructions in an ordered list and show registered timer hints without creating timers until Cooking Center. Use existing authorization, personal references and revision checks; invalid portion input prevents cooking or planning. No external imagery or export feature. Browser acceptance and contrast/device review pending.
+
+## Personal week finish — 0.6.2.20
+
+Use four responsive metric cards, Monday–Sunday date navigation, semantic day headings, slot groups and explicit unavailable-reference warning. Shopping progress is transient and resets when recalculated; display excluded optional rows, incomplete/manual quantities and empty lists. Keep private plan separate from shared plan, no new export or print action. Browser keyboard, mobile, contrast and access-denial review pending.

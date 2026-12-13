@@ -556,3 +556,15 @@ textarea { min-height: 112px; }
 .personal-recipe-tip{padding:16px;background:var(--vk-cream);border-radius:var(--vk-radius-md)}
 .personal-recipe-view .recipe-work-area>.card{min-width:0}
 @media(max-width:480px){.personal-step-body{grid-template-columns:30px minmax(0,1fr);gap:8px}.personal-step-number{width:30px;height:30px}}
+
+/* Private week planner: overview metrics, slot grouping and shopping progress. */
+.personal-week-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.personal-week-metrics .recipe-fact{min-width:0;overflow-wrap:anywhere}
+.personal-week-jump{display:flex;flex-wrap:wrap;align-items:end;gap:12px;max-width:none}
+.personal-week-jump label{flex:1 1 180px;min-width:0}
+.personal-week-jump button{min-height:44px}
+.personal-slot-group{display:grid;gap:8px;min-width:0}
+.personal-slot-group>.eyebrow{margin:0;color:var(--vk-ink-muted)}
+.personal-shopping-row{gap:12px;align-items:center;flex-wrap:wrap}
+.personal-shopping-row .recipe-check{flex:1 1 180px}
+@media(max-width:600px){.personal-week-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

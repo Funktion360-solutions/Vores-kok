@@ -310,3 +310,17 @@ export function personalPortionInput(value){
  if(typeof value!=='string'||!/^\d{1,4}$/.test(value))return null;
  const n=Number(value);return n>=1&&n<=1000?n:null;
 }
+
+// Display-only summary of already authorized weekly references; never recover hidden titles.
+export function personalWeekSummary(planned){
+ if(!Array.isArray(planned))invalid();
+ const ready=planned.filter(e=>e.status==='ready');
+ return {total:planned.length,ready:ready.length,unavailable:planned.length-ready.length,portions:ready.reduce((sum,e)=>sum+targetServings(e.servings),0),days:new Set(ready.map(e=>mealDate(e.date))).size};
+}
+// A week must fit entirely inside the personal meal date domain.
+export function personalWeekStart(value){
+ const d=new Date(mealDate(value)+'T00:00:00Z');
+ d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+ const end=new Date(d);end.setUTCDate(end.getUTCDate()+6);
+ return {from:mealDate(d.toISOString().slice(0,10)),to:mealDate(end.toISOString().slice(0,10))};
+}
