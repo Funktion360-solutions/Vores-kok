@@ -7,6 +7,8 @@ on:
       - 'scripts/dev/install-membership-bundle.sh'
       - 'scripts/dev/install-combined-catalog.py'
       - 'scripts/dev/test-install-combined-catalog.py'
+      - 'scripts/dev/install-upgrade-056.py'
+      - 'scripts/dev/test-install-upgrade-056.py'
       - 'scripts/dev/verify-catalog-recovery-copy.py'
       - 'scripts/dev/macos-service.ts'
       - 'scripts/dev/server-manager.ts'
@@ -62,6 +64,7 @@ jobs:
           bash -n ../../scripts/dev/prepare-mambeno-source.sh
           bash -n ../../scripts/dev/install-membership-bundle.sh
           python3 ../../scripts/dev/test-install-combined-catalog.py
+          python3 ../../scripts/dev/test-install-upgrade-056.py
           python3 -m py_compile ../../scripts/dev/verify-catalog-recovery-copy.py
           npm test
           npm run test:membership
