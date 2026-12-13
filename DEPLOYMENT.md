@@ -303,3 +303,7 @@ Do not apply automatically. Confirm MySQL 8.0.16+, exact approved integrated SHA
 ## Integrated 0.6.3 candidate — release preparation only
 
 Use `release/0.6.3-rc1` exact reviewed SHA rather than any single feature branch. Parent tests are not integrated tests. Before installation, audit upgrade script scope, local assets, schema 008, verified encrypted backup/independent copy, disposable migration and restore rehearsal, safe rollback, and operator approval. Existing 0.5.6 installer must not be assumed compatible with 0.6.3. After approved private installation, verify exact asset hashes, anonymous denial and authenticated smoke tests; record the 33-screen QA evidence. No public ingress, Vercel release or domain/HTTPS change.
+
+## 0.6.3 upgrade preparation
+
+See [private staging upgrade preparation](docs/v2/upgrade-063.md). Read-only plan/preflight and synthetic pre/post-008 recovery tests are available on candidate. No automatic apply mode. Record actual operator evidence before any installation.

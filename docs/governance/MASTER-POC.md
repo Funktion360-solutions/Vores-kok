@@ -22,3 +22,7 @@ Existing private local service remains authoritative for local runtime; Funk­ti
 ## 0.6.3 candidate checkpoint
 
 The active release candidate branch is `release/0.6.3-rc1`, targeting `v2/f1-baseline`. It includes the personal plan, navigation icons, personal detail, account shortcuts with pending additive schema migration, visual identity candidate, CSS consolidation and Design System 1.0. See [design manual](../v2/design-manual.md), [acceptance register](../v2/design-acceptance.md) and root HANDOVER.md for exact integration and tests. The candidate is not installed or accepted; technical checks, migration/backup and browser evidence remain distinct. Remaining legacy retirement and provider rights review are not waived.
+
+## Upgrade preparation
+
+See [upgrade-063.md](../v2/upgrade-063.md). Read-only preflight and disposable migration/restore rehearsal are separate from approved operator installation. No automatic deployment or schema write is authorized.
