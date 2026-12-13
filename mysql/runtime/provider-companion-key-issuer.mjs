@@ -15,7 +15,7 @@ function validate(binding,state,now){
  if(state==='uncertain'&&!isKeyId(binding.key_id))fail();
  return Object.freeze({...binding});
 }
-const note=b=>'vk-operation-v1:'+b.operation;
+const note=b=>'vk-operation-v2:'+b.operation;
 function payload(b,active){return {name:personalKeyLabel(b.actor),contactName:null,contactNote:note(b),expiresAt:b.expires_at,...(active===undefined?{}:{isActive:active})};}
 function metadata(r,b,{created=false}={}){
  if(!r||typeof r!=='object'||Array.isArray(r)||!isKeyId(r.id)||!created&&r.id!==b.key_id||r.name!==personalKeyLabel(b.actor)||r.contactName!==null||r.contactNote!==note(b)||typeof r.isActive!=='boolean'||typeof r.expiresAt!=='string')fail();

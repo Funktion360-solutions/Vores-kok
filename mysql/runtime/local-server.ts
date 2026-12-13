@@ -1,4 +1,6 @@
 import {createMembershipReview} from './provider-membership-review.mjs';
+import {createPersonalCatalogService} from './mambeno-personal-catalog.ts';
+import {createLocalPrivateCatalogResolver} from './provider-private-catalog-access.mjs';
 import {createMembershipAdmin,readOperator,readReviewer} from './provider-membership-admin.mjs';
 import {createMembershipAccount} from './provider-membership-account.mjs';
 import {openMembershipRegister,registerPath} from './provider-membership.mjs';
@@ -50,6 +52,7 @@ try {
     health:health.snapshot,
     mambenoStatus:createMambenoStatus(db),
     providerAdmin,
+    personalCatalog:createPersonalCatalogService((token:string)=>resolveSession(db,token),createLocalPrivateCatalogResolver(registerPath()),fetch),
     membershipReview:createMembershipReview((token:string)=>resolveSession(db,token),()=>readOperator(registerPath()),()=>readReviewer(registerPath()),()=>openMembershipRegister(registerPath()),providerError),
     membershipAdmin:createMembershipAdmin((token:string)=>resolveSession(db,token),()=>readOperator(registerPath()),()=>openMembershipRegister(registerPath()),providerError),
     membershipAccount:createMembershipAccount((token:string)=>resolveSession(db,token),()=>openMembershipRegister(registerPath()),providerError),
