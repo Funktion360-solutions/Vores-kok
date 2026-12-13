@@ -565,7 +565,36 @@ async function go(next,detail){
      return panel;
     }
     const shoppingPanel=card('Min Mambeno-indkøbsliste',el('p','subtle','Beregnes fra ugens aktuelle opskrifter og portioner. Kun privat visning; ingen lagerændringer eller deling.'),append(el('label','library-favorite'),optional,el('span','','Medtag valgfrie ingredienser')),calculate,shopping);
-    nodes=[heading('Min Mambeno-madplan','Personlig plan · gemt på din konto',button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary')),card('Uge '+fmtDate(d[0])+' – '+fmtDate(d[6]),append(el('div','row'),button('Forrige uge',()=>{personalWeekOffset--;refresh();}),button('Denne uge',()=>{personalWeekOffset=0;refresh();}),button('Næste uge',()=>{personalWeekOffset++;refresh();}))),...d.map(date=>append(el('section','card personal-plan-day'),append(el('div','row'),el('h2','',new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'))),date===localToday()?el('span','pill','I dag'):null),list(planned.filter(e=>e.date===date),e=>item(e.title??'Opskrift ikke tilgængelig',[slots[e.slot],e.servings+' portioner',e.status==='changed'?'Ændret – fjern og tilføj igen':e.status==='unavailable'?'Kan ikke hentes':'Mambeno'].join(' · '),append(el('div','row'),e.status==='ready'?button('Åbn',()=>go('personal-catalog',{key:e.key,browse,fromPersonalPlan:true,target:e.servings})):null,e.status==='ready'?button('Lav mad',()=>go('personal-cook',{key:e.key,browse,fromPersonalPlan:true,target:e.servings,expectedRevision:e.revision})):null,e.status==='ready'?mealEditor(e):null,button('Fjern',async()=>{if(current()&&await persistWorkspace(removePersonalMeal(personalMeals,e.id),personalCollections))refresh();}))),'Ingen måltider.'))),shoppingPanel,card('Om din plan',el('p','subtle','Opskriftsreferencer, datoer og portioner gemmes på din konto. Planen deles ikke med husstanden.'))];
+    const renderMeal=e=>item(e.title??'Opskrift ikke tilgængelig',[slots[e.slot],e.servings+' portioner',e.status==='changed'?'Ændret – fjern og tilføj igen':e.status==='unavailable'?'Kan ikke hentes':'Mambeno'].join(' · '),append(el('div','row'),e.status==='ready'?button('Åbn',()=>go('personal-catalog',{key:e.key,browse,fromPersonalPlan:true,target:e.servings})):null,e.status==='ready'?button('Lav mad',()=>go('personal-cook',{key:e.key,browse,fromPersonalPlan:true,target:e.servings,expectedRevision:e.revision})):null,e.status==='ready'?mealEditor(e):null,button('Fjern',async()=>{if(current()&&await persistWorkspace(removePersonalMeal(personalMeals,e.id),personalCollections))refresh();})));
+    const today=localToday();
+    const counts=new Map();
+    for(const entry of planned){
+     const day=counts.get(entry.date)??[];
+     day.push(entry);
+     counts.set(entry.date,day);
+    }
+    const weekday=new Intl.DateTimeFormat('da-DK',{weekday:'long',timeZone:'UTC'});
+    const dayMonth=new Intl.DateTimeFormat('da-DK',{day:'numeric',month:'long',timeZone:'UTC'});
+    const weekLabel='Uge '+fmtDate(d[0])+' – '+fmtDate(d[6]);
+    const weekControls=append(el('div','row personal-week-controls'),
+     button('Forrige uge',()=>{personalWeekOffset--;refresh();}),
+     button('Denne uge',()=>{personalWeekOffset=0;refresh();}),
+     button('Næste uge',()=>{personalWeekOffset++;refresh();}));
+    const mealCount=planned.filter(entry=>entry.status==='ready').length;
+    const weekSummary=card(weekLabel,el('p','subtle',mealCount===1?'1 måltid klar til madlavning':mealCount+' måltider klar til madlavning'),weekControls);
+    const weekDays=d.map(date=>{
+     const day=new Date(date+'T00:00:00Z');
+     const dayHeading=append(el('h2','personal-day-title'),el('span','',weekday.format(day)),el('time','subtle',dayMonth.format(day)));
+     dayHeading.querySelector('time').dateTime=date;
+     const dayHeader=append(el('header','row personal-day-heading'),dayHeading,date===today?el('span','pill','I dag'):null);
+     return append(el('section',date===today?'card personal-plan-day personal-plan-today':'card personal-plan-day'),
+      dayHeader,list(counts.get(date)??[],renderMeal,'Ingen måltider.'));
+    });
+    nodes=[
+     heading('Min Mambeno-madplan','Personlig plan · gemt på din konto',button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary')),
+     weekSummary,append(el('div','personal-week-grid'),...weekDays),shoppingPanel,
+     card('Om din plan',el('p','subtle','Opskriftsreferencer, datoer og portioner gemmes på din konto. Planen deles ikke med husstanden.'))
+    ];
    }else if(key){
     const r=personalCatalogDetail(await get('/'+encodeURIComponent(key).replace('%3A',':')),key);
     if(!current())return;
