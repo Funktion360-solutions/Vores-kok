@@ -7,3 +7,6 @@ Use shared packages/ui tokens and local kitchen.css semantic shell variables. In
 ## Screen inventory
 Overblik; Opskrifter (saved, personal catalog, detail, editor, collections, recommendations); Madplan and planner; Cooking Center and recipe cooking; Arrangementer; Indkøb and Tilbud; Køkkenlager; Kogebøger; Madarv; Mediebibliotek; Madøkonomi; Køkkenassistent; Homey; Husstand; Min konto; Management Center; sign-in and join. Review loading, empty, denied, error and editing states for each. 
 Next: editorial home, search, recipe image/card/list behavior with authorized media only, distinct management layout, shortcuts, remaining screen polish. No visual acceptance claimed until rendered and reviewed.
+
+## Editorial home, 0.6.2.5
+Branded hero, local date/household, today's plan, horizontal saved-recipe rail, personal authorized rule-based quick suggestions and kitchen tools. Independent household read failures show unavailable rather than fabricated counts. No external images; decorative monograms explicitly represent recipes, not actual dish photography. Personal suggestions are bounded to one fresh authorized page and workspace, default four servings, never sent to household APIs. Actual browser verification pending.
