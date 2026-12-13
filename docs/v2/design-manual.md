@@ -19,3 +19,6 @@ Shared editorial tiles for saved and personal catalog results, card/list switch 
 
 ## Recipe categories and local covers
 Source-specific horizontal category tiles use the existing validated category filters. Saved recipe tiles lazily request existing authenticated local media only when visible; cover images use the existing protected file route. No external Mambeno image retrieval, no import or new storage. Decorative fallback retained when no local photo is available. Browser verification pending.
+
+## Weekly household plan, 0.6.2.8
+Seven day columns, four meal slots, today indicator, weekly coverage summary, recipe and cooking links, quick add focusing the existing manual meal form with chosen date and slot, horizontal mobile scrolling, print-only calendar styling, separate personal Mambeno plan link. Existing write permissions and shopping preview retained; no new shared move/copy API or image fetch. Actual browser and print checks pending.
