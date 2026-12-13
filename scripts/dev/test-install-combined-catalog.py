@@ -121,19 +121,3 @@ class CombinedPlanTests(unittest.TestCase):
             self.assertEqual(m.checked_report([],None,None,expected),expected)
 
 if __name__=='__main__':unittest.main()
-)
-            self.assertEqual(file.read_bytes(),before)
-            file.write_text(json.dumps({'VoresKok':{'InstallationId':identity}}))
-            self.assertEqual(m.installation_identity(root),identity)
-            file.write_text(json.dumps({'VoresKok':{'InstallationId':'invalid'}}))
-            with self.assertRaises(RuntimeError):m.installation_identity(root)
-    def test_settings_report_requires_all_fields_with_exact_types(self):
-        expected={'settings_backup_verified':True,'source_sync_enabled':False}
-        for report in [{}, {'settings_backup_verified':1,'source_sync_enabled':False},
-                       {'settings_backup_verified':True,'source_sync_enabled':True}]:
-            with patch.object(m,'run',return_value=json.dumps(report)):
-                with self.assertRaises(RuntimeError):m.checked_report([],None,None,expected)
-        with patch.object(m,'run',return_value=json.dumps(expected)):
-            self.assertEqual(m.checked_report([],None,None,expected),expected)
-
-if __name__=='__main__':unittest.main()
