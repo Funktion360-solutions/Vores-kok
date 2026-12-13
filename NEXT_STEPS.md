@@ -273,3 +273,7 @@ c7c5513 general CI passed; a0c8147 both workflows in progress at inspection. Add
 ## 2026-12-13 — 0.6.2.11 Homey and household; 0.6.2.12 account foundation
 
 3c5852c passed CI 49159663348 and MySQL 49159663416; a0c8147 passed CI 49159484944 and MySQL 49159485073, confirming pantry syntax fix. Add Homey connection/signal layout, household member cards, account hero and fixed shortcuts. Preserve confirmation, allowed events, role and invitation boundaries, identity/session and Mambeno actions. No new device control or account persistence. Customizable shortcuts and account status consistency review remain pending. Syntax parser checks performed; new exact-head tests/browser acceptance pending. Next personal shortcuts and Management Center. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.13 Management Center presentation
+
+Prior 6646b2e workflows in progress at inspection. Redesign administrative workspace with separate navigation, four existing functional sections, compact slate-blue styling and explicit local membership-register scope. Remove misleading static claim that personal catalog synchronization is disabled from this status panel; operational status not verified by membership register. No new administrator permissions, endpoints, telemetry or fake metrics. Existing reviews, approval confirmations and authorization retained. Syntax parsed; exact-head CI and browser acceptance pending. Customizable personal shortcuts still outstanding. Owner gate unchanged.

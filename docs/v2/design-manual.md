@@ -40,3 +40,6 @@ Private media gallery with type and text filtering over loaded metadata, protect
 
 ## Homey, household and account
 Homey connection card with manual signal tiles and configured/unavailable presentation; no automatic device control. Household member cards with initials and role badges; existing invitation and simulator constraints unchanged. Personal account hero with existing display name and fixed household/cookbook shortcuts. No new identity fields, persistent shortcut settings or permissions. Browser acceptance pending.
+
+## Management Center, 0.6.2.13
+Distinct administrative workspace with slate-blue banner, compact sans-serif headings, dedicated four-area navigation and scoped real membership metrics. No invented user, household, telemetry or server dashboard. Local registry does not establish personal catalog operational status. Existing review forms, confirmations and authorization preserved. Browser acceptance pending.

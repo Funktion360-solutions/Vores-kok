@@ -1003,6 +1003,7 @@ async function go(next,detail){
   const endpoint='/api/account/integrations/mambeno/admin';
   const first=await api(endpoint,'GET',undefined,signal);
   if(!current())return;
+  root.classList.add('management-view');
    const labels={all:'Alle',pending:'Afventer',approved:'Godkendte',rejected:'Afviste',revoked:'Tilbagekaldte',expired:'Udløbne'};
    const results=el('div','stack'),casePanel=el('div','stack'),select=el('select');let page=1,loading=false,caseSequence=0,reviewSubmitting=false;
    function denyAdmin(e){if(!current())return true;if(e?.status!==401&&e?.status!==403)return false;caseSequence++;casePanel.replaceChildren();results.replaceChildren();if(e.status===401)welcome(message(e),true);else{controller?.abort();seq++;root.replaceChildren(heading('Adgang afvist','Administratorrettigheden er ikke længere tilgængelig.',button('Tilbage til Min konto',()=>go('account'))));}return true;}
@@ -1051,10 +1052,11 @@ async function go(next,detail){
    }
    const tab=managementTab(detail),summary=managementSummary(first);
    const titles={overview:'Overblik',members:'Medlemmer og sager',analytics:'Statistik',integrations:'Integrationer og sikkerhed'};
-   const tabs=append(el('div','management-tabs'),...managementTabs.map(t=>{const b=button(titles[t],()=>go('management',t));if(t===tab)b.setAttribute('aria-current','page');return b;}));tabs.setAttribute('role','navigation');tabs.setAttribute('aria-label','Management Center');
+   const subtitles={overview:'Nøgletal og opmærksomhed',members:'Medlemskab og afgørelser',analytics:'Registreret aktivitet',integrations:'Status og begrænsninger'};
+   const tabs=append(el('nav','management-tabs'),...managementTabs.map((t,i)=>{const b=append(button('',()=>go('management',t),'management-nav-item'),el('span','management-nav-number',String(i+1).padStart(2,'0')),append(el('span','management-nav-copy'),el('strong','',titles[t]),el('span','subtle',subtitles[t])));if(t===tab)b.setAttribute('aria-current','page');return b;}));tabs.setAttribute('aria-label','Management Center');
    const metric=(label,value)=>append(el('section','management-metric'),el('p','subtle',label),el('strong','metric',String(value)));
-   const statusPanel=card('Mambeno · Integrationsstatus',item('Medlemskabsverificering','Manuel kontrol · ingen direkte forbindelse til abonnementssystemet'),item('Personlige API-nøgler','Udstedelse ikke aktiveret'),item('Katalogsynkronisering','Ikke aktiveret'),item('API-forbrug','Ingen måling endnu'),el('p','subtle','Master Key og øvrige hemmeligheder administreres lokalt. Ingen nøgler vises eller udstedes her.'));
-   const banner=append(el('section','management-banner'),el('p','eyebrow','FUNKTION360 · ADMINISTRATION'),el('h2','','Mambeno Management Center'),el('p','muted','Personlige medlemskaber, sagsbehandling og driftsstatus. Lokalt udpeget administrator.'),el('span','pill','Katalogadgang ikke aktiveret'));
+   const statusPanel=card('Mambeno · Integrationsstatus',item('Medlemskabsverificering','Manuel kontrol · ingen direkte forbindelse til abonnementssystemet'),item('Personlige API-nøgler','Udstedelse ikke aktiveret'),item('Personligt katalog og synkronisering','Driftsstatus kan ikke verificeres fra dette medlemskabsregister'),item('API-forbrug','Ingen måling endnu'),el('p','subtle','Master Key og øvrige hemmeligheder administreres lokalt. Ingen nøgler vises eller udstedes her.'));
+   const banner=append(el('section','management-banner'),el('p','eyebrow','FUNKTION360 · ADMINISTRATION'),el('h2','','Mambeno Management Center'),el('p','muted','Personlige medlemskaber, sagsbehandling og driftsstatus. Lokalt udpeget administrator.'),el('span','pill','Manuelt medlemskabsregister'));
    let content;
    if(tab==='members'){
     renderAdmin(first);select.addEventListener('change',()=>{void loadAdmin(1);});
@@ -1064,7 +1066,9 @@ async function go(next,detail){
    else{
     content=append(el('div','stack'),append(el('div','management-metrics'),metric('Medlemskaber i alt',summary.total),metric('Afventer',summary.counts.pending),metric('Manuelt godkendte',summary.counts.approved),metric('Udløbne',summary.counts.expired)),card('Kræver opmærksomhed',item('Udløber inden 7 dage',summary.attention?String(summary.attention.expiring):'Ikke tilgængelig'),item('Afventer mindst 7 dage',summary.attention?String(summary.attention.waiting):'Ikke tilgængelig'),button('Åbn medlemskabssager',()=>go('management','members'),'primary')),statusPanel);
    }
-   nodes=[heading('Management Center','Opdateret '+new Date(first.as_of).toLocaleString('da-DK'),append(el('div','row'),button('Min konto',()=>go('account')),button('Opdatér',refresh))),banner,tabs,content];
+   const adminTop=append(el('div','management-top'),append(el('div','stack'),el('span','eyebrow','FUNKTION360 / Vores Kok'),el('h1','','Management Center'),el('p','subtle','Opdateret '+new Date(first.as_of).toLocaleString('da-DK'))),append(el('div','row'),button('Tilbage til Min konto',()=>go('account')),button('Opdatér',refresh)));
+   const administrativeNote=el('p','management-scope','Denne arbejdsflade administrerer det lokale medlemskabsregister. Den viser ikke samlet bruger-, husstands- eller serverdrift.');
+   nodes=[adminTop,banner,append(el('div','management-shell'),append(el('aside','management-sidebar'),el('p','eyebrow','ADMINISTRATION'),tabs,administrativeNote),append(el('section','management-content'),el('h2','management-section-title',titles[tab]),content))];
  }else if(next==='account'){
   const [profile,sessions]=await Promise.all([api('/api/account','GET',undefined,signal),api('/api/account/sessions','GET',undefined,signal)]);
   const integration=el('div','stack');
