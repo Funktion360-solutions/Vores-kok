@@ -19,6 +19,10 @@ flowchart TD
     VK -. Planned authorized source bridge .-> A[AkselsMad]
 ```
 
+## 0.5.6 — durable private workspace, 2026-12-13
+
+2026-12-13: 0ebdc2c passed both CI and MySQL workflow 49145110421 (12 installer, 221 runtime, 98 membership, 5 integration test executions; 336 overlapping). Add durable personal reference-only workspace: actor scoped to current authenticated session, private catalog grant and matching approved membership revision; GET/PUT with origin, no-cache and CAS. Store in additive personal_workspace table within existing private membership SQLite database; create only on explicit authorized save; no paid recipe body or credentials in payload; existing encrypted backup captures it and isolated restore checks stored workspace. Client loads account state for personal views, saves explicit edits with version and handles conflict; no shared household persistence. Two additional tests plus HTTP assertions and anonymous probe change; CI pending. No new deployment or actual Mac data writes. AkselsMad HOLD. Before deployment verify backup and actual browser workflows; final library polish and combined non-destructive upgrade remain.
+
 ## 0.5.4 / 0.5.5 — personal collections and local recommendations, 2026-12-13
 
 2026-12-13: 552c4ee MySQL PR workflow 49144799048 passed 12 installer, 218 runtime, 98 membership and 5 integration test executions (333, overlapping suites). Implement 0.5.4 personal Mambeno favorites and named cookbooks as transient references only, fresh detail retrieval by page, explicit removal, limits and duplicate prevention; navigation from shared library and detail. Implement 0.5.5 initial local deterministic recommendations from up to 36 authorized search matches, time/portion filters, favorites and already planned exclusion; no generative AI or external transfer. Fix shopping optional node rendering. Three new synthetic tests pending. No new schema or content persistence, no Mac deployment or authenticated browser test. Durable private storage, generative AI scope approval, final integrated catalog polish and combined deployment remain. AkselsMad 0.6.0 HOLD until explicit owner direction; no AkselsMad work.

@@ -10,10 +10,10 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.4.3 | Provider catalog browsing, search, filters, pagination, details and failure handling | Synthetic catalog implemented, 20/20 targeted Mac tests passed; deployment operator-reported, authenticated browser and exact verifier evidence pending; no implicit imports |
 | 0.4.4 | Authorized content ingestion/sync | Synthetic reconciliation tested (7/7); provider administration rollout reported; temporary synthetic journal implemented (6/6 isolated tests), staging pending; real ingestion blocked until entitlement, permission, scope and retention verified; guarded sync, audit and recovery remain pending |
 | 0.5.0 | Real Mambeno catalog available in Vores Kok | Local technical acceptance recorded: 5,098 recipes and 47 categories; private owner only; browser acceptance pending |
-| 0.5.1 | Mambeno meal planning | First private session-only reference and portion preview implemented; CI/local browser pending; durable private planning not yet implemented |
+| 0.5.1 | Mambeno meal planning | Personal references and portions implemented; durable account workspace added; combined CI/browser pending |
 | 0.5.2 | Mambeno Cooking Center | Personal recipe detail, timers and portion flow implemented; CI/browser pending |
 | 0.5.3 | Mambeno shopping calculations | Personal weekly preview implemented; CI/browser pending; no persistent shared list |
-| 0.5.4 | Private Mambeno favorites and cookbooks | Session-only personal reference collections implemented; CI/browser and durable storage pending |
+| 0.5.4 | Private Mambeno favorites and cookbooks | Personal reference collections and durable account workspace implemented; combined CI/browser pending |
 | 0.5.5 | AI recipe recommendations | Local rule-based recommendations implemented; generative AI not connected; CI/browser pending |
 | 0.5.6 | Unified recipe library | Initial shared search and source tabs implemented early; grouped results, personal access and separate pagination; CI and browser acceptance pending |
 | 0.6.0 | AkselsMad integration | HOLD: do not start without new owner direction |
@@ -21,6 +21,10 @@ Planning baseline: 2026-12-12. Priority is real authorized Mambeno recipes in th
 | 0.8.0 | Domain and HTTPS | Security review, identity/origin/session controls, deployment approval |
 | 0.9.0 | Apple applications | iPhone/iPad/Mac acceptance, secure mobile auth; other Apple prototypes separate |
 | 1.0.0 | Vores Kok 2.0 release | Full release readiness, recovery, security and approved scope |
+
+## 0.5.6 — durable private workspace, 2026-12-13
+
+2026-12-13: 0ebdc2c passed both CI and MySQL workflow 49145110421 (12 installer, 221 runtime, 98 membership, 5 integration test executions; 336 overlapping). Add durable personal reference-only workspace: actor scoped to current authenticated session, private catalog grant and matching approved membership revision; GET/PUT with origin, no-cache and CAS. Store in additive personal_workspace table within existing private membership SQLite database; create only on explicit authorized save; no paid recipe body or credentials in payload; existing encrypted backup captures it and isolated restore checks stored workspace. Client loads account state for personal views, saves explicit edits with version and handles conflict; no shared household persistence. Two additional tests plus HTTP assertions and anonymous probe change; CI pending. No new deployment or actual Mac data writes. AkselsMad HOLD. Before deployment verify backup and actual browser workflows; final library polish and combined non-destructive upgrade remain.
 
 ## 0.5.4 / 0.5.5 — personal collections and local recommendations, 2026-12-13
 
