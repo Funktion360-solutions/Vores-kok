@@ -82,6 +82,8 @@ try {
     account:(actor,token,action,input)=>{
       switch(action){
         case 'profile':return account.getAccount(db,actor,token);
+        case 'shortcuts':return account.getShortcuts(db,actor,token);
+        case 'update-shortcuts':return account.updateShortcuts(db,actor,token,input);
         case 'update-profile':return account.updateAccount(db,actor,token,input);
         case 'sessions':return account.listSessions(db,actor,token);
         case 'revoke-session':return account.revokeOtherSession(db,actor,token,input);

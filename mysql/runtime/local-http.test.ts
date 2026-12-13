@@ -68,6 +68,14 @@ test('loopback HTTP: login binding, session-only actor, logout and forbidden ori
    const headers={cookie:'vk_local_session='+token};
    assert.equal((await call('/api/account')).status,401);
    const account=await call('/api/account?actor=attacker',{headers});assert.equal(account.status,200);assert.equal((await account.json()).data.actor,actor);
+   const shortcutPath='/api/account/shortcuts';
+   assert.equal((await call(shortcutPath)).status,401);
+   assert.equal((await call(shortcutPath+'?actor=forged',{headers})).status,400);
+   const getShortcuts=await call(shortcutPath,{headers});assert.equal(getShortcuts.status,200);assert.equal(getShortcuts.headers.get('cache-control'),'no-store');assert.equal((await getShortcuts.json()).data.action,'shortcuts');
+   const shortcutWrite={method:'PUT',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({shortcuts:['books'],expected:[]})};
+   assert.equal((await call(shortcutPath,shortcutWrite)).status,403);
+   const shortcutSaved=await call(shortcutPath,{...shortcutWrite,headers:{...shortcutWrite.headers,origin:LOCAL_ORIGIN}});assert.equal(shortcutSaved.status,200);assert.equal((await shortcutSaved.json()).data.action,'update-shortcuts');
+   assert.equal((await call(shortcutPath,{method:'DELETE',headers})).status,405);
    const personalCatalogPath='/api/account/integrations/mambeno/catalog';
    assert.equal((await call(personalCatalogPath)).status,401);
    const pCatalog=await call(personalCatalogPath+'?q=demo',{headers});assert.equal(pCatalog.status,200);assert.equal(pCatalog.headers.get('cache-control'),'no-store');assert.deepEqual((await pCatalog.json()).data,{actor,q:'demo',valid:true});
