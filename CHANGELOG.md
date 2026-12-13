@@ -376,3 +376,7 @@ Latest 100 commits reachable from the recorded baseline `50b0377216775e86a227fe5
 - Local acceptance and deployed SHA (or unknown):
 - Known limits / blockers:
 - Next milestone:
+
+### 2026-12-13 — Private workspace regression tests (`b04b711`)
+
+Added focused grant-expiry/revision-denial and optimistic-concurrency conflict tests for personal reference-only workspace. Test-only change; do not infer runtime deployment, production acceptance or access to paid content.
