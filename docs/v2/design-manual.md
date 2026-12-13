@@ -16,3 +16,6 @@ Native modal dialog with focus handling, Cmd/Ctrl+K, Escape, local function matc
 
 ## Recipe library, 0.6.2.7
 Shared editorial tiles for saved and personal catalog results, card/list switch stored only as a browser presentation preference, explicit source and saved favorite labels; existing independent pagination and filters retained. Decorative plates pending authorized recipe imagery. No actual provider image retrieval or data writes. Browser verification pending.
+
+## Recipe categories and local covers
+Source-specific horizontal category tiles use the existing validated category filters. Saved recipe tiles lazily request existing authenticated local media only when visible; cover images use the existing protected file route. No external Mambeno image retrieval, no import or new storage. Decorative fallback retained when no local photo is available. Browser verification pending.

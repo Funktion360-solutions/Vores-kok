@@ -440,3 +440,7 @@ Prior a726d9c passed MySQL 49157099006; general CI 49157098886 in progress at in
 ## 2026-12-13 — 0.6.2.7 recipe library presentation
 
 Prior ebbb665 passed CI 49157361117 and MySQL 49157361125; prior home a726d9c also passed both. Add shared editorial result tiles, card/list presentation preference, source and saved favorite badges, mobile two-column and single-column list layout. Existing access, search, separate source pagination and personal references preserved. No new endpoint, data migration, photo retrieval or external transfer. Decorative placeholders remain until authorized image solution. Exact-head tests and actual staging browser verification pending. Next categories, detail polish and visual review; owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.7 category discovery and local covers
+
+Prior c011153 MySQL 49157877727 passed; general CI 49157878602 in progress at inspection. Add horizontal category discovery and lazy protected local household cover images with decorative fallback, existing authorization and filters preserved. No provider image retrieval or new backend, external transfer or database writes. New exact-head CI and actual browser validation pending. Next personal detail presentation and meal plan design. 0.7.5.0 gate unchanged.

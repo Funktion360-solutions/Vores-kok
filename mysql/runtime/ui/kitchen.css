@@ -148,3 +148,12 @@ summary:focus-visible{outline:3px solid var(--vk-terracotta);outline-offset:3px}
 .library-list-mode .library-tile-body{padding:14px 18px;gap:6px}
 .library-list-mode .editorial-art-mark{font-size:2rem}
 @media(max-width:480px){.library-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.library-tile-body{padding:12px;gap:7px}.library-tile-body h3{font-size:1.15rem}.library-tile-art .editorial-art-mark{font-size:2.2rem}.library-visual-grid>.empty,.library-visual-grid>.card:not(.library-tile){grid-column:1/-1}.library-list-mode .library-tile-body{padding:12px}}
+
+/* Editorial category navigation and authorized household covers. */
+.library-category-rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(155px,19%);gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 4px 12px}
+.category-tile{min-width:0;text-align:left;display:grid;gap:8px;align-content:start;padding:16px;border:1px solid var(--vk-line);border-radius:var(--vk-radius-lg);background:var(--vk-paper);color:var(--vk-ink);scroll-snap-align:start;overflow-wrap:anywhere}
+.category-tile[aria-pressed=true]{border-color:var(--vk-sage);background:var(--vk-sage-soft)}
+.category-symbol{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--vk-sage-soft);color:var(--vk-sage);font:italic 16px Georgia}
+.library-tile-art{position:relative;overflow:hidden}
+.library-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.library-category-rail{grid-auto-columns:minmax(145px,45%)}}
