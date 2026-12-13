@@ -354,3 +354,7 @@ At inspection 23ee38c passed both CI and MySQL; 829d559 passed MySQL, CI pending
 ## 2026-12-13 — 0.6.2.11 media and event discovery
 
 c7c5513 general CI passed; a0c8147 both workflows in progress at inspection. Add local media archive search/type filters, protected preview styling, and date-grouped event discovery with calendar cards. Preserve existing file/edit permissions and event detail/editor actions. No new backend, uploads beyond existing workflow or external media. Syntax parser check performed; exact-head CI and browser acceptance pending. Next Homey, household and account shortcuts. Owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.11 Homey and household; 0.6.2.12 account foundation
+
+3c5852c passed CI 49159663348 and MySQL 49159663416; a0c8147 passed CI 49159484944 and MySQL 49159485073, confirming pantry syntax fix. Add Homey connection/signal layout, household member cards, account hero and fixed shortcuts. Preserve confirmation, allowed events, role and invitation boundaries, identity/session and Mambeno actions. No new device control or account persistence. Customizable shortcuts and account status consistency review remain pending. Syntax parser checks performed; new exact-head tests/browser acceptance pending. Next personal shortcuts and Management Center. Owner gate unchanged.

@@ -37,3 +37,6 @@ Monthly known spending hero, coverage indicators, store comparison using native 
 
 ## Media and events
 Private media gallery with type and text filtering over loaded metadata, protected existing previews and file links, no filtering of editable recipe-specific forms. Event discovery separates upcoming and past by local date with calendar-style tiles. Existing editor, archive and cooking actions unchanged. Browser acceptance pending.
+
+## Homey, household and account
+Homey connection card with manual signal tiles and configured/unavailable presentation; no automatic device control. Household member cards with initials and role badges; existing invitation and simulator constraints unchanged. Personal account hero with existing display name and fixed household/cookbook shortcuts. No new identity fields, persistent shortcut settings or permissions. Browser acceptance pending.
