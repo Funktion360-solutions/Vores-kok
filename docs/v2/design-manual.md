@@ -168,3 +168,7 @@ Design direction: warm editorial culinary identity, not a corporate change to Fu
 ## CSS consolidation — 0.6.2.23
 
 Use shared palette from packages/ui/tokens.css and runtime semantic variables; component spacing uses --vk-space-2/3/4 (8/12/16px), not page gutter. Keep existing breakpoint contracts (900px shell, 850px selected work areas, 600/520/480/380px narrower contexts). Shared focus uses --vk-focus; preserve reduced motion and forced-colors. SVG mark has zero padding and no obsolete text monogram rules. Do not remove intentional cascade overrides without checking computed styles across both themes and viewport sizes. CSS contract tests are static; authenticated browser and owner acceptance remain pending.
+
+## 0.6.3.1 menu polish
+
+Top-level navigation styling is limited to direct children; dropdown rows use their own consistent active state, spacing and 44px targets. Disclosure panels are explicitly hidden while closed, visible and bounded while open; only one header disclosure open at once (including profile); Escape restores summary focus; outside click, navigation and breakpoint change close panels. Open with opacity-only fade, close immediately using native details semantics, no press-scale on header nav links. Reduced motion disables animation. Owner visual retest pending.

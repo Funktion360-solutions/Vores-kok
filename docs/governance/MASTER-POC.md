@@ -30,3 +30,5 @@ See [upgrade-063.md](../v2/upgrade-063.md). Read-only preflight and disposable m
 ## Installed 0.6.3 checkpoint
 
 Private staging installation operator-reported successful at `1ec1d578d080a32785e00ea112fd6af2c8732024`; additive migration 008 verified, before/after backups and covered data verified, local health and 13 anonymous denials passed. See root HANDOVER.md. This is not authenticated browser acceptance, real-data recovery certification or public release. Next private staging acceptance, then Shopping Center.
+
+0.6.3.1 is a targeted local navigation presentation and disclosure correction in response to owner browser feedback, not a new feature or external release. See latest HANDOVER.md and NAV-01 in design acceptance.

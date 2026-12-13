@@ -66,3 +66,7 @@ Severity: blocker = security, data loss or inaccessible critical workflow; high 
 ## Private staging installation checkpoint (2026-12-13)
 
 Operator-reported runtime `1ec1d578d080a32785e00ea112fd6af2c8732024`: migration 008 verified; before/after backups and covered data verified; local health OK and deployment probe passed with 13 anonymous denials. This is technical smoke evidence, not authenticated browser evidence. Actual local restore rehearsal waived for this attempt only; QA06 is not fully accepted. All screen/browser checks remain pending until observed; no design sign-off. Start with login, overview, shortcuts persistence, personal recipe/plan and Cooking Center. Do not publish private screenshots.
+
+### Owner finding NAV-01 (open)
+
+Menu styling on open/close reported after 0.6.3 install. Source correction 506c8af6eac7edbc562afbe9c94ca861ade3d265 plus synthetic browser test in apps/web/e2e/local-navigation.spec.ts. Verify exact-head CI, then actual installed Safari and mobile: repeated open/close, switch groups/profile, selected row, Escape/focus, no header displacement or clipping. Do not mark accepted until owner retest. No additional DB migration.
