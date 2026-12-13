@@ -32,7 +32,7 @@ class CombinedPlanTests(unittest.TestCase):
         self.assertFalse(data['source_sync_enabled'])
         self.assertFalse(data['key_issuance'])
         self.assertFalse(data['final_catalog_acceptance'])
-        self.assertTrue(data['activation_blocked'])
+        self.assertFalse(data['activation_blocked'])
         self.assertEqual(data['staging_fixture'],'isolated pinned archives')
     def test_service_agent_must_match_local_repository(self):
         with tempfile.TemporaryDirectory() as d:
@@ -74,11 +74,30 @@ class CombinedPlanTests(unittest.TestCase):
             self.assertEqual((root/'tracked.txt').read_text(),'second')
             self.assertEqual((root/'local-only.txt').read_text(),'private fixture')
 
-    def test_final_install_fails_before_any_platform_or_local_operation(self):
-        p=subprocess.run([sys.executable,str(path),'install'],capture_output=True,text=True)
-        self.assertNotEqual(p.returncode,0)
-        self.assertIn('no changes made',p.stderr)
-        self.assertEqual(p.stdout,'')
+    def test_final_install_refuses_non_mac(self):
+        with patch.object(m.sys,'platform','linux'),patch.object(m.sys,'argv',[str(path),'install']):
+            with self.assertRaisesRegex(RuntimeError,'macOS'):
+                m.main()
+    def test_source_settings_preserve_master_and_enforce_bounded_private_authorization(self):
+        from datetime import datetime,timezone,timedelta
+        identity='00000000-0000-4000-8000-000000000001'
+        evidence='00000000-0000-4000-8000-000000000002'
+        expiry=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat(timespec='milliseconds').replace('+00:00','Z')
+        original={'RecipeSync':{'Enabled':False},'ApiKeys':{'MasterKey':'fixture'},'VoresKok':{'InstallationId':identity}}
+        result=m.source_settings(original,identity,evidence,expiry)
+        self.assertTrue(result['RecipeSync']['Enabled'])
+        self.assertEqual(result['RecipeSync']['DailyRunTime'],'03:30:00')
+        self.assertEqual(result['ApiKeys'],original['ApiKeys'])
+        self.assertFalse(original['RecipeSync']['Enabled'])
+        with self.assertRaises(RuntimeError):m.source_settings(original,identity,evidence,'2000-01-01T00:00:00.000Z')
+        with self.assertRaises(RuntimeError):m.source_settings(result,identity,evidence,expiry)
+    def test_provision_orders_commands_and_stops_before_issue_when_preflight_fails(self):
+        with patch.object(m,'checked_report') as check:
+            m.provision_private_catalog(None,'fixture-install','fixture-evidence','fixture-expiry')
+            self.assertEqual([x.args[0][2] for x in check.call_args_list],['initialize-bindings','record-permit','preflight','issue'])
+        with patch.object(m,'checked_report',side_effect=[{}, {}, RuntimeError('not ready')]) as check:
+            with self.assertRaises(RuntimeError):m.provision_private_catalog(None,'fixture-install','fixture-evidence','fixture-expiry')
+            self.assertEqual(check.call_count,3)
     def test_existing_installation_id_is_preserved_and_invalid_id_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);(root/'api').mkdir()
@@ -87,6 +106,21 @@ class CombinedPlanTests(unittest.TestCase):
             before=file.read_bytes()
             identity=m.installation_identity(root)
             self.assertRegex(identity,r'^[a-f0-9-]{36}
+            self.assertEqual(file.read_bytes(),before)
+            file.write_text(json.dumps({'VoresKok':{'InstallationId':identity}}))
+            self.assertEqual(m.installation_identity(root),identity)
+            file.write_text(json.dumps({'VoresKok':{'InstallationId':'invalid'}}))
+            with self.assertRaises(RuntimeError):m.installation_identity(root)
+    def test_settings_report_requires_all_fields_with_exact_types(self):
+        expected={'settings_backup_verified':True,'source_sync_enabled':False}
+        for report in [{}, {'settings_backup_verified':1,'source_sync_enabled':False},
+                       {'settings_backup_verified':True,'source_sync_enabled':True}]:
+            with patch.object(m,'run',return_value=json.dumps(report)):
+                with self.assertRaises(RuntimeError):m.checked_report([],None,None,expected)
+        with patch.object(m,'run',return_value=json.dumps(expected)):
+            self.assertEqual(m.checked_report([],None,None,expected),expected)
+
+if __name__=='__main__':unittest.main()
 )
             self.assertEqual(file.read_bytes(),before)
             file.write_text(json.dumps({'VoresKok':{'InstallationId':identity}}))

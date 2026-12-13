@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Combined 0.5.0 candidate: pinned local code deployment, backups and checks.
-Intentionally DOES NOT activate source sync or issue keys. Not the final catalog acceptance.
-"""
+"""Combined 0.5.0 private installation: backup, deployment, personal key and authorized source activation."""
 import argparse
 import getpass
 import json
@@ -18,9 +16,11 @@ import urllib.error
 import urllib.request
 import uuid
 import warnings
+import re
+from datetime import datetime, timezone, timedelta
 
 VK_TARGET = 'e72d740e7d9fc4b772bec8ba3bad2a4854a14159'
-MB_TARGET = 'c7dea4b211b0c4ad807cb81ffd1be61ce1993880'
+MB_TARGET = 'fe65d67134078de0f54a5708be0ec1a095788657'
 VK_PREVIOUS = '59cae3434fcc7737d95dd2ee8591c5b8fad4a700'
 MB_PREVIOUS = '88bcc41241d388b7d3515270642829c4481eeaab'
 VK_BRANCH = 'v2/f1-baseline'
@@ -167,6 +167,113 @@ def prepare_companion_identity(rt,backup,passphrase,installation):
                            'status':'installation_configured','settings_backup_verified':True,
                            'source_sync_enabled':False,'api_access_enabled':False})
 
+def wrapping_key_prepare(home,rt):
+    # First-time creation uses macOS security's stdin command channel, not secret argv.
+    # The operator retrieves a protected copy from an independent password manager.
+    service='dk.funktion360.voreskok.operator.mambeno-vault-wrap-v1'
+    account=getpass.getuser()
+    keychain=home/'Library/Keychains/login.keychain-db'
+    require(re.fullmatch(r'[A-Za-z0-9._-]+',account) and '"' not in str(keychain) and '\\' not in str(keychain)
+            and not any(ord(ch)<32 for ch in str(keychain)),'Unsupported local Keychain path')
+    args=['/usr/bin/security','find-generic-password','-s',service,'-a',account,'-w',str(keychain)]
+    existing=subprocess.run(args,capture_output=True,timeout=30)
+    require(existing.returncode in (0,44),'Keychain read failed; unlock login Keychain')
+    if existing.returncode==44:
+        print('Create a random 64-character lowercase hexadecimal wrapping key in your separate protected password manager.')
+    else:
+        print('Retrieve the existing wrapping-key recovery copy from your separate protected password manager.')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error',getpass.GetPassWarning)
+        candidate=getpass.getpass('Enter the separately stored 64-character wrapping key: ')
+        require(re.fullmatch(r'[0-9a-f]{64}',candidate) is not None,'Invalid wrapping key format')
+        require(candidate==getpass.getpass('Repeat recovery copy: '),'Recovery copies differ')
+    if existing.returncode==44:
+        # No -U: never overwrite. Verify separately; security -i exit alone is not proof.
+        command=f'add-generic-password -s "{service}" -a "{account}" -w "{candidate}" "{keychain}"\nquit\n'
+        subprocess.run(['/usr/bin/security','-i'],input=command.encode('utf8'),
+                       stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60)
+        command=None
+    verification=subprocess.run(['node','provider-private-catalog-cli.mjs','verify-recovery-copy'],cwd=rt,
+        env={**minimal_env(),'VK_RECOVERY_COPY_CONFIRM':'INDEPENDENTLY_STORED_COPY'},
+        input=(candidate+'\n').encode('ascii'),capture_output=True,timeout=30)
+    candidate=None
+    require(verification.returncode==0,'Keychain recovery-copy verification failed')
+    report=json.loads(verification.stdout)
+    require(report.get('status')=='copy_matches','Keychain copy mismatch')
+
+def owner_plan(rt,state):
+    path=state/'operator-id'
+    private(path)
+    actor=path.read_text().strip()
+    require(str(uuid.UUID(actor))==actor and uuid.UUID(actor).int!=0,'Invalid operator identity')
+    plan=checked_report(['node','provider-membership-cli.mjs','plan-key',actor],rt,minimal_env(),
+                        {'status':'awaiting_provisioning_prerequisites','scope':'catalog_read'})
+    expiry=plan.get('latest_key_expiry')
+    require(isinstance(expiry,str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z',expiry),'Invalid review expiry')
+    end=datetime.fromisoformat(expiry.replace('Z','+00:00'))
+    require(datetime.now(timezone.utc)+timedelta(hours=6)<end,'Membership expires too soon for initial sync')
+    return expiry
+
+def source_settings(data,installation,evidence,expiry):
+    require(isinstance(data,dict) and data.get('RecipeSync',{}).get('Enabled') is False,'Unexpected sync settings')
+    identity=data.get('VoresKok',{})
+    require(identity.get('InstallationId')==installation and 'SyncEvidenceRef' not in identity
+            and 'SyncValidUntil' not in identity,'Existing source authorization requires review')
+    require(data.get('Mambeno',{}).get('BaseUrl','https://mambeno.dk')=='https://mambeno.dk','Existing source URL differs')
+    require(all(str(uuid.UUID(x))==x and uuid.UUID(x).int!=0 for x in (installation,evidence)),'Invalid authorization identity')
+    require(isinstance(expiry,str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z',expiry),'Invalid authorization expiry')
+    now=datetime.now(timezone.utc)
+    end=datetime.fromisoformat(expiry.replace('Z','+00:00'))
+    require(now<end<=now+timedelta(days=30),'Authorization expired or excessive')
+    return {**data,'RecipeSync':{**data['RecipeSync'],'Enabled':True,'DailyRunTime':'03:30:00','TimeZone':'Europe/Copenhagen'},
+            'VoresKok':{**identity,'SyncEvidenceRef':evidence,'SyncValidUntil':expiry}}
+
+def activate_source(comp,installation,evidence,expiry):
+    require(port_free(5105) and not loaded(MB_LABEL),'Stop companion before activation')
+    p=comp/'api/appsettings.Development.json'
+    private(p)
+    before=p.read_bytes()
+    after=source_settings(json.loads(before),installation,evidence,expiry)
+    fd,tmp=tempfile.mkstemp(prefix='.authorized-sync-',dir=p.parent)
+    try:
+        with os.fdopen(fd,'w') as f:
+            json.dump(after,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
+        require(p.read_bytes()==before,'Settings changed before activation')
+        os.replace(tmp,p)
+        private(p)
+        require(json.loads(p.read_bytes())==after,'Source settings verification failed')
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+
+def provision_private_catalog(rt,installation,evidence,expiry):
+    env={**minimal_env(),'VK_PRIVATE_CATALOG_CONFIRM':'AUTHORIZED_PRIVATE_USE_AND_VERIFIED_BACKUP',
+         'VK_PRIVATE_CONTENT_CONFIRM':'I_HAVE_PRIVATE_CONTENT_RIGHTS_AND_ACTIVE_PAID_MEMBERSHIP'}
+    cli=['node','provider-private-catalog-cli.mjs']
+    checked_report(cli+['initialize-bindings'],rt,env,{'initialized':True,'api_access_enabled':False})
+    checked_report(cli+['record-permit',installation,evidence,expiry],rt,env,{'permit_created':True,'api_access_enabled':False})
+    checked_report(cli+['preflight'],rt,env,{'ready_for_operator_issue':True})
+    checked_report(cli+['issue'],rt,env,{'status':'credential_recorded','companion_key_verified':True,'credential_roundtrip':True,'keys_issued':1})
+
+def wait_catalog(rt):
+    # First full sync can be long. Do not retry key mutations or start additional sync jobs.
+    deadline=time.monotonic()+6*3600
+    while time.monotonic()<deadline:
+        require(loaded(MB_LABEL),'Companion stopped during first sync')
+        try:
+            status,health=local_health('http://127.0.0.1:5105/health')
+        except (OSError,ValueError,RuntimeError):
+            status,health=0,{}
+        if status==200 and health.get('status')=='Healthy':
+            report=checked_report(['node','mambeno-catalog-acceptance-cli.ts'],rt,minimal_env(),
+                                  {'status':'local_catalog_verified','sync_current':True,'recipe_detail_verified':True,
+                                   'anonymous_denied':True,'administration_denied':True})
+            require(type(report.get('recipe_count')) is int and report['recipe_count']>0 and
+                    type(report.get('category_count')) is int and report['category_count']>0,'Empty catalog')
+            return report
+        print('Initial catalog synchronization has not yet passed health verification.',flush=True)
+        time.sleep(60)
+    raise RuntimeError('Initial catalog sync acceptance timed out; inspect private logs; no success recorded')
+
 def check_sync_disabled(comp):
     p=comp/'api/appsettings.Development.json'
     private(p)
@@ -263,13 +370,10 @@ def main():
         print(json.dumps({'format':'vk-combined-candidate-v1','vores_kok_commit':VK_TARGET,
                           'companion_commit':MB_TARGET,'source_sync_enabled':False,
                           'key_issuance':False,'final_catalog_acceptance':False,
-                          'activation_blocked':True,'activation_dependency':'documented onward content rights and provider-approved source access method',
+                          'activation_blocked':False,'activation_dependency':'local explicit rights attestation, paid membership, verified backups and recovery copy',
                           'staging_fixture':'isolated pinned archives'},indent=2))
         return
-    # No final installation is currently authorized. Stop before any local inspection,
-    # fetch, backup, service stop, configuration, or credential mutation.
-    if args.mode=='install':
-        raise RuntimeError('Combined activation blocked: approved source access and onward content rights must be established; no changes made')
+    final=args.mode=='install'
     require(sys.platform=='darwin' and os.getuid()!=0,'Run only as logged-in macOS operator')
     os.umask(0o077)
     home=pathlib.Path.home()
@@ -281,7 +385,10 @@ def main():
                           'actual_backup_verified':False,'writes_performed':False},indent=2))
         return
     require(sys.stdin.isatty(),'Interactive local operator required')
-    require(input('Internal candidate code deployment ONLY; no real catalog. Type INSTALL_DISABLED to continue: ')=='INSTALL_DISABLED','No changes authorized')
+    if final:
+        require(input('Confirm developer authorization for Funktion360 to retrieve, store and display via the existing source, active paid membership, and private owner-only access (AUTHORIZED_PRIVATE_CATALOG): ')=='AUTHORIZED_PRIVATE_CATALOG','No changes made: authorization not confirmed')
+    else:
+        require(input('Internal candidate code deployment ONLY; no real catalog. Type INSTALL_DISABLED to continue: ')=='INSTALL_DISABLED','No changes authorized')
     pin(server,VK_BRANCH,VK_TARGET,VK_PREVIOUS)
     pin(comp,MB_BRANCH,MB_TARGET,MB_PREVIOUS)
     installation=installation_identity(comp)
@@ -295,12 +402,24 @@ def main():
         require(16<=len(passphrase)<=1024 and passphrase==getpass.getpass('Repeat backup passphrase: '),'Invalid backup passphrase')
     require(input('Confirm no other writers or operators during backup (NO_OTHER_WRITERS): ')=='NO_OTHER_WRITERS','Offline backup not confirmed')
     env=mysql_env(home,passphrase)
-    stopped_vk=stopped_mb=changed=False
+    stopped_vk=stopped_mb=changed=source_activated=False
     try:
         with tempfile.TemporaryDirectory(prefix='vk-combined-fixture-') as scratch:
             artifact=fixture_build(comp,pathlib.Path(scratch))
             rt=fixture_runtime(server,pathlib.Path(scratch))
             run(['npm','run','test:membership'],cwd=rt,env=minimal_env())
+            if final:
+                expiry=owner_plan(rt,state)
+                require(not (state/'personal-catalog-permit.json').exists() and not (state/'personal-catalog-permit.json').is_symlink(),'Existing permit requires review')
+                evidence=str(uuid.uuid4())
+                wrapping_key_prepare(home,rt)
+                # Private operator-attested evidence record, no contract, credentials or identity in Git.
+                with (backup/'source-authorization.json').open('x') as f:
+                    json.dump({'format':'vk-source-authorization-attestation-v1','reference':evidence,
+                               'scope':'private owner catalog; existing developer-approved source method',
+                               'basis':'operator confirms developer authorization and paid membership',
+                               'recorded_at':datetime.now(timezone.utc).isoformat(),'valid_until':expiry},f)
+                    f.flush();os.fsync(f.fileno())
             # Full HTTP suite uses port 3100, so stop existing service first.
             stopped_vk=True
             run(['node','scripts/dev/macos-service.ts','stop'],cwd=server)
@@ -351,7 +470,23 @@ def main():
             require(verified,'Runtime verification failed')
             run(['node','mambeno-empty-probe-cli.ts'],cwd=server/'mysql/runtime',
                 env={**minimal_env(),'VK_MAMBENO_PROBE_CONFIRM':'EMPTY_LOCAL_CATALOG_ONLY'})
-            print('Candidate code and installation identity checked. Source sync and real catalog access remain disabled.')
+            if final:
+                rt=server/'mysql/runtime'
+                require(owner_plan(rt,state)==expiry,'Membership changed during installation')
+                provision_private_catalog(rt,installation,evidence,expiry)
+                run([sys.executable,'scripts/macos-service.py','stop'],cwd=comp)
+                for _ in range(30):
+                    if port_free(5105):break
+                    time.sleep(1)
+                require(port_free(5105),'Companion port still occupied')
+                source_activated=True
+                activate_source(comp,installation,evidence,expiry)
+                run([sys.executable,'scripts/macos-service.py','start'],cwd=comp)
+                report=wait_catalog(rt)
+                print(json.dumps(report,indent=2))
+                print('Combined installation: local catalog verified. Open http://127.0.0.1:3100/app, sign in and open the personal Mambeno catalog for browser acceptance.')
+            else:
+                print('Candidate code and installation identity checked. Source sync and real catalog access remain disabled.')
     except BaseException:
         if not changed:
             if stopped_mb:
@@ -361,7 +496,10 @@ def main():
                 try: run(['node','scripts/dev/macos-service.ts','start'],cwd=server)
                 except Exception: print('Previous runtime restart requires local review.',file=sys.stderr)
         else:
-            print('Code update started. No automatic reset/restore. Review both exact commits, retained release and backups before restart or rollback.',file=sys.stderr)
+            if source_activated:
+                try: run([sys.executable,'scripts/macos-service.py','stop'],cwd=comp)
+                except Exception: print('Stop companion manually; activation acceptance failed.',file=sys.stderr)
+            print('Code update started. No automatic reset/restore or key retry. Review both exact commits, retained release, authorization and backups before restart or rollback.',file=sys.stderr)
         raise
     finally:
         env.clear()
