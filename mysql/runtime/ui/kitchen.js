@@ -237,7 +237,7 @@ async function go(next,detail){
   inspiration.append(el('p','muted','Henter personlige forslag…'));
   nodes=[hero,menu,explore,personalSection,quick];
   // Render the household dashboard first; personal authorization failure must not block it.
-  root.replaceChildren(...nodes);if(next==='account'&&detail==='shortcuts')document.getElementById('personal-shortcuts')?.focus();
+  root.replaceChildren(...nodes);
   try{
    const workspace=personalWorkspaceSnapshot(await api(personalWorkspacePath,'GET',undefined,signal));if(!current())return;
    const pageData=personalCatalogPage(await api(personalCatalogPath+'?'+personalCatalogQuery({sort:'time',max_minutes:'30',page:1}),'GET',undefined,signal),1);if(!current())return;
@@ -1180,7 +1180,7 @@ async function go(next,detail){
   const memberCards=members.map(m=>append(el('article','member-card'),el('span','member-avatar',String(m.display_name||'?').trim().split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()),append(el('div','stack'),el('strong','',m.display_name),el('span','pill',roleNames[m.role]||m.role))));
   nodes=[append(el('section','heritage-hero'),el('p','eyebrow','VORES FÆLLES KØKKEN'),el('h1','',h.name),el('p','',members.length+' registrerede medlemmer · Din rolle: '+(roleNames[h.role]||h.role))),card('Medlemmer',memberCards.length?append(el('div','grid member-grid'),...memberCards):empty('Ingen medlemmer.')),invitationPanel,card('Din adgang',el('p','',roleNames[h.role]||h.role),el('p','subtle','Funktion360 ID · Lokal pilot')),card('iOS-simulator',el('p','subtle','Kun til lokal udvikling. Opret en engangskode, og indsæt den i simulatoren inden to minutter.'),button('Opret parringskode',async e=>{const b=e.currentTarget;b.disabled=true;try{const result=await api('/api/mobile/pair','POST',{});if(!current())return;const code=field('Engangskode','text',result.code,{readOnly:true});b.parentElement.querySelector('.pair-code')?.remove();const area=append(el('div','pair-code'),code.node,el('p','subtle','Udløber efter 2 minutter. Del ikke koden.'));b.parentElement.append(area);setTimeout(()=>area.remove(),120000);}catch(e){if(current())notify(e.status===403?'Simulatorpiloten er ikke aktiveret.':message(e));}finally{b.disabled=false;}}))];
  }
- if(current()){root.replaceChildren(...nodes.filter(Boolean));root.classList.add('route-enter');}
+ if(current()){root.replaceChildren(...nodes.filter(Boolean));root.classList.add('route-enter');if(next==='account'&&detail==='shortcuts')document.getElementById('personal-shortcuts')?.focus();}
  }catch(e){if(!current()||e.name==='AbortError')return;if(e.status===401){welcome(message(e),true);return;}if((e.status===403||e.status===404)&&['catalog-demo','catalog-cook','plan'].includes(next))demoMeals=[];root.replaceChildren(heading('Kunne ikke hente indhold',message(e),button('Prøv igen',refresh)));}
  finally{if(current())root.removeAttribute('aria-busy');}
 }
