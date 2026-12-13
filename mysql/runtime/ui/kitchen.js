@@ -35,7 +35,7 @@ async function api(url,method='GET',data,signal){
 }
 function notify(text){const n=$('notice');n.textContent=text;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true;},4500);}
 function message(e){if(e?.status===401)return 'Din session er udløbet. Log ind igen.';if(e?.status===403)return 'Du har ikke adgang til denne handling.';if(e?.status===409)return 'Ændringen kunne ikke gemmes. Opdatér siden og prøv igen.';if(e?.status===400)return 'Kontrollér oplysningerne.';if(e?.status===503)return 'Funktionen er ikke tilgængelig lige nu.';return 'Der opstod en fejl. Prøv igen.';}
-function welcome(text,login=false){demoMeals=[];personalMeals=[];personalWeekOffset=0;personalCollections=emptyPersonalCollections();libraryView=null;closeCooking();controller?.abort();seq++;home=null;$('layout').hidden=true;$('welcome').hidden=false;$('welcome-message').textContent=text;$('login').hidden=!login;$('retry').hidden=login;}
+function welcome(text,login=false){closeSearch();demoMeals=[];personalMeals=[];personalWeekOffset=0;personalCollections=emptyPersonalCollections();libraryView=null;closeCooking();controller?.abort();seq++;home=null;$('layout').hidden=true;$('welcome').hidden=false;$('welcome-message').textContent=text;$('login').hidden=!login;$('retry').hidden=login;}
 function canWrite(h=home){return h&&['owner','admin','member'].includes(h.role);}
 function heading(title,sub,action){return append(el('div','page-head'),append(el('div','stack'),el('h1','',title),el('p','muted',sub)),action);}
 function card(title,...children){return append(el('section','card'),el('h2','',title),...children);}
@@ -72,8 +72,61 @@ $('profile').addEventListener('click',()=>{closeMenus();go('account');});
 document.addEventListener('click',e=>{if(!e.target.closest('.app-header details'))closeMenus();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const opened=document.querySelector('.app-header details[open]');if(opened){opened.querySelector('summary')?.focus();closeMenus();}}});
 applyTheme();
+// Global search: only existing authenticated reads; no persisted search history.
+const searchDialog=$('search-dialog'),searchInput=$('search-query'),searchResults=$('search-results'),searchStatus=$('search-status');
+let searchController=null,searchTicket=0;
+function resetSearch(){searchController?.abort();searchController=null;searchTicket++;searchResults.replaceChildren();searchStatus.textContent='';searchInput.value='';}
+function closeSearch(){resetSearch();if(searchDialog.open)searchDialog.close();}
+function searchDestination(target,detail){closeSearch();void go(target,detail);}
+function searchGroup(title,rows){return append(el('section','search-group'),el('h3','',title),...rows);}
+function searchResult(label,subtitle,target,detail){return append(button('',()=>searchDestination(target,detail),'search-result'),append(el('span','search-result-copy'),el('strong','',label),el('span','subtle',subtitle)),el('span','search-arrow','→'));}
+function searchFunctions(q){
+ const normalize=s=>s.normalize('NFC').toLocaleLowerCase('da-DK');
+ const terms=normalize(q).split(/\s+/).filter(Boolean);
+ const extra={recipes:'opskrift mambeno favoritter inspiration',plan:'kalender uge måltider',shopping:'indkøbsliste varer shopping',books:'samlinger favoritter',workspace:'tilberedning timer madlavning',settings:'medlemmer invitationer',account:'profil tema integrationer'};
+ const matches=pages.filter(([id,,label])=>terms.every(t=>normalize(label+' '+(extra[id]??'')).includes(t)));
+ return searchGroup(q?'Funktioner':'Genveje',matches.slice(0,8).map(([id,,label])=>searchResult(label,'Gå til funktion',id)));
+}
+function openSearch(){
+ if(!home||$('layout').classList.contains('cooking')||searchDialog.open)return;
+ closeMenus();resetSearch();searchResults.append(searchFunctions(''));searchDialog.showModal();searchInput.focus();
+}
+$('global-search').addEventListener('click',openSearch);
+$('search-close').addEventListener('click',closeSearch);
+searchDialog.addEventListener('cancel',e=>{e.preventDefault();closeSearch();});
+searchDialog.addEventListener('close',()=>{resetSearch();});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'&&home&&!$('layout').classList.contains('cooking')){e.preventDefault();openSearch();}});
+searchInput.addEventListener('input',()=>{
+ searchController?.abort();searchTicket++;searchResults.replaceChildren(searchFunctions(searchInput.value.trim()));searchStatus.textContent='Tryk Enter for at søge i opskrifter.';
+});
+$('search-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!home||!searchDialog.open)return;
+ const q=searchInput.value.trim();searchController?.abort();const ticket=++searchTicket;
+ searchResults.replaceChildren(searchFunctions(q));searchStatus.textContent='';
+ if(!q)return;
+ if(q.length>100||/[\u0000-\u001f\u007f]/.test(q)){searchStatus.textContent='Kontrollér søgeteksten.';return;}
+ const h=home,scope=seq,abort=new AbortController();searchController=abort;
+ const active=()=>searchDialog.open&&searchTicket===ticket&&home?.id===h.id&&seq===scope;
+ searchStatus.textContent='Søger i dine opskrifter…';
+ const results=await Promise.allSettled([
+  api(path(h.id,'/recipe-library?'+new URLSearchParams({q,sort:'title',page:'1'})),'GET',undefined,abort.signal),
+  api(personalCatalogPath+'?'+personalCatalogQuery({q,sort:'title',page:1}),'GET',undefined,abort.signal)
+ ]);
+ if(!active())return;
+ if(results.some(r=>r.status==='rejected'&&r.reason?.status===401)){welcome(message(new ApiError(401,'authentication_required')),true);return;}
+ const [saved,personal]=results;
+ const savedRows=saved.status==='fulfilled'&&Array.isArray(saved.value?.items)?saved.value.items.slice(0,6):null;
+ searchResults.append(searchGroup('Gemte opskrifter',savedRows?savedRows.length?savedRows.map(r=>searchResult(r.title,'Gemt opskrift','recipes',r.id)):[empty('Ingen match.')]:[empty('Gemte opskrifter kunne ikke hentes.')]));
+ try{
+  if(personal.status==='rejected')throw personal.reason;
+  const data=personalCatalogPage(personal.value,1);
+  searchResults.append(searchGroup('Mambeno · personligt katalog',data.items.length?data.items.slice(0,6).map(r=>searchResult(r.title,'Mambeno','personal-catalog',{key:r.key})):[empty('Ingen match.')]));
+ }catch(e){searchResults.append(searchGroup('Mambeno',[empty(personalCatalogError(e.status))]));}
+ searchResults.append(button('Se alle opskriftsresultater',()=>{closeSearch();libraryView={filters:{tab:'all',q,ingredient:'',max_minutes:'',sort:'title',source:'all',category:'',favorite:false},pages:{saved:1,mambeno:1}};void go('recipes');},'secondary'));
+ searchStatus.textContent='Søgning afsluttet · op til seks forslag pr. opskriftskilde.';
+});
 async function go(next,detail){
- if(!home||!leaveEditor())return;closeCooking();page=next==='management'?'account':next==='catalog-cook'||next==='personal-cook'||next==='cook'||next==='edit-recipe'||next==='catalog-demo'||next==='personal-catalog'||next==='provider-admin'?'recipes':next==='edit-event'?'events':next==='planner'?'plan':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
+ if(!home||!leaveEditor())return;closeSearch();closeCooking();page=next==='management'?'account':next==='catalog-cook'||next==='personal-cook'||next==='cook'||next==='edit-recipe'||next==='catalog-demo'||next==='personal-catalog'||next==='provider-admin'?'recipes':next==='edit-event'?'events':next==='planner'?'plan':next;nav();controller?.abort();controller=new AbortController();const ticket=++seq,h=home,signal=controller.signal;
  const root=$('view');root.className='stack';root.replaceChildren(el('p','muted','Henter dit køkken...'));
  const call=(s,m='GET',data)=>api(path(h.id,s),m,data,m==='GET'?signal:undefined);
  const current=()=>ticket===seq&&home?.id===h.id;

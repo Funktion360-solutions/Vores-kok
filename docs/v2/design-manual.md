@@ -10,3 +10,6 @@ Next: editorial home, search, recipe image/card/list behavior with authorized me
 
 ## Editorial home, 0.6.2.5
 Branded hero, local date/household, today's plan, horizontal saved-recipe rail, personal authorized rule-based quick suggestions and kitchen tools. Independent household read failures show unavailable rather than fabricated counts. No external images; decorative monograms explicitly represent recipes, not actual dish photography. Personal suggestions are bounded to one fresh authorized page and workspace, default four servings, never sent to household APIs. Actual browser verification pending.
+
+## Global search, 0.6.2.6
+Native modal dialog with focus handling, Cmd/Ctrl+K, Escape, local function matches and explicit submitted recipe search against existing household and personal catalog endpoints. Six previews per source, independent errors, no saved query/history, abort on input/navigation/logout and reject stale responses. No full-text index of all household entities yet. Browser keyboard and mobile verification pending.

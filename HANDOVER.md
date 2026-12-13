@@ -318,3 +318,7 @@ Owner approved exclusive editorial direction, retained palette, horizontal group
 ## 2026-12-13 — 0.6.2.5 editorial home
 
 Prior design shell 6b5ca82 passed CI 49154582440 and MySQL 49154582432. Replace metrics-first dashboard with editorial hero, current date/household, today's meals, horizontal saved recipe rail, personal quick recommendation rail and kitchen tool cards. Independent household reads tolerate non-auth failures, personal suggestions use fresh authorized workspace/catalog page, rule-based ranking and four-serving default; no new API, storage or external AI/images. Decorative monograms are not actual recipe photos. No new exact-head tests or browser/deployment acceptance yet. Next global search and recipe library view redesign; final logo and residual retirement audit pending. 0.7.5.0 owner gate unchanged.
+
+## 2026-12-13 — 0.6.2.6 global search
+
+Prior a726d9c passed MySQL 49157099006; general CI 49157098886 in progress at inspection. Implement native modal global search with Cmd/Ctrl+K, Escape, function shortcuts, separate existing authenticated household and Mambeno recipe search, six previews per source and full library handoff. Explicit submit only, no query persistence or new endpoints, abort and discard stale results on change/navigation/logout. No search of arbitrary entity records, no browser/keyboard acceptance or new exact-head CI yet. Next recipe card/list design and authorized media review. Owner gate 0.7.5.0 unchanged.
