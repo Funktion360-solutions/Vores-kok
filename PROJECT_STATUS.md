@@ -272,3 +272,7 @@ Commit `b04b711` adds two provider-personal-workspace regression tests for revok
 ## 2026-12-13 — 0.5.6 cookbook management
 
 Previous checkpoint `51e1118` passed CI 49147064197 and MySQL draft checks 49147064149. Added private cookbook rename through existing workspace CAS save, preserving ID, recipe references and favorites; case-insensitive duplicate checks and two synthetic regression tests. No new endpoint, schema, dependencies, provider calls or deployment. New tests and browser acceptance pending. Next: verify CI, then meal-plan editing and combined non-destructive staging acceptance. AkselsMad HOLD.
+
+## 2026-12-13 — 0.5.6 personal meal editing
+
+Cookbook rename checkpoint `91e2822` passed CI 49148079426 and MySQL draft checks 49148079477. Added date, meal slot and portion editing plus explicit copy in the personal weekly planner. Fresh authorized detail and matching revision required, existing duplicate and capacity checks reused, reference-only workspace CAS persists changes; weekly shopping recomputes from updated references. Two synthetic regression tests added, execution and browser acceptance pending. No new endpoints, dependencies, schema or deployment. Next verify CI and improve unified library navigation, then combined staging acceptance. AkselsMad HOLD.

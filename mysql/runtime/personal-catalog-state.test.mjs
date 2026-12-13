@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
+import {personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -152,4 +152,26 @@ test('rename rejects duplicate names, absent books and invalid names',()=>{
  for(const name of ['salater',' ', 'x'.repeat(81),'a\nb'])assert.throws(()=>renamePersonalBook(state,id,name));
  assert.throws(()=>renamePersonalBook(state,'00000000-0000-4000-8000-000000000003','Ny'));
  assert.equal(renamePersonalBook(state,id,'PASTA').books[0].name,'PASTA');
+});
+
+test('personal meal editing moves dates and slots, changes servings, and copies only references',()=>{
+ const rows=addPersonalMeal([],detail,'2026-12-14','dinner',4);
+ const moved=editPersonalMeal(rows,rows[0].id,detail,'2026-12-15','lunch',2);
+ assert.deepEqual(moved,addPersonalMeal([],detail,'2026-12-15','lunch',2));
+ assert.equal(rows[0].servings,4);
+ const copied=editPersonalMeal(moved,moved[0].id,detail,'2026-12-16','dinner',6,true);
+ assert.equal(copied.length,2);
+ assert.deepEqual(copied[0],moved[0]);
+ assert.equal(copied[1].servings,6);
+ assert.equal(personalShoppingPreview(copied,'2026-12-14','2026-12-20',new Map([[detail.key,detail]])).items[0].quantity,'400.0000');
+});
+test('meal edits reject duplicate targets, stale source revisions and invalid quantities',()=>{
+ const a=addPersonalMeal([],detail,'2026-12-14','dinner',4);
+ const rows=addPersonalMeal(a,detail,'2026-12-15','lunch',2);
+ assert.throws(()=>editPersonalMeal(rows,rows[0].id,detail,'2026-12-15','lunch',4),/duplicate/);
+ assert.throws(()=>editPersonalMeal(rows,rows[0].id,detail,'2026-12-14','dinner',4,true),/duplicate/);
+ assert.throws(()=>editPersonalMeal(rows,rows[0].id,{...detail,source_modified_at:'2026-01-02T12:00:00Z'},'2026-12-14','dinner',2),/personal_recipe_changed/);
+ assert.throws(()=>editPersonalMeal(rows,rows[0].id,detail,'2026-02-30','dinner',2));
+ assert.throws(()=>editPersonalMeal(rows,rows[0].id,detail,'2026-12-14','dinner',0));
+ assert.throws(()=>editPersonalMeal(rows,'absent',detail,'2026-12-14','dinner',2));
 });

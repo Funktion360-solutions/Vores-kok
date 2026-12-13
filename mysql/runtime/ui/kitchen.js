@@ -1,5 +1,5 @@
 import {addDemoMeal,removeDemoMeal,demoWeek} from './catalog-plan.js';
-import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
+import {personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
 import {managementTab,managementTabs,managementSummary} from './management-state.js';
 import {homeyPanel} from './homey-panel.js';
 import {receiptEditor} from './receipt-editor.js';
@@ -424,8 +424,34 @@ async function go(next,detail){
      finally{calculate.disabled=false;}
     },'primary');
     optional.addEventListener('change',()=>{checked.clear();shopping.replaceChildren(el('p','subtle','Beregn igen for at anvende dit valg.'));});
+    function mealEditor(e){
+     const date=field('Dato','date',e.date,{required:true,min:'2000-01-01',max:'2100-12-31'});
+     const servings=field('Portioner','number',String(e.servings),{required:true,min:1,max:1000,step:1});
+     const slot=el('select');
+     for(const [value,label] of Object.entries(slots)){const o=el('option','',label);o.value=value;slot.append(o);}
+     slot.value=e.slot;
+     const copy=el('input');copy.type='checkbox';
+     const panel=el('details','');panel.append(el('summary','','Rediger eller kopiér'));
+     panel.append(form([date.node,append(el('label','','Måltid'),slot),servings.node,append(el('label','library-favorite'),copy,el('span','','Behold originalen (kopiér)'))],async()=>{
+      if(!current())return;
+      try{
+       const fresh=personalCatalogDetail(await get('/'+e.key),e.key);
+       if(!current())return;
+       const next=editPersonalMeal(personalMeals,e.id,fresh,date.input.value,slot.value,Number(servings.input.value),copy.checked);
+       if(await persistWorkspace(next,personalCollections)){
+        notify(copy.checked?'Måltidet er kopieret':'Måltidet er opdateret');refresh();
+       }
+      }catch(err){
+       if(!current())return;
+       if(err.status===401)welcome(message(err),true);
+       else if(err.status===403||err.status===404)root.replaceChildren(...blocked(err));
+       else notify(err.message==='duplicate_personal_meal'?'Opskriften er allerede planlagt på det tidspunkt.':err.message==='personal_recipe_changed'?'Opskriften er ændret. Fjern og tilføj den igen.':err.message==='personal_meal_limit'?'Madplanens grænse er nået.':'Måltidet kunne ikke ændres. Kontrollér dato og portioner.');
+      }
+     },'Gem ændring'));
+     return panel;
+    }
     const shoppingPanel=card('Min Mambeno-indkøbsliste',el('p','subtle','Beregnes fra ugens aktuelle opskrifter og portioner. Kun privat visning; ingen lagerændringer eller deling.'),append(el('label','library-favorite'),optional,el('span','','Medtag valgfrie ingredienser')),calculate,shopping);
-    nodes=[heading('Min Mambeno-madplan','Personlig plan · gemt på din konto',button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary')),card('Uge '+fmtDate(d[0])+' – '+fmtDate(d[6]),append(el('div','row'),button('Forrige uge',()=>{personalWeekOffset--;refresh();}),button('Denne uge',()=>{personalWeekOffset=0;refresh();}),button('Næste uge',()=>{personalWeekOffset++;refresh();}))),...d.map(date=>card(fmtDate(date),list(planned.filter(e=>e.date===date),e=>item(e.title??'Opskrift ikke tilgængelig',[slots[e.slot],e.servings+' portioner',e.status==='changed'?'Ændret – fjern og tilføj igen':e.status==='unavailable'?'Kan ikke hentes':'Mambeno'].join(' · '),append(el('div','row'),e.status==='ready'?button('Åbn',()=>go('personal-catalog',{key:e.key,browse,fromPersonalPlan:true,target:e.servings})):null,e.status==='ready'?button('Lav mad',()=>go('personal-cook',{key:e.key,browse,fromPersonalPlan:true,target:e.servings,expectedRevision:e.revision})):null,button('Fjern',async()=>{if(current()&&await persistWorkspace(removePersonalMeal(personalMeals,e.id),personalCollections))refresh();}))),'Ingen måltider.'))),shoppingPanel,card('Om din plan',el('p','subtle','Opskriftsreferencer, datoer og portioner gemmes på din konto. Planen deles ikke med husstanden.'))];
+    nodes=[heading('Min Mambeno-madplan','Personlig plan · gemt på din konto',button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary')),card('Uge '+fmtDate(d[0])+' – '+fmtDate(d[6]),append(el('div','row'),button('Forrige uge',()=>{personalWeekOffset--;refresh();}),button('Denne uge',()=>{personalWeekOffset=0;refresh();}),button('Næste uge',()=>{personalWeekOffset++;refresh();}))),...d.map(date=>card(fmtDate(date),list(planned.filter(e=>e.date===date),e=>item(e.title??'Opskrift ikke tilgængelig',[slots[e.slot],e.servings+' portioner',e.status==='changed'?'Ændret – fjern og tilføj igen':e.status==='unavailable'?'Kan ikke hentes':'Mambeno'].join(' · '),append(el('div','row'),e.status==='ready'?button('Åbn',()=>go('personal-catalog',{key:e.key,browse,fromPersonalPlan:true,target:e.servings})):null,e.status==='ready'?button('Lav mad',()=>go('personal-cook',{key:e.key,browse,fromPersonalPlan:true,target:e.servings,expectedRevision:e.revision})):null,e.status==='ready'?mealEditor(e):null,button('Fjern',async()=>{if(current()&&await persistWorkspace(removePersonalMeal(personalMeals,e.id),personalCollections))refresh();}))),'Ingen måltider.'))),shoppingPanel,card('Om din plan',el('p','subtle','Opskriftsreferencer, datoer og portioner gemmes på din konto. Planen deles ikke med husstanden.'))];
    }else if(key){
     const r=personalCatalogDetail(await get('/'+encodeURIComponent(key).replace('%3A',':')),key);
     if(!current())return;

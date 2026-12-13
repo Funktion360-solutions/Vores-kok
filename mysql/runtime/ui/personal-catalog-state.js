@@ -65,6 +65,18 @@ export function addPersonalMeal(entries,detail,date,slot,target){
  if(entries.length>=84||entries.filter(e=>e.date===date&&e.slot===slot).length>=12)throw Error('personal_meal_limit');
  return [...entries,{id,date,slot,key:r.key,revision:revision(r),servings:target}];
 }
+// Edit or copy a reference only after checking the current source revision.
+export function editPersonalMeal(entries,id,detail,date,slot,target,copy=false){
+ if(!Array.isArray(entries)||typeof copy!=='boolean')invalid();
+ const old=entries.find(e=>e.id===id);
+ if(!old)invalid();
+ const r=personalCatalogDetail(detail,old.key);
+ if(revision(r)!==old.revision)throw Error('personal_recipe_changed');
+ if(copy)return addPersonalMeal(entries,r,date,slot,target);
+ const rest=entries.filter(e=>e.id!==id);
+ const next=addPersonalMeal(rest,r,date,slot,target).at(-1);
+ return entries.map(e=>e.id===id?next:e);
+}
 export function removePersonalMeal(entries,id){return entries.filter(e=>e.id!==id);}
 export function personalWeek(entries,from,to,details){
  mealDate(from);mealDate(to);if(Date.parse(to)-Date.parse(from)!==6*86400000||new Date(from+'T00:00:00Z').getUTCDay()!==1)invalid();
