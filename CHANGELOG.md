@@ -420,3 +420,7 @@ Owner explicitly retired AkselsMad from Vores Kok. 0.5.6 operator evidence: inst
 ## 2026-12-13 — 0.6.1 retirement continuation
 
 First retirement MySQL workflow 49153201248 failed only at the new retired POST assertion: generic router returns 405 for unknown non-GET routes, not 404. Correct assertion to match existing fail-closed routing; GET still requires 404. Remove standalone apps/akselsmad source tree and its pnpm lockfile importer. Retain unused lockfile resolutions pending dependency graph cleanup; no external app deployment or database deletion, preserve historical migration files and recipe provenance. Legacy web and shared domain references remain to be removed. New exact-head CI pending. Design overhaul follows retirement; 0.7.5.0 explicit owner acceptance remains mandatory before 0.8.0.
+
+## 2026-12-13 — 0.6.1 legacy web retirement
+
+Exact head e59b8a3 passed MySQL 49153565454; general CI 49153565440 failed because four domain test files imported removed blog application modules. Frozen lockfile install succeeded. Remove legacy web recipe export/update components and API route, remove three blog-only test suites, preserve Vores Kok rich-text regression with explicit expected blocks and inline tokens instead of deleted blog parser comparison. No database or external deployment changes. New CI pending. Remaining: audit residual config/docs/dependencies and historical migration compatibility; then CSS design overhaul. 0.7.5.0 owner gate unchanged.
