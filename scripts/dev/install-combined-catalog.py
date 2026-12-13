@@ -16,8 +16,10 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
+import warnings
 
-VK_TARGET = 'a644b7865bbdac9c8db3133471815cc1a47437fc'
+VK_TARGET = 'e72d740e7d9fc4b772bec8ba3bad2a4854a14159'
 MB_TARGET = 'c7dea4b211b0c4ad807cb81ffd1be61ce1993880'
 VK_PREVIOUS = '59cae3434fcc7737d95dd2ee8591c5b8fad4a700'
 MB_PREVIOUS = '88bcc41241d388b7d3515270642829c4481eeaab'
@@ -127,6 +129,44 @@ def loaded(label):
     return subprocess.run(['/bin/launchctl','print','gui/'+str(os.getuid())+'/'+label],
                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=15).returncode==0
 
+def installation_identity(comp):
+    p=comp/'api/appsettings.Development.json'
+    private(p)
+    with p.open() as f:
+        cfg=json.load(f)
+    require(isinstance(cfg,dict),'Invalid companion settings')
+    identity=cfg.get('VoresKok',{})
+    require(isinstance(identity,dict),'Invalid installation configuration')
+    existing=identity.get('InstallationId')
+    if 'InstallationId' not in identity:
+        return str(uuid.uuid4())
+    try:
+        require(isinstance(existing,str) and str(uuid.UUID(existing))==existing
+                and uuid.UUID(existing).int!=0,'Invalid existing installation identity')
+    except (ValueError,TypeError,AttributeError):
+        raise RuntimeError('Invalid existing installation identity') from None
+    return existing
+
+def checked_report(args,cwd,env,expected):
+    raw=run(args,cwd=cwd,env=env,capture=True)
+    require(len(raw)<=65536,'Unexpected operator report')
+    try:
+        report=json.loads(raw)
+    except ValueError:
+        raise RuntimeError('Invalid operator report') from None
+    require(isinstance(report,dict) and all(k in report and type(report[k]) is type(v)
+            and report[k]==v for k,v in expected.items()),'Operator acceptance check failed')
+    return report
+
+def prepare_companion_identity(rt,backup,passphrase,installation):
+    env={**minimal_env(),'VK_BACKUP_PASSPHRASE':passphrase,
+         'VK_COMPANION_SETTINGS_CONFIRM':'LOCAL_SERVICES_STOPPED_VERIFIED_BACKUP'}
+    return checked_report(['node','provider-companion-settings-cli.mjs',installation,
+                           backup/'companion-settings.enc'],rt,env,
+                          {'format':'vk-companion-installation-setup-v1',
+                           'status':'installation_configured','settings_backup_verified':True,
+                           'source_sync_enabled':False,'api_access_enabled':False})
+
 def check_sync_disabled(comp):
     p=comp/'api/appsettings.Development.json'
     private(p)
@@ -217,7 +257,7 @@ def fixture_runtime(server,directory):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('plan','preflight','install-disabled'))
+    parser.add_argument('mode',choices=('plan','preflight','install-disabled','install'))
     args=parser.parse_args()
     if args.mode=='plan':
         print(json.dumps({'format':'vk-combined-candidate-v1','vores_kok_commit':VK_TARGET,
@@ -226,6 +266,10 @@ def main():
                           'activation_blocked':True,'activation_dependency':'documented onward content rights and provider-approved source access method',
                           'staging_fixture':'isolated pinned archives'},indent=2))
         return
+    # No final installation is currently authorized. Stop before any local inspection,
+    # fetch, backup, service stop, configuration, or credential mutation.
+    if args.mode=='install':
+        raise RuntimeError('Combined activation blocked: approved source access and onward content rights must be established; no changes made')
     require(sys.platform=='darwin' and os.getuid()!=0,'Run only as logged-in macOS operator')
     os.umask(0o077)
     home=pathlib.Path.home()
@@ -240,12 +284,15 @@ def main():
     require(input('Internal candidate code deployment ONLY; no real catalog. Type INSTALL_DISABLED to continue: ')=='INSTALL_DISABLED','No changes authorized')
     pin(server,VK_BRANCH,VK_TARGET,VK_PREVIOUS)
     pin(comp,MB_BRANCH,MB_TARGET,MB_PREVIOUS)
+    installation=installation_identity(comp)
     parent=home/'Library/Application Support/dk.funktion360.voreskok.combined-backups'
     parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     private(parent,True)
     backup=pathlib.Path(tempfile.mkdtemp(prefix='0.5.0-',dir=parent))
-    passphrase=getpass.getpass('Separate backup passphrase (at least 16 characters): ')
-    require(16<=len(passphrase)<=1024 and passphrase==getpass.getpass('Repeat backup passphrase: '),'Invalid backup passphrase')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error',getpass.GetPassWarning)
+        passphrase=getpass.getpass('Separate backup passphrase (at least 16 characters): ')
+        require(16<=len(passphrase)<=1024 and passphrase==getpass.getpass('Repeat backup passphrase: '),'Invalid backup passphrase')
     require(input('Confirm no other writers or operators during backup (NO_OTHER_WRITERS): ')=='NO_OTHER_WRITERS','Offline backup not confirmed')
     env=mysql_env(home,passphrase)
     stopped_vk=stopped_mb=changed=False
@@ -274,8 +321,12 @@ def main():
             require(git(server,'rev-parse','HEAD')==VK_PREVIOUS and git(comp,'rev-parse','HEAD')==MB_PREVIOUS,'Baseline changed during preparation')
             require(not (state/'personal-catalog-operation.lock').exists(),'Unresolved key operation')
             check_sync_disabled(comp)
-            # Source changes begin here. No destructive reset or automatic data restore.
+            # First persistent configuration/source mutation begins here. Keep recovery
+            # material and do not automatically restart an uncertain mixed-version state.
             changed=True
+            prepare_companion_identity(rt,backup,passphrase,installation)
+            require(installation_identity(comp)==installation,'Installation identity mismatch')
+            check_sync_disabled(comp)
             git(comp,'switch','--detach',MB_TARGET)
             release=comp/'api/bin/Release/net10.0'
             require(release.is_dir() and not release.is_symlink(),'Existing release path unavailable')
@@ -300,7 +351,7 @@ def main():
             require(verified,'Runtime verification failed')
             run(['node','mambeno-empty-probe-cli.ts'],cwd=server/'mysql/runtime',
                 env={**minimal_env(),'VK_MAMBENO_PROBE_CONFIRM':'EMPTY_LOCAL_CATALOG_ONLY'})
-            print('Candidate code installed and checked. Source sync and real catalog access remain disabled.')
+            print('Candidate code and installation identity checked. Source sync and real catalog access remain disabled.')
     except BaseException:
         if not changed:
             if stopped_mb:
@@ -318,6 +369,6 @@ def main():
 
 if __name__=='__main__':
     try: main()
-    except (RuntimeError,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as error:
+    except (RuntimeError,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError,getpass.GetPassWarning) as error:
         print(str(error) if type(error) is RuntimeError else 'Combined candidate operation failed; inspect local state privately.',file=sys.stderr)
         sys.exit(1)

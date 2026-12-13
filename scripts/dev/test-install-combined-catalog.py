@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import subprocess
+from unittest.mock import patch
 
 path=pathlib.Path(__file__).with_name('install-combined-catalog.py')
 spec=importlib.util.spec_from_file_location('combined',path)
@@ -72,5 +73,33 @@ class CombinedPlanTests(unittest.TestCase):
             self.assertEqual(git('rev-parse','HEAD'),head)
             self.assertEqual((root/'tracked.txt').read_text(),'second')
             self.assertEqual((root/'local-only.txt').read_text(),'private fixture')
+
+    def test_final_install_fails_before_any_platform_or_local_operation(self):
+        p=subprocess.run([sys.executable,str(path),'install'],capture_output=True,text=True)
+        self.assertNotEqual(p.returncode,0)
+        self.assertIn('no changes made',p.stderr)
+        self.assertEqual(p.stdout,'')
+    def test_existing_installation_id_is_preserved_and_invalid_id_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);(root/'api').mkdir()
+            file=root/'api/appsettings.Development.json'
+            file.write_text('{"RecipeSync":{"Enabled":false}}');file.chmod(0o600)
+            before=file.read_bytes()
+            identity=m.installation_identity(root)
+            self.assertRegex(identity,r'^[a-f0-9-]{36}
+)
+            self.assertEqual(file.read_bytes(),before)
+            file.write_text(json.dumps({'VoresKok':{'InstallationId':identity}}))
+            self.assertEqual(m.installation_identity(root),identity)
+            file.write_text(json.dumps({'VoresKok':{'InstallationId':'invalid'}}))
+            with self.assertRaises(RuntimeError):m.installation_identity(root)
+    def test_settings_report_requires_all_fields_with_exact_types(self):
+        expected={'settings_backup_verified':True,'source_sync_enabled':False}
+        for report in [{}, {'settings_backup_verified':1,'source_sync_enabled':False},
+                       {'settings_backup_verified':True,'source_sync_enabled':True}]:
+            with patch.object(m,'run',return_value=json.dumps(report)):
+                with self.assertRaises(RuntimeError):m.checked_report([],None,None,expected)
+        with patch.object(m,'run',return_value=json.dumps(expected)):
+            self.assertEqual(m.checked_report([],None,None,expected),expected)
 
 if __name__=='__main__':unittest.main()
