@@ -1,5 +1,5 @@
 import {addDemoMeal,removeDemoMeal,demoWeek} from './catalog-plan.js';
-import {personalRecipeFacts,personalPortionInput,personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationModes,personalRecommendationReferences,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
+import {personalWeekSummary,personalWeekStart,personalRecipeFacts,personalPortionInput,personalCatalogPath,personalCatalogDefaults,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationModes,personalRecommendationReferences,personalWorkspacePath,personalWorkspaceSnapshot} from './personal-catalog-state.js';
 import {managementTab,managementTabs,managementSummary} from './management-state.js';
 import {homeyPanel} from './homey-panel.js';
 import {receiptEditor} from './receipt-editor.js';
@@ -520,24 +520,29 @@ async function go(next,detail){
     }
     const planned=personalWeek(personalMeals,d[0],d[6],details);
     const shopping=el('div','stack'),optional=el('input');optional.type='checkbox';
-    const checked=new Set();
+    shopping.setAttribute('aria-live','polite');
+    const checked=new Set(),shoppingProgress=el('p','subtle');shoppingProgress.setAttribute('role','status');
     function renderShopping(report){
+     checked.clear();
+     const progress=()=>{shoppingProgress.textContent=checked.size+' af '+report.items.length+' varer afkrydset';};
+     progress();
      const rows=report.items.map(i=>{
       const check=el('input');check.type='checkbox';check.checked=checked.has(i.id);
-      check.addEventListener('change',()=>{if(check.checked)checked.add(i.id);else checked.delete(i.id);});
-      return append(el('div','listrow'),append(el('label',''),check,el('span','',i.name)),el('strong','',qty(i.quantity,i.unit)+(i.upper_bound?' (øvre mængde)':'')));
+      const label=append(el('label','recipe-check'),check,el('strong','',i.name));
+      check.addEventListener('change',()=>{if(check.checked)checked.add(i.id);else checked.delete(i.id);label.classList.toggle('done',check.checked);progress();});
+      return append(el('div','listrow personal-shopping-row'),label,el('strong','',qty(i.quantity,i.unit)+(i.upper_bound?' (øvre mængde)':'')));
      });
-     shopping.replaceChildren(...[el('p','subtle',report.calculated_meals+' af '+report.meal_count+' måltider beregnet · '+report.items.length+' samlede varelinjer'),report.complete?null:el('p','warning','Listen er ikke komplet. Kontrollér de manuelle og manglende poster.'),...rows,report.manual.length?card('Tilpas manuelt',list(report.manual,i=>item(i.name,[fmtDate(i.date),i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen manuelle poster.')):null,report.unavailable.length?card('Måltider uden beregning',list(report.unavailable,i=>item(fmtDate(i.date),i.reason==='changed'?'Opskriften er ændret.':'Opskriften eller portionsgrundlaget mangler.'),'Ingen mangler.')):null].filter(Boolean));
+     shopping.replaceChildren(...[el('p','subtle',report.calculated_meals+' af '+report.meal_count+' måltider beregnet · '+report.items.length+' samlede varelinjer · '+report.optional_skipped+' valgfrie poster udeladt'),shoppingProgress,report.items.length?null:empty('Ingen automatisk beregnede varer.'),report.complete?null:el('p','warning','Listen er ikke komplet. Kontrollér de manuelle og manglende poster.'),...rows,report.manual.length?card('Tilpas manuelt',list(report.manual,i=>item(i.name,[fmtDate(i.date),i.original_amount,i.unit].filter(Boolean).join(' · ')),'Ingen manuelle poster.')):null,report.unavailable.length?card('Måltider uden beregning',list(report.unavailable,i=>item(fmtDate(i.date),i.reason==='changed'?'Opskriften er ændret.':'Opskriften eller portionsgrundlaget mangler.'),'Ingen mangler.')):null].filter(Boolean));
     }
     const calculate=button('Beregn ugens indkøb',async()=>{
-     if(!current())return;calculate.disabled=true;shopping.replaceChildren(el('p','muted','Kontrollerer opskrifter og beregner indkøb…'));
+     if(!current())return;calculate.disabled=true;optional.disabled=true;checked.clear();const includeOptional=optional.checked;shopping.replaceChildren(el('p','muted','Kontrollerer opskrifter og beregner indkøb…'));
      try{
       personalCatalogCategories(await get('/categories'));if(!current())return;
       const fresh=new Map();
       for(const recipeKey of keys){try{fresh.set(recipeKey,personalCatalogDetail(await get('/'+recipeKey),recipeKey));}catch(e){if(e.status===401||e.status===403)throw e;}if(!current())return;}
-      renderShopping(personalShoppingPreview(personalMeals,d[0],d[6],fresh,optional.checked));
+      renderShopping(personalShoppingPreview(personalMeals,d[0],d[6],fresh,includeOptional));
      }catch(e){if(!current())return;shopping.replaceChildren();if(e.status===401)welcome(message(e),true);else if(e.status===403||e.status===404)root.replaceChildren(...blocked(e));else shopping.append(empty('Indkøbsberegningen kunne ikke gennemføres.'));}
-     finally{calculate.disabled=false;}
+     finally{calculate.disabled=false;optional.disabled=false;}
     },'primary');
     optional.addEventListener('change',()=>{checked.clear();shopping.replaceChildren(el('p','subtle','Beregn igen for at anvende dit valg.'));});
     function mealEditor(e){
@@ -578,22 +583,27 @@ async function go(next,detail){
     const weekday=new Intl.DateTimeFormat('da-DK',{weekday:'long',timeZone:'UTC'});
     const dayMonth=new Intl.DateTimeFormat('da-DK',{day:'numeric',month:'long',timeZone:'UTC'});
     const weekLabel='Uge '+fmtDate(d[0])+' – '+fmtDate(d[6]);
+    const setWeek=offset=>{try{personalWeekStart(dates(offset)[0]);}catch{notify('Ugen ligger uden for madplanens datointerval.');return;}personalWeekOffset=offset;refresh();};
     const weekControls=append(el('div','row personal-week-controls'),
-     button('Forrige uge',()=>{personalWeekOffset--;refresh();}),
-     button('Denne uge',()=>{personalWeekOffset=0;refresh();}),
-     button('Næste uge',()=>{personalWeekOffset++;refresh();}));
-    const mealCount=planned.filter(entry=>entry.status==='ready').length;
-    const weekSummary=card(weekLabel,el('p','subtle',mealCount===1?'1 måltid klar til madlavning':mealCount+' måltider klar til madlavning'),weekControls);
+     button('Forrige uge',()=>setWeek(personalWeekOffset-1)),
+     button('Denne uge',()=>setWeek(0)),
+     button('Næste uge',()=>setWeek(personalWeekOffset+1)));
+    const jump=field('Gå til dato','date',d[0],{required:true,min:'2000-01-03',max:'2100-12-26'});
+    const jumpForm=form([jump.node],async()=>{try{const selected=personalWeekStart(jump.input.value);const offset=(Date.parse(selected.from+'T00:00:00Z')-Date.parse(dates(0)[0]+'T00:00:00Z'))/604800000;setWeek(offset);}catch{notify('Vælg en dato i en gyldig uge.');}},'Vis uge');jumpForm.classList.add('personal-week-jump');
+    const summary=personalWeekSummary(planned);
+    const metrics=append(el('div','personal-week-metrics'),...[['Planlagte måltider',summary.total],['Klar til madlavning',summary.ready],['Portioner klar',summary.portions],['Dage med klar mad',summary.days+'/7']].map(([label,value])=>append(el('div','recipe-fact'),el('span','subtle',label),el('strong','',value))));
+    const weekSummary=card(weekLabel,metrics,summary.unavailable?el('p','warning',summary.unavailable+' måltider kræver opmærksomhed. Opskriftsindhold vises ikke, hvis det ikke kan verificeres.'):null,weekControls,jumpForm);
     const weekDays=d.map(date=>{
      const day=new Date(date+'T00:00:00Z');
      const dayHeading=append(el('h2','personal-day-title'),el('span','',weekday.format(day)),el('time','subtle',dayMonth.format(day)));
      dayHeading.querySelector('time').dateTime=date;
-     const dayHeader=append(el('header','row personal-day-heading'),dayHeading,date===today?el('span','pill','I dag'):null);
-     return append(el('section',date===today?'card personal-plan-day personal-plan-today':'card personal-plan-day'),
-      dayHeader,list(counts.get(date)??[],renderMeal,'Ingen måltider.'));
+     const entries=counts.get(date)??[];
+     const dayHeader=append(el('header','row personal-day-heading'),dayHeading,append(el('div','stack'),date===today?el('span','pill','I dag'):null,el('span','subtle',entries.length+' måltider')));
+     const groups=Object.entries(slots).filter(([slot])=>entries.some(e=>e.slot===slot)).map(([slot,label])=>append(el('div','personal-slot-group'),el('h3','eyebrow',label),list(entries.filter(e=>e.slot===slot),renderMeal,'Ingen måltider.')));
+     return append(el('section',date===today?'card personal-plan-day personal-plan-today':'card personal-plan-day'),dayHeader,...(groups.length?groups:[empty('Ingen måltider.')]));
     });
     nodes=[
-     heading('Min Mambeno-madplan','Personlig plan · gemt på din konto',button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary')),
+     heading('Min Mambeno-madplan','Personlig plan · gemt på din konto',append(el('div','row'),button('Fælles madplan',()=>go('plan')),button('Find opskrifter',()=>go('personal-catalog',{browse}),'primary'))),
      weekSummary,append(el('div','personal-week-grid'),...weekDays),shoppingPanel,
      card('Om din plan',el('p','subtle','Opskriftsreferencer, datoer og portioner gemmes på din konto. Planen deles ikke med husstanden.'))
     ];

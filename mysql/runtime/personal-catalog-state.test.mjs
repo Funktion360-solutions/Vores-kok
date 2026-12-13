@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalRecipeFacts,personalPortionInput,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationReferences,personalRecommendationModes} from './ui/personal-catalog-state.js';
+import {personalWeekSummary,personalWeekStart,personalRecipeFacts,personalPortionInput,personalCatalogQuery,personalCatalogPage,personalCatalogDetail,personalCatalogCategories,personalSourceUrl,personalCatalogError,addPersonalMeal,editPersonalMeal,removePersonalMeal,personalWeek,personalPortions,unifiedLibraryQueries,unifiedLibraryActiveFilters,personalCookingPreview,personalShoppingPreview,emptyPersonalCollections,createPersonalBook,renamePersonalBook,removePersonalBook,togglePersonalFavorite,addPersonalBookRecipe,removePersonalReference,personalCollectionPage,rankPersonalRecommendations,personalRecommendationReferences,personalRecommendationModes} from './ui/personal-catalog-state.js';
 const recipe={key:'mambeno:1',title:'Syntetisk test',access:'rights_required',timing:{semantics:'kitchen_and_waiting'},source_url:'https://mambeno.dk/synthetic-test-only/'};
 const page={format:'vk-companion-catalog-page-v1',source:'mambeno',page:1,page_size:12,total_count:1,total_pages:1,items:[recipe]};
 test('personal catalog query omits blank filters and allows only the intended selectors',()=>{
@@ -219,4 +219,16 @@ test('personal recipe facts keep zero and unknown durations distinct',()=>{
 test('personal portion input rejects empty, fractional, exponential and out-of-range values',()=>{
  for(const value of ['', '0','1001','1.5','2e2','-1',' 4 ',null])assert.equal(personalPortionInput(value),null);
  for(const value of ['1','4','1000'])assert.equal(personalPortionInput(value),Number(value));
+});
+
+
+test('weekly summary counts only ready portions and days, and includes unavailable references',()=>{
+ const rows=[{date:'2026-12-14',status:'ready',servings:4},{date:'2026-12-14',status:'ready',servings:2},{date:'2026-12-15',status:'changed',servings:8},{date:'2026-12-16',status:'unavailable',servings:6}];
+ assert.deepEqual(personalWeekSummary(rows),{total:4,ready:2,unavailable:2,portions:6,days:1});
+ assert.deepEqual(personalWeekSummary([]),{total:0,ready:0,unavailable:0,portions:0,days:0});
+});
+test('date jump uses Monday and Sunday across year boundaries and rejects out-of-domain weeks',()=>{
+ assert.deepEqual(personalWeekStart('2027-01-01'),{from:'2026-12-28',to:'2027-01-03'});
+ assert.deepEqual(personalWeekStart('2026-12-14'),{from:'2026-12-14',to:'2026-12-20'});
+ for(const value of ['2000-01-01','2100-12-31','2026-02-30',''])assert.throws(()=>personalWeekStart(value));
 });
